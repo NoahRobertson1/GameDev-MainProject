@@ -1,6 +1,6 @@
 # GameDev-MainProject
 
-Single-player first-person survival horror / exploration shooter built with C++20, raylib and CMake. Design details are in [docs/gdd.md](docs/gdd.md); third-party downloads are listed in [ATTRIBUTION.md](ATTRIBUTION.md).
+Single-player first-person survival horror / exploration shooter built with C++20, raylib and CMake. Design details are in [docs/gdd.md](docs/gdd.md); third-party downloads and AI disclosure are listed in [ATTRIBUTION.md](ATTRIBUTION.md).
 
 ## Status
 
@@ -77,12 +77,3 @@ tests/                 Unit tests (small in-repo test framework)
 cmake/                 Compiler settings and dependency downloads
 docs/                  Game design document and postmortem
 ```
-
-### Architecture notes
-
-* **Fixed-step simulation.** `World::Update` always advances by 1/60 s, however fast frames are rendered. Rendering and the debug camera use the real frame time.
-* **Game states.** `Application` switches between `GameState::MainMenu` and `GameState::Playing`. The world is built the first time *Play Game* is chosen and is only simulated while playing; Esc returns to the menu and *Play Game* resumes.
-* **Entities.** An `EntityID` is a plain `uint32_t` that is never reused, so stale IDs can be detected. An entity has no data of its own: its data lives in per-type `ComponentStore` collections in the `World`, and `World::DestroyEntity` removes all of an entity's components. Hold IDs, not pointers.
-* **Entity kinds.** `world/EntityFactory.h` assembles entity kinds from components. So far: *item pickup* (`Transform` + `ItemPickup`, holding an `ItemStack`) and *safe location* (`Transform` + `SafeLocation`). Neither is placed in the world yet; looting and saving arrive in Milestone 5.
-* **Input.** Code asks about `InputAction`s (e.g. `MoveForward`), never raw keys, so bindings can change in one place.
-* **raylib name clash.** raylib defines a global `Transform`. Project code lives in `namespace game`; avoid `using namespace game;` in files that include raylib.
