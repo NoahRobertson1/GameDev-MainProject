@@ -1,0 +1,24 @@
+#pragma once
+
+#include "world/Components.h"
+#include "world/Entity.h"
+
+#include <raylib.h>
+
+namespace game
+{
+    class World;
+
+    // Each function assembles one kind of entity from components. An entity
+    // is only an ID; all of its data lives in the World's component stores.
+    //
+    // These are not placed in the test scene yet. Gameplay that uses them
+    // (looting, saving) arrives in Milestone 5.
+
+    // Items lying in the world, e.g. a box of ammunition on a table.
+    // Requires a valid item and a positive quantity.
+    EntityID CreateItemPickup(World& world, Vector3 position, ItemStack stack);
+
+    // A designated save point. Requires a positive radius.
+    EntityID CreateSafeLocation(World& world, Vector3 position, float radius);
+}

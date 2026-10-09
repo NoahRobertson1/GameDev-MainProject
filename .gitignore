@@ -1,0 +1,12 @@
+# Build output (includes downloaded dependencies under build/_deps)
+build/
+out/
+
+# Runtime logs
+logs/
+
+# IDE / local configuration
+.vs/
+.vscode/
+*.user
+CMakeUserPresets.json

@@ -1,0 +1,83 @@
+#pragma once
+
+#include <raylib.h>
+
+#include <array>
+#include <cstddef>
+#include <vector>
+
+namespace game
+{
+    // Game-level actions. Gameplay code asks about actions, never about
+    // physical keys, so bindings can change without touching gameplay code.
+    enum class InputAction
+    {
+        MoveForward,
+        MoveBackward,
+        MoveLeft,
+        MoveRight,
+        MoveUp,
+        MoveDown,
+        MoveFast,
+        Look, // Hold to capture the mouse and look around
+        ToggleDebugOverlay,
+        ToggleFullscreen,
+        Quit, // Leaves the current screen: in game it opens the main menu, in the menu it exits
+
+        MenuUp,
+        MenuDown,
+        MenuConfirm,
+        UiClick,
+
+        Count
+    };
+
+    enum class InputDevice
+    {
+        Keyboard,
+        Mouse
+    };
+
+    struct InputBinding
+    {
+        InputDevice device;
+        int code; // raylib KeyboardKey or MouseButton value
+
+        static InputBinding FromKey(int key)
+        {
+            return { InputDevice::Keyboard, key };
+        }
+
+        static InputBinding FromMouseButton(int button)
+        {
+            return { InputDevice::Mouse, button };
+        }
+    };
+
+    // Maps actions to keyboard and mouse bindings and answers queries by
+    // polling raylib. Pressed/released state is per rendered frame.
+    class Input
+    {
+    public:
+        Input(); // Installs the default bindings
+
+        void Bind(InputAction action, InputBinding binding);
+        void ClearBindings(InputAction action);
+        const std::vector<InputBinding>& GetBindings(InputAction action) const;
+
+        bool IsDown(InputAction action) const;
+        bool IsPressed(InputAction action) const;
+        bool IsReleased(InputAction action) const;
+
+        // -1, 0 or +1 depending on which of the two actions is held.
+        float Axis(InputAction negative, InputAction positive) const;
+
+        Vector2 GetMouseDelta() const;
+        Vector2 GetMousePosition() const;
+
+    private:
+        static constexpr std::size_t ActionCount = static_cast<std::size_t>(InputAction::Count);
+
+        std::array<std::vector<InputBinding>, ActionCount> bindings;
+    };
+}
