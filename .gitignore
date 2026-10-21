@@ -10,3 +10,6 @@ logs/
 .vscode/
 *.user
 CMakeUserPresets.json
+
+# Raw downloaded source assets (large; processed versions go in assets/)
+assets_src/
