@@ -13,3 +13,7 @@ FetchContent_Declare(
     SYSTEM # Treat raylib headers as system headers so our warning level does not apply to them
 )
 FetchContent_MakeAvailable(raylib)
+
+# raylib leaves JPEG loading off by default; our textures are JPEGs.
+# config.h only sets flags that are not already defined, so this overrides it.
+target_compile_definitions(raylib PRIVATE SUPPORT_FILEFORMAT_JPG=1)

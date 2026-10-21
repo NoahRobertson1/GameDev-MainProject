@@ -16,11 +16,15 @@ namespace game
         MoveBackward,
         MoveLeft,
         MoveRight,
-        MoveUp,
-        MoveDown,
-        MoveFast,
-        Look, // Hold to capture the mouse and look around
+        MoveUp,   // Fly camera only
+        MoveDown, // Fly camera only
+        MoveFast, // Run (player) or fly faster (fly camera)
+        Crouch,   // Hold
+        Interact,
+        ToggleFlyCamera, // Debug: detach the camera and fly around
         ToggleDebugOverlay,
+        CycleLodMode, // Debug: auto / highest / lowest level of detail
+        ToggleShadows,
         ToggleFullscreen,
         Quit, // Leaves the current screen: in game it opens the main menu, in the menu it exits
 

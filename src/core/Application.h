@@ -3,11 +3,15 @@
 #include "core/Input.h"
 #include "debug/DebugCamera.h"
 #include "debug/DebugOverlay.h"
+#include "player/PlayerController.h"
 #include "render/Renderer.h"
+#include "ui/Hud.h"
 #include "ui/MainMenu.h"
+#include "world/CollisionWorld.h"
 #include "world/World.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -29,6 +33,10 @@ namespace game
 
         // Start directly in the world instead of on the main menu.
         bool skipMainMenu = false;
+
+        // Benchmark mode: no V-Sync or frame cap, and frame times are logged
+        // every few seconds while playing.
+        bool uncappedFrameRate = false;
     };
 
     // Top-level screens. Only one is active at a time.
@@ -58,22 +66,46 @@ namespace game
         void ChangeState(GameState next);
 
         void Simulate(float frameSeconds);
+        void SimulateStep(float stepSeconds);
         void Render(float frameSeconds);
+        Camera3D ActiveCamera() const;
+        void RecordFrameTime(float unclampedFrameSeconds);
 
         ApplicationConfig config;
 
         Input input;
         World world;
-        Renderer renderer;
-        DebugCamera camera;
+        std::optional<Renderer> renderer; // Created once the window (GPU context) exists
+        DebugCamera camera;               // Fly camera (debug)
         DebugOverlay overlay;
         MainMenu mainMenu;
+        Hud hud;
+
+        CollisionWorld collision;
+        PlayerSettings playerSettings;
+        EntityID player = InvalidEntity;
+        PlayerCommand playerCommand;      // Latest input, applied on each simulation step
+        bool interactRequested = false;   // Pressed since the last simulation step
+        std::string interactionPrompt;    // What the player is looking at, for the HUD
+        bool flyCamera = false;
+        bool skipNextMouseLook = false;   // Capturing the cursor can produce one large mouse jump
 
         GameState state = GameState::MainMenu;
         bool sceneBuilt = false; // The world is built the first time Play is chosen
 
         double accumulator = 0.0;
         std::uint64_t simulationTicks = 0;
+
+        // Frame-time statistics while playing (for performance testing).
+        struct FrameTimes
+        {
+            std::uint64_t frames = 0;
+            double totalSeconds = 0.0;
+            float worstSeconds = 0.0f;
+        };
+        FrameTimes periodFrameTimes;  // Since the last periodic report
+        FrameTimes sessionFrameTimes; // Whole session
+        std::int64_t lastFrameTriangles = 0;
         bool quitRequested = false;
     };
 }

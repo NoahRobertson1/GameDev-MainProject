@@ -19,6 +19,18 @@ namespace game
         return entity;
     }
 
+    EntityID CreatePlayer(World& world, Vector3 feet, float yaw)
+    {
+        const EntityID entity = world.CreateEntity();
+        world.Transforms().Set(entity, Transform{ feet });
+
+        PlayerController controller;
+        controller.yaw = yaw;
+        controller.previousPosition = feet;
+        world.Players().Set(entity, controller);
+        return entity;
+    }
+
     EntityID CreateSafeLocation(World& world, Vector3 position, float radius)
     {
         if (!(radius > 0.0f))

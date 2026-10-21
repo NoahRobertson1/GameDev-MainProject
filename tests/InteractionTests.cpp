@@ -1,0 +1,165 @@
+#include "TestFramework.h"
+
+#include "interaction/Interaction.h"
+#include "world/CollisionWorld.h"
+#include "world/World.h"
+
+#include <cmath>
+
+// Inside namespace game (not `using namespace game`) so Transform does not
+// clash with raylib's global ::Transform.
+namespace game
+{
+    namespace
+    {
+        bool Near(float a, float b, float tolerance = 1e-3f)
+        {
+            return std::fabs(a - b) <= tolerance;
+        }
+
+        // A 1.2 m door hinged at (hingeX, 1.1, z), closed across the X axis.
+        EntityID AddDoor(World& world, float hingeX, float z)
+        {
+            const Vector3 size{ 1.2f, 2.2f, 0.08f };
+            const Vector3 offset{ 0.6f, 0.0f, 0.0f };
+            const EntityID door = world.CreateEntity();
+            world.Transforms().Set(door, Transform{ { hingeX, 1.1f, z } });
+            world.Colliders().Set(door, Collider{ ColliderShape::Box, size, offset });
+            world.Interactables().Set(door, Interactable{ InteractionKind::Door, 2.2f });
+            world.Doors().Set(door, Door{ 0.0f, 1.75f });
+            return door;
+        }
+
+        EntityID AddCrate(World& world, Vector3 centre, std::vector<ItemStack> contents)
+        {
+            const EntityID lid = world.CreateEntity();
+            world.Transforms().Set(lid, Transform{ { centre.x, centre.y + 0.5f, centre.z - 0.5f } });
+
+            const EntityID crate = world.CreateEntity();
+            world.Transforms().Set(crate, Transform{ centre });
+            world.Colliders().Set(crate, Collider{ ColliderShape::Box, { 1.0f, 1.0f, 1.0f } });
+            world.Interactables().Set(crate, Interactable{ InteractionKind::Container, 2.2f });
+            Container container;
+            container.lid = lid;
+            container.contents = std::move(contents);
+            world.Containers().Set(crate, std::move(container));
+            return crate;
+        }
+
+        void Simulate(World& world, float seconds)
+        {
+            for (int i = 0; i < static_cast<int>(seconds * 60.0f); ++i)
+            {
+                UpdateInteractables(world, 1.0f / 60.0f);
+            }
+        }
+
+        const Vector3 Forward{ 0.0f, 0.0f, -1.0f };
+    }
+
+    TEST_CASE(InteractionFindsDoorInRange)
+    {
+        World world;
+        const EntityID door = AddDoor(world, -0.6f, -1.5f);
+        CollisionWorld collision;
+        collision.Rebuild(world);
+
+        CHECK(FindInteractionTarget(world, collision, { 0.0f, 1.6f, 0.0f }, Forward) == door);
+        CHECK(InteractionPrompt(world, door) == "Open door");
+    }
+
+    TEST_CASE(InteractionIgnoresDoorOutOfRange)
+    {
+        World world;
+        AddDoor(world, -0.6f, -2.8f); // ~2.8 m away; the door allows 2.2 m
+        CollisionWorld collision;
+        collision.Rebuild(world);
+
+        CHECK(FindInteractionTarget(world, collision, { 0.0f, 1.6f, 0.0f }, Forward) == InvalidEntity);
+    }
+
+    TEST_CASE(InteractionIsBlockedByWalls)
+    {
+        World world;
+        AddDoor(world, -0.6f, -2.0f);
+        const EntityID wall = world.CreateEntity();
+        world.Transforms().Set(wall, Transform{ { 0.0f, 1.5f, -1.0f } });
+        world.Colliders().Set(wall, Collider{ ColliderShape::Box, { 4.0f, 3.0f, 0.2f } });
+        CollisionWorld collision;
+        collision.Rebuild(world);
+
+        CHECK(FindInteractionTarget(world, collision, { 0.0f, 1.6f, 0.0f }, Forward) == InvalidEntity);
+    }
+
+    TEST_CASE(DoorSwingsOpenAndClosed)
+    {
+        World world;
+        const EntityID door = AddDoor(world, -0.6f, -1.5f);
+
+        CHECK(Interact(world, door).empty());
+        CHECK(world.Doors().Get(door)->open);
+        CHECK(InteractionPrompt(world, door) == "Close door");
+
+        Simulate(world, 0.2f);
+        const float partway = world.Doors().Get(door)->angle;
+        CHECK(partway > 0.0f && partway < 1.75f); // Swings over time, not instantly
+
+        Simulate(world, 2.0f);
+        CHECK(Near(world.Doors().Get(door)->angle, 1.75f));
+        CHECK(Near(world.Transforms().Get(door)->rotation.y, 1.75f));
+
+        Interact(world, door);
+        Simulate(world, 2.0f);
+        CHECK(Near(world.Doors().Get(door)->angle, 0.0f));
+    }
+
+    TEST_CASE(OpenDoorNoLongerBlocksTheDoorway)
+    {
+        World world;
+        const EntityID door = AddDoor(world, -0.6f, -1.5f);
+        CollisionWorld collision;
+        collision.Rebuild(world);
+        const auto closed = collision.Raycast({ 0.0f, 1.0f, 0.0f }, Forward, 5.0f);
+        CHECK(closed && closed->entity == door);
+
+        Interact(world, door);
+        Simulate(world, 2.0f);
+        collision.Rebuild(world);
+        const auto open = collision.Raycast({ 0.0f, 1.0f, 0.0f }, Forward, 5.0f);
+        CHECK(!open || open->entity != door);
+    }
+
+    TEST_CASE(ContainerSearchReportsContentsOnce)
+    {
+        World world;
+        const EntityID crate = AddCrate(world, { 0.0f, 0.5f, -1.5f }, { ItemStack{ 1, 2 }, ItemStack{ 2, 1 } });
+
+        CHECK(InteractionPrompt(world, crate) == "Search");
+        const std::string found = Interact(world, crate);
+        CHECK(found.find("3 items") != std::string::npos);
+        CHECK(world.Containers().Get(crate)->searched);
+        CHECK(InteractionPrompt(world, crate) == "Close");
+
+        Interact(world, crate);                     // Close
+        CHECK(InteractionPrompt(world, crate) == "Open");
+        CHECK(Interact(world, crate).empty());     // Reopening says nothing new
+    }
+
+    TEST_CASE(EmptyContainerSaysSo)
+    {
+        World world;
+        const EntityID crate = AddCrate(world, { 0.0f, 0.5f, -1.5f }, {});
+        CHECK(Interact(world, crate) == "It's empty.");
+    }
+
+    TEST_CASE(ContainerLidOpens)
+    {
+        World world;
+        const EntityID crate = AddCrate(world, { 0.0f, 0.5f, -1.5f }, {});
+        const EntityID lid = world.Containers().Get(crate)->lid;
+
+        Interact(world, crate);
+        Simulate(world, 2.0f);
+        CHECK(Near(world.Transforms().Get(lid)->rotation.x, -world.Containers().Get(crate)->openAngle));
+    }
+}

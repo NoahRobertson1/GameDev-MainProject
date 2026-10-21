@@ -17,25 +17,8 @@ namespace game
 
     void DebugCamera::Update(const Input& input, float frameSeconds)
     {
-        Vector3 rotation{ 0.0f, 0.0f, 0.0f };
-
-        if (input.IsPressed(InputAction::Look))
-        {
-            // Skip rotation this frame: capturing the cursor can produce a large
-            // one-off mouse delta.
-            DisableCursor();
-            looking = true;
-        }
-        else if (looking && !input.IsDown(InputAction::Look))
-        {
-            EnableCursor();
-            looking = false;
-        }
-        else if (looking)
-        {
-            const Vector2 mouseDelta = input.GetMouseDelta();
-            rotation = { mouseDelta.x * lookSensitivity, mouseDelta.y * lookSensitivity, 0.0f };
-        }
+        const Vector2 mouseDelta = input.GetMouseDelta();
+        const Vector3 rotation{ mouseDelta.x * lookSensitivity, mouseDelta.y * lookSensitivity, 0.0f };
 
         // x = forward, y = right, z = up (the order UpdateCameraPro expects).
         Vector3 direction{
@@ -57,13 +40,10 @@ namespace game
         UpdateCameraPro(&camera, movement, rotation, 0.0f);
     }
 
-    void DebugCamera::ReleaseCursor()
+    void DebugCamera::SetPose(Vector3 position, Vector3 target)
     {
-        if (looking)
-        {
-            EnableCursor();
-            looking = false;
-        }
+        camera.position = position;
+        camera.target = target;
     }
 
     const Camera3D& DebugCamera::GetCamera() const

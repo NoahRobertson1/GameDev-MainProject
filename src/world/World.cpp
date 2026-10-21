@@ -29,7 +29,11 @@ namespace game
             return false;
         }
 
-        for (IComponentStore* store : std::initializer_list<IComponentStore*>{ &transforms, &renderables, &spins, &itemPickups, &safeLocations })
+        const std::initializer_list<IComponentStore*> stores{
+            &transforms, &renderables, &modelRenderables, &spins, &itemPickups, &safeLocations,
+            &colliders, &players, &interactables, &doors, &containers,
+        };
+        for (IComponentStore* store : stores)
         {
             store->Remove(entity);
         }
@@ -50,6 +54,12 @@ namespace game
     {
         UpdateSpins(deltaSeconds);
         simulationTime += deltaSeconds;
+    }
+
+    EntityID World::FindPlayer() const
+    {
+        const auto entities = players.Entities();
+        return entities.empty() ? InvalidEntity : entities.front();
     }
 
     double World::GetSimulationTime() const

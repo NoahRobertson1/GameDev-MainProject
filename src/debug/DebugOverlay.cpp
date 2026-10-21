@@ -30,11 +30,21 @@ namespace game
             std::format("FPS {}  ({:.2f} ms)", stats.fps, stats.frameMilliseconds),
             std::format("Sim  {} ticks  {:.1f} s", stats.simulationTicks, stats.simulationSeconds),
             std::format("Entities {}  (drawn {})", stats.entityCount, stats.renderableCount),
-            std::format("Camera  {:.1f}, {:.1f}, {:.1f}", stats.cameraPosition.x, stats.cameraPosition.y, stats.cameraPosition.z),
+            std::format("Camera  {:.1f}, {:.1f}, {:.1f}  ({})", stats.cameraPosition.x, stats.cameraPosition.y,
+                        stats.cameraPosition.z, stats.flyCamera ? "fly camera" : "player"),
+            std::format("Player  {:.1f} m/s  {}  {}  {} steps", stats.playerSpeed, stats.playerCrouched ? "crouched" : "standing",
+                        stats.playerGrounded ? "on ground" : "in air", stats.playerFootsteps),
+            std::format("Models {}  (detail level 0: {}  1: {}  2+: {})", stats.modelInstances, stats.instancesPerLod[0],
+                        stats.instancesPerLod[1], stats.instancesPerLod[2]),
+            std::format("Triangles {:.2f} M  in {} draw calls", static_cast<double>(stats.triangles) / 1e6, stats.drawCalls),
+            std::format("LOD mode: {}  (F4 to change)", stats.lodMode),
+            stats.shadows ? std::format("Shadows on (F5): {} casters, {:.2f} M triangles, {} draw calls", stats.shadowCasters,
+                                        static_cast<double>(stats.shadowTriangles) / 1e6, stats.shadowDrawCalls)
+                          : std::string("Shadows off (F5)"),
         };
         const std::vector<std::string> hints{
-            "WASD move   E/Q up/down   Shift fast",
-            "Hold RMB look   F3 overlay   F11 fullscreen   Esc menu",
+            "WASD move   Shift run   Ctrl/C crouch   E interact",
+            "F2 fly camera (E/Q up/down)   F3 overlay   F4 LOD   F5 shadows   F11 fullscreen   Esc menu",
         };
 
         int width = 0;

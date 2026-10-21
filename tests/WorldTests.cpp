@@ -1,5 +1,7 @@
 #include "TestFramework.h"
 
+#include "player/PlayerController.h"
+#include "world/CollisionWorld.h"
 #include "world/TestScene.h"
 #include "world/World.h"
 
@@ -109,8 +111,10 @@ namespace game
         BuildTestScene(world);
 
         CHECK(world.EntityCount() > 0);
-        CHECK(world.Renderables().Size() == world.EntityCount());
         CHECK(world.Spins().Size() >= 1);
+
+        // 200 trees plus the ground are models.
+        CHECK(world.ModelRenderables().Size() == 201);
 
         // Every renderable must belong to a living entity and have a transform.
         for (const EntityID entity : world.Renderables().Entities())
@@ -118,5 +122,44 @@ namespace game
             CHECK(world.IsAlive(entity));
             CHECK(world.Transforms().Has(entity));
         }
+        for (const EntityID entity : world.ModelRenderables().Entities())
+        {
+            CHECK(world.IsAlive(entity));
+            CHECK(world.Transforms().Has(entity));
+            CHECK(!world.Renderables().Has(entity));
+        }
+
+        // Everything solid or usable is positioned, and usable things can be hit by the look ray.
+        for (const EntityID entity : world.Colliders().Entities())
+        {
+            CHECK(world.Transforms().Has(entity));
+        }
+        for (const EntityID entity : world.Interactables().Entities())
+        {
+            CHECK(world.Colliders().Has(entity));
+            CHECK(world.Doors().Has(entity) || world.Containers().Has(entity));
+        }
+        CHECK(world.Doors().Size() >= 1);
+        CHECK(world.Containers().Size() >= 1);
+        for (const EntityID entity : world.Containers().Entities())
+        {
+            CHECK(world.Transforms().Has(world.Containers().Get(entity)->lid));
+        }
+    }
+
+    TEST_CASE(TestScenePlayerSpawnsInFreeSpace)
+    {
+        World world;
+        BuildTestScene(world);
+
+        CHECK(world.Players().Size() == 1);
+        const EntityID player = world.FindPlayer();
+        CHECK(player != InvalidEntity);
+
+        CollisionWorld collision;
+        collision.Rebuild(world);
+        const PlayerSettings settings;
+        const Vector3 feet = world.Transforms().Get(player)->position;
+        CHECK(!collision.OverlapsCharacter(feet, settings.radius, settings.standingHeight, settings.stepHeight));
     }
 }
