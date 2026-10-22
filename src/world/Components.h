@@ -83,7 +83,7 @@ namespace game
         ModelId model = 0;
     };
 
-    // Constant rotation. Used by the test scene to show the simulation updating.
+    // Constant rotation (e.g. to show the simulation updating in a test).
     struct Spin
     {
         Vector3 angularVelocity{ 0.0f, 0.0f, 0.0f }; // Radians per second around each Euler axis

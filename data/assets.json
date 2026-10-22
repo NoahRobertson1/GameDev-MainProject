@@ -213,6 +213,69 @@
             "levels": [ "models/fir_sapling/fir_sapling_c_lod0.gltf" ],
             "switchDistances": [],
             "drawDistance": 70
+        },
+        {
+            // Made by tools/asset_pipeline/blender/build_farmhouse.py. Collision
+            // comes from invisible boxes in data/locations/farmhouse.json.
+            "name": "farmhouse",
+            "levels": [ "models/farmhouse/farmhouse_lod0.gltf" ],
+            "switchDistances": []
+        },
+        {
+            "name": "farmhouse_door",
+            "levels": [ "models/farmhouse/farmhouse_door_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 150
+        },
+        {
+            "name": "covered_car",
+            "levels": [ "models/covered_car/covered_car_lod0.gltf", "models/covered_car/covered_car_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 250,
+            "collider": { "shape": "box", "size": [ 1.75, 1.35, 4.3 ], "offset": [ 0.0, 0.675, 0.0 ] }
+        },
+        {
+            // Containers: the body; "<name>_lid" is the lid, hinged at its origin
+            "name": "wooden_military_crate",
+            "levels": [ "models/wooden_military_crate/wooden_military_crate_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "wooden_military_crate_lid",
+            "levels": [ "models/wooden_military_crate/wooden_military_crate_lid_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "wooden_crate_01",
+            "levels": [ "models/wooden_crate_01/wooden_crate_01_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "wooden_crate_01_lid",
+            "levels": [ "models/wooden_crate_01/wooden_crate_01_lid_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "old_tyre",
+            "levels": [ "models/old_tyre/old_tyre_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 70
+        },
+        {
+            "name": "rusted_wheel_rim_01",
+            "levels": [ "models/rusted_wheel_rim_01/rusted_wheel_rim_01_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 50
+        },
+        {
+            "name": "rusted_spade_01",
+            "levels": [ "models/rusted_spade_01/rusted_spade_01_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 50
         }
     ]
 }

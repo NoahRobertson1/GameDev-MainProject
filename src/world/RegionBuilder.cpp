@@ -7,6 +7,7 @@
 #include "world/World.h"
 
 #include <cmath>
+#include <optional>
 
 namespace game
 {
@@ -42,24 +43,46 @@ namespace game
         }
 
         // A box-shaped container (crate, chest) with a lid hinged along its
-        // back edge. The front faces +Z before yaw is applied.
-        void AddContainer(World& world, Vector3 base, Vector3 size, float yaw, Color color, std::vector<ItemStack> contents)
+        // back edge; `size` is the body without the lid. The front faces +Z
+        // before yaw is applied. Drawn as boxes, or with `model` for the body
+        // (origin: the middle of its bottom) and `model`_lid for the lid, whose
+        // origin is its hinge. The hinge is at `hinge` (relative to the base),
+        // by default the middle of the body's top back edge.
+        void AddContainer(World& world, Vector3 base, Vector3 size, float yaw, Color color, std::vector<ItemStack> contents,
+                          const std::string& model, std::optional<Vector3> hingeOffset)
         {
             const EntityID body = world.CreateEntity();
-            world.Transforms().Set(body, Transform{ Add(base, { 0.0f, size.y * 0.5f, 0.0f }), { 0.0f, yaw, 0.0f } });
-            world.Renderables().Set(body, ShapeRenderable{ ShapeKind::Box, size, color });
-            world.Colliders().Set(body, Collider{ ColliderShape::Box, size });
+            const Vector3 half{ 0.0f, size.y * 0.5f, 0.0f };
+            if (model.empty())
+            {
+                world.Transforms().Set(body, Transform{ Add(base, half), { 0.0f, yaw, 0.0f } });
+                world.Renderables().Set(body, ShapeRenderable{ ShapeKind::Box, size, color });
+                world.Colliders().Set(body, Collider{ ColliderShape::Box, size });
+            }
+            else
+            {
+                world.Transforms().Set(body, Transform{ base, { 0.0f, yaw, 0.0f } });
+                world.ModelRenderables().Set(body, ModelRenderable{ ModelIdFromName(model) });
+                world.Colliders().Set(body, Collider{ ColliderShape::Box, size, half });
+            }
             world.Interactables().Set(body, Interactable{ InteractionKind::Container, DefaultInteractionTuning.containerReach });
 
             constexpr float LidThickness = 0.06f;
             constexpr float LidOverhang = 0.04f;
             const EntityID lid = world.CreateEntity();
-            const Vector3 hinge = Add(base, RotateYaw({ 0.0f, size.y, -size.z * 0.5f }, yaw));
+            const Vector3 hinge = Add(base, RotateYaw(hingeOffset.value_or(Vector3{ 0.0f, size.y, -size.z * 0.5f }), yaw));
             world.Transforms().Set(lid, Transform{ hinge, { 0.0f, yaw, 0.0f } });
-            world.Renderables().Set(lid, ShapeRenderable{ ShapeKind::Box,
-                                                          { size.x + LidOverhang, LidThickness, size.z + LidOverhang },
-                                                          color,
-                                                          { 0.0f, LidThickness * 0.5f, size.z * 0.5f } });
+            if (model.empty())
+            {
+                world.Renderables().Set(lid, ShapeRenderable{ ShapeKind::Box,
+                                                              { size.x + LidOverhang, LidThickness, size.z + LidOverhang },
+                                                              color,
+                                                              { 0.0f, LidThickness * 0.5f, size.z * 0.5f } });
+            }
+            else
+            {
+                world.ModelRenderables().Set(lid, ModelRenderable{ ModelIdFromName(model + "_lid") });
+            }
 
             Container container;
             container.lid = lid;
@@ -68,13 +91,21 @@ namespace game
         }
 
         // A door hinged at `hinge` (the bottom of its hinge edge); the panel
-        // extends along +X before yaw is applied.
-        void AddDoor(World& world, Vector3 hinge, Vector3 size, float yaw, Color color, float openAngle)
+        // extends along +X before yaw is applied. Drawn as a box, or with
+        // `model`, whose origin is the middle of its hinge edge.
+        void AddDoor(World& world, Vector3 hinge, Vector3 size, float yaw, Color color, float openAngle, const std::string& model)
         {
             const Vector3 panelOffset{ size.x * 0.5f, 0.0f, 0.0f };
             const EntityID door = world.CreateEntity();
             world.Transforms().Set(door, Transform{ Add(hinge, { 0.0f, size.y * 0.5f, 0.0f }), { 0.0f, yaw, 0.0f } });
-            world.Renderables().Set(door, ShapeRenderable{ ShapeKind::Box, size, color, panelOffset });
+            if (model.empty())
+            {
+                world.Renderables().Set(door, ShapeRenderable{ ShapeKind::Box, size, color, panelOffset });
+            }
+            else
+            {
+                world.ModelRenderables().Set(door, ModelRenderable{ ModelIdFromName(model) });
+            }
             Collider collider{ ColliderShape::Box, size, panelOffset };
             collider.movable = true;
             world.Colliders().Set(door, collider);
@@ -106,7 +137,10 @@ namespace game
                 {
                     const EntityID entity = world.CreateEntity();
                     world.Transforms().Set(entity, Transform{ position, rotation });
-                    world.Renderables().Set(entity, ShapeRenderable{ ShapeKind::Box, object.size, object.color });
+                    if (object.visible)
+                    {
+                        world.Renderables().Set(entity, ShapeRenderable{ ShapeKind::Box, object.size, object.color });
+                    }
                     if (object.solid)
                     {
                         world.Colliders().Set(entity, Collider{ ColliderShape::Box, object.size });
@@ -123,10 +157,11 @@ namespace game
                     break;
                 }
                 case LocationObjectType::Door:
-                    AddDoor(world, position, object.size, rotation.y, object.color, object.openAngle);
+                    AddDoor(world, position, object.size, rotation.y, object.color, object.openAngle, object.model);
                     break;
                 case LocationObjectType::Container:
-                    AddContainer(world, position, object.size, rotation.y, object.color, object.contents);
+                    AddContainer(world, position, object.size, rotation.y, object.color, object.contents, object.model,
+                                 object.hinge);
                     break;
                 }
             }

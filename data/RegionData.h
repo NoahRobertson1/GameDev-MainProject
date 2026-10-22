@@ -70,9 +70,12 @@ namespace game
         float scale = 1.0f;                   // Models only
         Color color{ 130, 130, 130, 255 };
         bool solid = true;
-        std::string model;
+        bool visible = true;                  // Boxes: false = collision only (the look comes from a model)
+        std::string model;                    // Models; doors and containers may use one instead of boxes
         float openAngle = 0.0f;               // Doors: radians when fully open (0 = default tuning)
         std::vector<ItemStack> contents;      // Containers
+        std::optional<Vector3> hinge;         // Containers: where the lid turns, relative to `position`
+                                              // (default: the middle of the body's top back edge)
     };
 
     struct LocationDefinition

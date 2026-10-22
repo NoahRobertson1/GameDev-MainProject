@@ -12,7 +12,7 @@ namespace game
     // Each function assembles one kind of entity from components. An entity
     // is only an ID; all of its data lives in the World's component stores.
     //
-    // These are not placed in the test scene yet. Gameplay that uses them
+    // These are not placed in the sample region yet. Gameplay that uses them
     // (looting, saving) arrives in Milestone 6.
 
     // Items lying in the world, e.g. a box of ammunition on a table.

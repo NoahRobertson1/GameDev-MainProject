@@ -125,6 +125,9 @@ def fetch_ambientcg(asset, lock):
 
 
 def build_ambientcg(asset):
+    if asset.get("sourceOnly"):
+        print(f"  {asset['name']}: source only (used by a model build script)")
+        return
     source = ambientcg_zip(asset).parent
     target = OUTPUT / "textures" / asset["name"]
     target.mkdir(parents=True, exist_ok=True)
@@ -179,9 +182,14 @@ def build_polyhaven(asset):
     main = polyhaven_main_file(asset)
     if not main.exists():
         raise RuntimeError(f"{asset['name']}: {main.name} is missing (run fetch first)")
+    export_with_blender(asset, main)
+
+
+def export_with_blender(asset, source):
     target = OUTPUT / "models" / asset["name"]
     settings = {
-        "source": str(main),
+        "source": str(source),
+        "textures_root": str(SOURCES / "ambientcg"),
         "output_dir": str(target),
         "outputs": asset["outputs"],
         "max_vertices": asset.get("maxVertices", 55000),
@@ -202,9 +210,30 @@ def is_fetched_polyhaven(asset):
     return polyhaven_main_file(asset).exists()
 
 
+# ------------------------------------------------------------- built models
+#
+# A model made from code by a Blender script in blender/ (e.g. the farmhouse),
+# using AmbientCG textures fetched by other entries (listed in "textures").
+
+def fetch_built(asset, lock):
+    print(f"  {asset['name']}: nothing to download (made by blender/{asset['script']})")
+
+
+def build_built(asset):
+    script = PIPELINE / "blender" / asset["script"]
+    if not script.exists():
+        raise RuntimeError(f"{asset['name']}: {script} not found")
+    export_with_blender(asset, script)
+
+
+def is_fetched_built(asset):
+    return True
+
+
 KINDS = {
     "ambientcg-texture": (fetch_ambientcg, build_ambientcg, is_fetched_ambientcg),
     "polyhaven-model": (fetch_polyhaven, build_polyhaven, is_fetched_polyhaven),
+    "built-model": (fetch_built, build_built, is_fetched_built),
 }
 
 

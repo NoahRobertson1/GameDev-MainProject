@@ -20,12 +20,14 @@ Needs Python 3 (standard library only) and, for models, Blender 4.2 or newer. Bl
 
 ## Kinds of asset
 
-**`ambientcg-texture`**: an AmbientCG material at a resolution such as `1K-JPG`. The download size is checked against AmbientCG's listing, then the colour, OpenGL normal, roughness and ambient-occlusion maps are copied to `assets/textures/<name>/<name>_<map>.jpg`.
+**`ambientcg-texture`**: an AmbientCG material at a resolution such as `1K-JPG`. The download size is checked against AmbientCG's listing, then the colour, OpenGL normal, roughness and ambient-occlusion maps are copied to `assets/textures/<name>/<name>_<map>.jpg`. With `"sourceOnly": true` nothing is copied: the textures are only used by a built model, which carries its own copies.
+
+**`built-model`**: a model made from code by a Blender script in `blender/` (`"script"`), such as `build_farmhouse.py`. The script gets the AmbientCG download folder as `TEXTURES`, and its `outputs` work like a Poly Haven model's. Object names can use wildcards (`"door_*"`), and an output can `exclude` objects. A material carrying a `game_tint` custom property (RGBA) gets it as its glTF colour factor, so one texture can be used painted or darkened. The script can also be run in an open Blender, through the MCP add-on, to preview it.
 
 **`polyhaven-model`**: a Poly Haven model as `.blend` or glTF at a resolution such as `1k`, checked against Poly Haven's MD5 checksums. Each entry in `outputs` becomes a model in `assets/models/<name>/`:
 
 * `objects`: the source objects making up the model. Leave it out to use all of them.
-* `pivot`: `origin` puts the first object's origin at (0, 0, 0). `base` puts the middle of the model's bottom there, so it stands on the ground.
+* `pivot`: `origin` puts the first object's origin at (0, 0, 0). `base` puts the middle of the model's bottom there, so it stands on the ground. `[x, y, z]` puts that point (in the source's Blender coordinates) there, e.g. a lid's hinge.
 * `levels`: most detailed first. Each level can use:
   * `{"objects": [...]}`: these source objects, for when the source has its own lower-detail meshes.
   * `{"decimate": 0.25}`: keep that fraction of the triangles.

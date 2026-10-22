@@ -54,7 +54,7 @@ Listed only so the build can be reproduced:
 
 ## Assets
 
-Raw downloads are kept in `assets_src/` (not committed). Processed, game-ready copies are in `assets/`. The remaining placeholder objects (the farmhouse, car and crates) are raylib primitive shapes, the grass tufts are generated in code, and on-screen text uses raylib's built-in default font.
+Raw downloads are kept in `assets_src/` (not committed). Processed, game-ready copies are in `assets/`. Collision shapes are raylib primitive shapes (not drawn), the grass tufts are generated in code, and on-screen text uses raylib's built-in default font.
 
 Since 2026-10-22 every third-party asset is downloaded and processed by the asset pipeline (`tools/asset_pipeline/`, see its README). It checks each download against the checksum or size its source publishes, records the file's SHA-256 in `tools/asset_pipeline/assets.lock.json`, and makes the game-ready files with the same steps every time. All of the assets below are CC0 1.0 (public domain); credit is optional but given.
 
@@ -108,7 +108,23 @@ Since 2026-10-22 every third-party asset is downloaded and processed by the asse
   * Lower levels of detail were made by decimation (removing triangles while keeping the shape). The boulder, trunk and stump were also reduced for their most detailed level; the boulder's duplicate vertices were welded first.
   * Materials were simplified to colour, roughness and normal maps (the ambient-occlusion channel of the packed `arm` textures is not used).
 
-### Ground textures (AmbientCG)
+### Farmstead props (Poly Haven)
+
+| Asset | Authors | Used for |
+| --- | --- | --- |
+| [Covered Car](https://polyhaven.com/a/covered_car) | MP | The car under a tarp in the farmhouse yard (`assets/models/covered_car/`) |
+| [Wooden Military Crate](https://polyhaven.com/a/wooden_military_crate) | Prabhjinder Singh | The chest in the farmhouse (`assets/models/wooden_military_crate/`) |
+| [Wooden Crate 01](https://polyhaven.com/a/wooden_crate_01) | James Ray Cock | The supply crate by the porch (`assets/models/wooden_crate_01/`) |
+| [Old Tyre](https://polyhaven.com/a/old_tyre) | MP | Yard clutter (`assets/models/old_tyre/`) |
+| [Rusted Wheel Rim 01](https://polyhaven.com/a/rusted_wheel_rim_01) | John Hutcheson | Yard clutter (`assets/models/rusted_wheel_rim_01/`) |
+| [Rusted Spade 01](https://polyhaven.com/a/rusted_spade_01) | Blemonade | Yard clutter (`assets/models/rusted_spade_01/`) |
+
+* **Source:** the 1k glTF version of each, with its textures. Every file was checked against Poly Haven's MD5 checksums.
+* **License:** CC0 1.0 (public domain)
+* **Downloaded on:** 2026-10-22
+* **Changes made** (by the asset pipeline in Blender 5.2): the two crates' lids were exported as separate models with their origin on the hinge, so they can open in the game. The car got a lower level of detail by decimation. Materials were simplified as for the other models.
+
+### Textures (AmbientCG)
 
 | Asset | Used for |
 | --- | --- |
@@ -116,11 +132,19 @@ Since 2026-10-22 every third-party asset is downloaded and processed by the asse
 | [Grass 001](https://ambientcg.com/view?id=Grass001) | Terrain: grass (`assets/textures/grass001/`) |
 | [Ground 071](https://ambientcg.com/view?id=Ground071) | Terrain: mud and dirt road (`assets/textures/ground071/`) |
 | [Rock 064](https://ambientcg.com/view?id=Rock064) | Terrain: rock on steep slopes and ridges (`assets/textures/rock064/`) |
+| [Wood Siding 008](https://ambientcg.com/view?id=WoodSiding008) | Farmhouse walls (`assets/models/farmhouse/textures/`) |
+| [Corrugated Steel 006 A](https://ambientcg.com/view?id=CorrugatedSteel006A) | Farmhouse roof |
+| [Planks 037 A](https://ambientcg.com/view?id=Planks037A) | Farmhouse floor, porch, door, boards and trim |
+| [Bricks 106 A](https://ambientcg.com/view?id=Bricks106A) | Farmhouse foundation and chimney |
 
 * **Source:** the 1K JPG set of each. The archive sizes matched AmbientCG's listing.
 * **License:** CC0 1.0 (public domain)
 * **Downloaded on:** 2026-10-10 (Ground 037), 2026-10-22 (the others)
-* **Changes made:** none. The colour, OpenGL normal, roughness and ambient-occlusion maps were copied and renamed. The game packs them into fewer textures when it loads them.
+* **Changes made:** none. For the terrain, the colour, OpenGL normal, roughness and ambient-occlusion maps were copied and renamed, and the game packs them into fewer textures when it loads them. The farmhouse textures are used as they are by the farmhouse model, which tints some surfaces (painted trim, faded roof paint, dark window openings).
+
+### Farmhouse
+
+The farmhouse model (`assets/models/farmhouse/`) is original to this project. It is built in code by `tools/asset_pipeline/blender/build_farmhouse.py`, with the AmbientCG textures above.
 
 ### Shaders
 
@@ -133,3 +157,4 @@ Since 2026-10-22 every third-party asset is downloaded and processed by the asse
 | claude-opus-5-5 | 2026-10-09 | I used the model to create the 2 example states and 2 entities for CP2. It was also used to set up the raylib and CMake files and logged raylib install in ATTRIBUTION.md. Lastly it updated README.md |
 | claude-opus-5-5 | 2026-10-21 | I used the model to add a movable player that collides with the enviorment as well as interactable objects such as doors and containers, lastly it moved data/settings to the \data file |
 | claude-opus-5-5 | 2026-10-22 | I used the model to add differnet regions to the map, add more assets, and fog. It also updated attribution.md with the asset information |
+| claude-opus-5-5 | 2026-10-22 | I used the model to create a farmhouse in blender using blender mcp, then loaded the farmhouse, new car, containers, and feild clutter assets and are now in the world |

@@ -365,8 +365,13 @@ namespace game
             object.scale = reader.Number("scale", object.scale);
             object.color = reader.Colour("color", object.color);
             object.solid = reader.Boolean("solid", object.solid);
+            object.visible = reader.Boolean("visible", object.visible);
             object.model = reader.String("model", {}, object.type == LocationObjectType::Model);
             object.openAngle = reader.Angle("openAngle", object.openAngle);
+            if (reader.Find("hinge") != nullptr)
+            {
+                object.hinge = reader.Vec3("hinge", {});
+            }
             reader.ForEach("contents", [&](const Json& element, const std::string& elementPath) {
                 if (!element.is_array() || element.size() != 2 || !element[0].is_number_integer() || !element[1].is_number_integer())
                 {

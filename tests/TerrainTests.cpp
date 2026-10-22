@@ -321,12 +321,29 @@ namespace game
         World world;
         BuildRegion(world, data.region, data.catalogue, data.terrain);
 
-        // Every model stands on the terrain: scattered ones are pushed in a little (more on
-        // slopes) and rest on the lowest ground under their base.
+        // Every scattered model stands on the terrain: pushed in a little (more on slopes)
+        // and resting on the lowest ground under its base. (Locations place their own
+        // models by hand, on floors, in door frames, lying on their sides.)
+        auto inLocation = [&](Vector3 p) {
+            for (const LocationPlacement& location : data.region.locations)
+            {
+                const float dx = p.x - location.position.x;
+                const float dz = p.z - location.position.y;
+                if (dx * dx + dz * dz < location.location.clearRadius * location.location.clearRadius)
+                {
+                    return true;
+                }
+            }
+            return false;
+        };
         bool allOnGround = true;
         for (const EntityID entity : world.ModelRenderables().Entities())
         {
             const Vector3 p = world.Transforms().Get(entity)->position;
+            if (inLocation(p))
+            {
+                continue;
+            }
             const float ground = data.terrain.Height(p.x, p.z);
             allOnGround = allOnGround && p.y <= ground + 1e-3f && p.y >= ground - 1.5f;
         }

@@ -4,12 +4,16 @@ into game-ready glTF files, one per level of detail.
     blender --background --factory-startup --python export_model.py -- settings.json
 
 settings.json (written by pipeline.py from assets.json):
-    source        .blend or .gltf file
+    source        .blend or .gltf file, or a .py build script that makes the model from code
+    textures_root for build scripts: where their textures are (passed to them as TEXTURES)
     output_dir    where the .gltf/.bin files and textures/ go
     outputs       list of models to write:
         name      model name; files are <name>_lod<N>.gltf unless a level names its file
-        objects   source mesh objects making up the model (default: all)
+        objects   source mesh objects making up the model (default: all); "door_*" wildcards allowed
+        exclude   objects to leave out (wildcards allowed)
         pivot     "origin": the first object's origin goes to (0, 0, 0)
+                  [x, y, z]: this point (in the source's Blender coordinates) goes there,
+                  e.g. a lid's hinge
                   "base":   the middle of the bottom of the model goes to (0, 0, 0)
         levels    list, most detailed first; each is either
                   {"objects": [...]} - these objects instead (e.g. the source's own LODs), or
@@ -32,7 +36,9 @@ into the colour image's alpha channel. Vertex colours are removed, and a
 "UVMap" attribute that is not a real UV map is converted into one.
 """
 
+import fnmatch
 import json
+import runpy
 import sys
 from pathlib import Path
 
@@ -48,8 +54,11 @@ def log(message):
 
 # ----------------------------------------------------------------- loading
 
-def load_source(path):
-    if path.suffix == ".blend":
+def load_source(path, textures_root):
+    if path.suffix == ".py":
+        # A build script (e.g. build_farmhouse.py) that makes the model from code.
+        runpy.run_path(str(path), init_globals={"TEXTURES": textures_root}, run_name="__build__")
+    elif path.suffix == ".blend":
         bpy.ops.wm.open_mainfile(filepath=str(path))
     else:
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -185,6 +194,8 @@ def simplify_material(material):
     has_alpha = alpha is not None
 
     simple = bpy.data.materials.new(material.name)
+    if "game_tint" in material:
+        simple["game_tint"] = list(material["game_tint"])
     simple.use_nodes = True
     nodes = simple.node_tree.nodes
     links = simple.node_tree.links
@@ -258,7 +269,9 @@ def model_copy(names, pivot):
     model = bpy.context.view_layer.objects.active
 
     # Move the chosen pivot to the world origin, then bake the transform into the mesh.
-    if pivot == "base":
+    if isinstance(pivot, list):
+        model.location -= Vector(pivot)
+    elif pivot == "base":
         corners = [model.matrix_world @ Vector(c) for c in model.bound_box]
         base = Vector(((min(c.x for c in corners) + max(c.x for c in corners)) / 2,
                        (min(c.y for c in corners) + max(c.y for c in corners)) / 2,
@@ -476,6 +489,26 @@ def export(objects, path, jpeg_quality):
     bpy.ops.export_scene.gltf(**options)
 
 
+def apply_tints(objects, path):
+    """Materials marked with a "game_tint" get it as their glTF colour factor
+    (the game multiplies the texture by it), e.g. painted or darkened wood."""
+    tints = {slot.material.name: list(slot.material["game_tint"])
+             for obj in objects for slot in obj.material_slots
+             if slot.material and "game_tint" in slot.material}
+    if not tints:
+        return
+    document = json.loads(path.read_text(encoding="utf-8"))
+    for entry in document.get("materials", []):
+        if entry.get("name") in tints:
+            entry.setdefault("pbrMetallicRoughness", {})["baseColorFactor"] = tints[entry["name"]]
+    path.write_text(json.dumps(document, indent=2), encoding="utf-8")
+
+
+def matching(patterns, names):
+    """Object names matching any of the patterns ("door_*" style wildcards allowed)."""
+    return [name for name in names if any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns)]
+
+
 def triangle_count(objects):
     return sum(sum(len(p.vertices) - 2 for p in obj.data.polygons) for obj in objects)
 
@@ -485,14 +518,16 @@ def main():
     source = Path(settings["source"])
     output_dir = Path(settings["output_dir"])
     output_dir.mkdir(parents=True, exist_ok=True)
-    load_source(source)
+    load_source(source, settings.get("textures_root", ""))
     all_meshes = [obj.name for obj in bpy.data.objects if obj.type == "MESH"]
 
     for output in settings["outputs"]:
-        default_objects = output.get("objects", all_meshes)
+        default_objects = matching(output.get("objects", ["*"]), all_meshes)
+        excluded = set(matching(output.get("exclude", []), all_meshes))
         pivot = output.get("pivot", "origin")
         for index, level in enumerate(output["levels"]):
-            names = level.get("objects", default_objects)
+            chosen = matching(level["objects"], all_meshes) if "objects" in level else default_objects
+            names = [name for name in chosen if name not in excluded]
             model = model_copy(names, pivot)
             thinning = level.get("thin")
             if thinning:
@@ -504,6 +539,7 @@ def main():
             name_images(pieces)
             file_name = level.get("file", f"{output['name']}_lod{index}") + ".gltf"
             export(pieces, output_dir / file_name, settings["jpeg_quality"])
+            apply_tints(pieces, output_dir / file_name)
             log(f"{file_name}: {triangle_count(pieces)} triangles in {len(pieces)} mesh(es)")
             for piece in pieces:
                 bpy.data.objects.remove(piece, do_unlink=True)

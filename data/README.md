@@ -63,9 +63,9 @@ A location is a list of objects:
 
 | `type` | `position` is | Other fields |
 | --- | --- | --- |
-| `box` | the centre | `size`, `rotation` or `yaw`, `color`, `solid` (tilted boxes are never solid) |
+| `box` | the centre | `size`, `rotation` or `yaw`, `color`, `solid` (tilted boxes are never solid), `visible` (`false` = collision only, e.g. the walls of a modelled building) |
 | `model` | the model's origin | `model` (from `assets.json`), `yaw`, `scale`, `solid` |
-| `door` | the bottom of the hinge edge | `size` (the panel extends along +X), `yaw`, `color`, `openAngle` |
-| `container` | the centre of the bottom face | `size`, `yaw`, `color`, `contents` as `[item, quantity]` pairs |
+| `door` | the bottom of the hinge edge | `size` (the panel extends along +X), `yaw`, `color`, `openAngle`, `model` (drawn with this model, whose origin is the middle of its hinge edge, instead of a box) |
+| `container` | the centre of the bottom face | `size` (the body, without its lid), `yaw`, `color`, `contents` as `[item, quantity]` pairs, `model` (the body is drawn with this model and the lid with `<model>_lid`, whose origin is its hinge), `hinge` (where the lid turns, relative to `position`; by default the middle of the body's top back edge. Put it on the lid's own back bottom edge, or the open lid floats away from the body) |
 
 `flattenRadius` and `flattenBlend` tell the terrain generator how much ground to level for the location, and `clearRadius` keeps scattered objects away.

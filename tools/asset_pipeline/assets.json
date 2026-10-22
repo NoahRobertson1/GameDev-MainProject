@@ -33,6 +33,38 @@
             "usedFor": "terrain: rock (steep slopes, ridge crests)"
         },
         {
+            "name": "woodsiding008",
+            "kind": "ambientcg-texture",
+            "id": "WoodSiding008",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "farmhouse: weathered wood siding"
+        },
+        {
+            "name": "corrugatedsteel006a",
+            "kind": "ambientcg-texture",
+            "id": "CorrugatedSteel006A",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "farmhouse: rusty corrugated roof"
+        },
+        {
+            "name": "planks037a",
+            "kind": "ambientcg-texture",
+            "id": "Planks037A",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "farmhouse: floor, porch, boards and trim"
+        },
+        {
+            "name": "bricks106a",
+            "kind": "ambientcg-texture",
+            "id": "Bricks106A",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "farmhouse: stone foundation and chimney"
+        },
+        {
             "name": "fir_tree_01",
             "kind": "polyhaven-model",
             "id": "fir_tree_01",
@@ -543,6 +575,182 @@
                                 ],
                                 "keep": 0.08
                             }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "farmhouse",
+            "kind": "built-model",
+            "script": "build_farmhouse.py",
+            "textures": [ "woodsiding008", "corrugatedsteel006a", "planks037a", "bricks106a" ],
+            "usedFor": "the farmhouse location: the house, and its door as a separate model",
+            "outputs": [
+                { "name": "farmhouse", "exclude": [ "door_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "farmhouse_door", "objects": [ "door_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "covered_car",
+            "kind": "polyhaven-model",
+            "id": "covered_car",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "farmhouse: the car under a tarp in the yard",
+            "outputs": [
+                {
+                    "name": "covered_car",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.3
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "wooden_military_crate",
+            "kind": "polyhaven-model",
+            "id": "wooden_military_crate",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "farmhouse: the chest inside (body and lid)",
+            "outputs": [
+                {
+                    "name": "wooden_military_crate",
+                    "objects": [
+                        "wooden_military_crate",
+                        "wooden_military_crate_latch"
+                    ],
+                    "pivot": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ],
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                },
+                {
+                    "name": "wooden_military_crate_lid",
+                    "objects": [
+                        "wooden_military_crate_lid"
+                    ],
+                    "pivot": [
+                        0.0,
+                        0.2348,
+                        0.4132
+                    ],
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "wooden_crate_01",
+            "kind": "polyhaven-model",
+            "id": "wooden_crate_01",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "farmhouse: the supply crate by the porch (body and lid)",
+            "outputs": [
+                {
+                    "name": "wooden_crate_01",
+                    "objects": [
+                        "wooden_crate_01",
+                        "wooden_crate_01_latch"
+                    ],
+                    "pivot": [
+                        0.0,
+                        -0.005,
+                        -0.01
+                    ],
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                },
+                {
+                    "name": "wooden_crate_01_lid",
+                    "objects": [
+                        "wooden_crate_01_lid"
+                    ],
+                    "pivot": [
+                        0.0,
+                        0.1961,
+                        0.2995
+                    ],
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "old_tyre",
+            "kind": "polyhaven-model",
+            "id": "old_tyre",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "farmhouse: yard clutter",
+            "outputs": [
+                {
+                    "name": "old_tyre",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "rusted_wheel_rim_01",
+            "kind": "polyhaven-model",
+            "id": "rusted_wheel_rim_01",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "farmhouse: yard clutter",
+            "outputs": [
+                {
+                    "name": "rusted_wheel_rim_01",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "rusted_spade_01",
+            "kind": "polyhaven-model",
+            "id": "rusted_spade_01",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "farmhouse: yard clutter",
+            "outputs": [
+                {
+                    "name": "rusted_spade_01",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
                         }
                     ]
                 }
