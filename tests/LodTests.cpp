@@ -1,7 +1,7 @@
 #include "TestFramework.h"
 
 #include "render/Lod.h"
-#include "world/ModelIds.h"
+#include "world/Components.h"
 
 #include <array>
 
@@ -45,11 +45,10 @@ namespace game
 
     TEST_CASE(ModelIdsAreStableAndDistinct)
     {
-        // Model IDs are compile-time constants, so they are checked at compile time.
-        static_assert(ModelIdFromName("fir_tree_01_a") == Models::FirTreeA);
-        static_assert(Models::FirTreeA != Models::FirTreeB);
-        static_assert(Models::FirTreeB != Models::FirTreeC);
-        static_assert(Models::FirTreeA != Models::ForestGround);
+        // Model IDs can be worked out at compile time, so they are checked at compile time.
+        static_assert(ModelIdFromName("fir_tree_01_a") == ModelIdFromName("fir_tree_01_a"));
+        static_assert(ModelIdFromName("fir_tree_01_a") != ModelIdFromName("fir_tree_01_b"));
+        static_assert(ModelIdFromName("fir_tree_01_b") != ModelIdFromName("fir_tree_01_c"));
         CHECK(ModelIdFromName("") == 2166136261u); // FNV-1a offset basis
     }
 }

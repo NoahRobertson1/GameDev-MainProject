@@ -1,0 +1,552 @@
+{
+    // Every third-party asset the game uses, where it comes from and how it is
+    // turned into game-ready files. Read by pipeline.py (see README.md here).
+    // Raw downloads go to assets_src/ (not committed); results go to assets/.
+    // Remember to list new assets in ATTRIBUTION.md too.
+    "assets": [
+        {
+            "name": "ground037",
+            "kind": "ambientcg-texture",
+            "id": "Ground037",
+            "resolution": "1K-JPG",
+            "usedFor": "terrain: forest floor"
+        },
+        {
+            "name": "grass001",
+            "kind": "ambientcg-texture",
+            "id": "Grass001",
+            "resolution": "1K-JPG",
+            "usedFor": "terrain: grass (meadows, verges, clearings)"
+        },
+        {
+            "name": "ground071",
+            "kind": "ambientcg-texture",
+            "id": "Ground071",
+            "resolution": "1K-JPG",
+            "usedFor": "terrain: mud (wetlands, dirt roads)"
+        },
+        {
+            "name": "rock064",
+            "kind": "ambientcg-texture",
+            "id": "Rock064",
+            "resolution": "1K-JPG",
+            "usedFor": "terrain: rock (steep slopes, ridge crests)"
+        },
+        {
+            "name": "fir_tree_01",
+            "kind": "polyhaven-model",
+            "id": "fir_tree_01",
+            "format": "blend",
+            "resolution": "1k",
+            "usedFor": "forest trees",
+            "outputs": [
+                {
+                    "name": "fir_tree_01_a",
+                    "objects": [
+                        "fir_tree_01_a_LOD1"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "objects": [
+                                "fir_tree_01_a_LOD1"
+                            ],
+                            "file": "fir_tree_01_a_lod1"
+                        },
+                        {
+                            "objects": [
+                                "fir_tree_01_a_LOD2"
+                            ],
+                            "file": "fir_tree_01_a_lod2"
+                        }
+                    ]
+                },
+                {
+                    "name": "fir_tree_01_b",
+                    "objects": [
+                        "fir_tree_01_b_LOD1"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "objects": [
+                                "fir_tree_01_b_LOD1"
+                            ],
+                            "file": "fir_tree_01_b_lod1"
+                        },
+                        {
+                            "objects": [
+                                "fir_tree_01_b_LOD2"
+                            ],
+                            "file": "fir_tree_01_b_lod2"
+                        }
+                    ]
+                },
+                {
+                    "name": "fir_tree_01_c",
+                    "objects": [
+                        "fir_tree_01_c_LOD1"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "objects": [
+                                "fir_tree_01_c_LOD1"
+                            ],
+                            "file": "fir_tree_01_c_lod1"
+                        },
+                        {
+                            "objects": [
+                                "fir_tree_01_c_LOD2"
+                            ],
+                            "file": "fir_tree_01_c_lod2"
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "rock_moss_set_01",
+            "kind": "polyhaven-model",
+            "id": "rock_moss_set_01",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "scattered mossy rocks",
+            "outputs": [
+                {
+                    "name": "rock_moss_01",
+                    "objects": [
+                        "rock_moss_set_01_rock01"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.25
+                        }
+                    ]
+                },
+                {
+                    "name": "rock_moss_02",
+                    "objects": [
+                        "rock_moss_set_01_rock02"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.25
+                        }
+                    ]
+                },
+                {
+                    "name": "rock_moss_03",
+                    "objects": [
+                        "rock_moss_set_01_rock03"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.25
+                        }
+                    ]
+                },
+                {
+                    "name": "rock_moss_04",
+                    "objects": [
+                        "rock_moss_set_01_rock04"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.25
+                        }
+                    ]
+                },
+                {
+                    "name": "rock_moss_05",
+                    "objects": [
+                        "rock_moss_set_01_rock05"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.25
+                        }
+                    ]
+                },
+                {
+                    "name": "rock_moss_06",
+                    "objects": [
+                        "rock_moss_set_01_rock06"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.25
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "boulder_01",
+            "kind": "polyhaven-model",
+            "id": "boulder_01",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "scattered boulders",
+            "outputs": [
+                {
+                    "name": "boulder_01",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 0.45
+                        },
+                        {
+                            "decimate": 0.1
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "dead_tree_trunk",
+            "kind": "polyhaven-model",
+            "id": "dead_tree_trunk",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "fallen logs",
+            "outputs": [
+                {
+                    "name": "dead_tree_trunk",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 0.35
+                        },
+                        {
+                            "decimate": 0.08
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "tree_stump_01",
+            "kind": "polyhaven-model",
+            "id": "tree_stump_01",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "tree stumps",
+            "outputs": [
+                {
+                    "name": "tree_stump_01",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 0.5
+                        },
+                        {
+                            "decimate": 0.12
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "fern_02",
+            "kind": "polyhaven-model",
+            "id": "fern_02",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "ferns (undergrowth)",
+            "outputs": [
+                {
+                    "name": "fern_02_a",
+                    "objects": [
+                        "fern_02_a"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                },
+                {
+                    "name": "fern_02_b",
+                    "objects": [
+                        "fern_02_b"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                },
+                {
+                    "name": "fern_02_c",
+                    "objects": [
+                        "fern_02_c"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                },
+                {
+                    "name": "fern_02_d",
+                    "objects": [
+                        "fern_02_d"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "pine_tree_01",
+            "kind": "polyhaven-model",
+            "id": "pine_tree_01",
+            "format": "blend",
+            "resolution": "1k",
+            "usedFor": "forest trees: tall pines",
+            "outputs": [
+                {
+                    "name": "pine_tree_01_a",
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "objects": [
+                                "pine_tree_01_a_LOD2"
+                            ],
+                            "thin": {
+                                "materials": [
+                                    "pine_tree_01_twig"
+                                ],
+                                "keep": 0.3
+                            }
+                        },
+                        {
+                            "objects": [
+                                "pine_tree_01_a_LOD2"
+                            ],
+                            "thin": {
+                                "materials": [
+                                    "pine_tree_01_twig"
+                                ],
+                                "keep": 0.12
+                            },
+                            "decimate": 0.3,
+                        "protect": [ "pine_tree_01_twig", "pine_tree_01_bark", "pine_tree_01_dead_branches" ]
+                        }
+                    ]
+                },
+                {
+                    "name": "pine_tree_01_b",
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "objects": [
+                                "pine_tree_01_b_LOD2"
+                            ],
+                            "thin": {
+                                "materials": [
+                                    "pine_tree_01_twig"
+                                ],
+                                "keep": 0.3
+                            }
+                        },
+                        {
+                            "objects": [
+                                "pine_tree_01_b_LOD2"
+                            ],
+                            "thin": {
+                                "materials": [
+                                    "pine_tree_01_twig"
+                                ],
+                                "keep": 0.12
+                            },
+                            "decimate": 0.3,
+                        "protect": [ "pine_tree_01_twig", "pine_tree_01_bark", "pine_tree_01_dead_branches" ]
+                        }
+                    ]
+                },
+                {
+                    "name": "pine_tree_01_c",
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "objects": [
+                                "pine_tree_01_c_LOD2"
+                            ],
+                            "thin": {
+                                "materials": [
+                                    "pine_tree_01_twig"
+                                ],
+                                "keep": 0.3
+                            }
+                        },
+                        {
+                            "objects": [
+                                "pine_tree_01_c_LOD2"
+                            ],
+                            "thin": {
+                                "materials": [
+                                    "pine_tree_01_twig"
+                                ],
+                                "keep": 0.12
+                            },
+                            "decimate": 0.3,
+                        "protect": [ "pine_tree_01_twig", "pine_tree_01_bark", "pine_tree_01_dead_branches" ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "fir_sapling_medium",
+            "kind": "polyhaven-model",
+            "id": "fir_sapling_medium",
+            "format": "blend",
+            "resolution": "1k",
+            "usedFor": "forest trees: young firs",
+            "outputs": [
+                {
+                    "name": "fir_sapling_medium_a",
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "objects": [
+                                "fir_sapling_medium_a_LOD1"
+                            ]
+                        },
+                        {
+                            "objects": [
+                                "fir_sapling_medium_a_LOD2"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "fir_sapling_medium_b",
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "objects": [
+                                "fir_sapling_medium_b_LOD1"
+                            ]
+                        },
+                        {
+                            "objects": [
+                                "fir_sapling_medium_b_LOD2"
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "name": "fir_sapling_medium_c",
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "objects": [
+                                "fir_sapling_medium_c_LOD1"
+                            ]
+                        },
+                        {
+                            "objects": [
+                                "fir_sapling_medium_c_LOD2"
+                            ]
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "fir_sapling",
+            "kind": "polyhaven-model",
+            "id": "fir_sapling",
+            "format": "blend",
+            "resolution": "1k",
+            "usedFor": "undergrowth: small fir saplings",
+            "outputs": [
+                {
+                    "name": "fir_sapling_a",
+                    "objects": [
+                        "fir_sapling_a"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "thin": {
+                                "materials": [
+                                    "fir_sapling_twigs"
+                                ],
+                                "keep": 0.08
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "fir_sapling_b",
+                    "objects": [
+                        "fir_sapling_b"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "thin": {
+                                "materials": [
+                                    "fir_sapling_twigs"
+                                ],
+                                "keep": 0.08
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "fir_sapling_c",
+                    "objects": [
+                        "fir_sapling_c"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "thin": {
+                                "materials": [
+                                    "fir_sapling_twigs"
+                                ],
+                                "keep": 0.08
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

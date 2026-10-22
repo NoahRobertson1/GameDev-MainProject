@@ -1,7 +1,9 @@
 #include "render/Renderer.h"
 
 #include "core/Log.h"
-#include "data/AssetManifest.h"
+#include "render/Frustum.h"
+#include "world/RegionLoader.h"
+#include "world/Terrain.h"
 #include "world/World.h"
 
 #include <raymath.h>
@@ -9,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <string>
 #include <string_view>
@@ -33,6 +36,15 @@ namespace game
             return MatrixMultiply(MatrixMultiply(scale, rotation), translation);
         }
 
+        // Impostor cards only turn about the vertical: their matrix keeps the yaw but not any lean.
+        Matrix ToCardMatrix(const Transform& transform)
+        {
+            Transform upright = transform;
+            upright.rotation.x = 0.0f;
+            upright.rotation.z = 0.0f;
+            return ToMatrix(upright);
+        }
+
         // Keeps the shadow map bound to its own texture unit while lit geometry is drawn.
         void BindShadowMap(unsigned int textureId)
         {
@@ -49,28 +61,57 @@ namespace game
         }
     }
 
-    Renderer::Renderer(GroundHeightFunction groundHeight)
+    Renderer::Renderer()
         : models(modelShader.Get())
-    {
-        LoadAssets(groundHeight);
-    }
-
-    void Renderer::LoadAssets(const GroundHeightFunction& groundHeight)
     {
         if (!modelShader.IsValid())
         {
             Log::Error("Lit shader unavailable; models will not be drawn");
-            return;
         }
+    }
 
-        for (const AssetManifest::LodModelAsset& tree : AssetManifest::FirTrees)
+    bool Renderer::LoadRegion(const AssetCatalogue& catalogue, const RegionDefinition& region, const Terrain& regionTerrain)
+    {
+        const auto start = std::chrono::steady_clock::now();
+        lighting = region.lighting;
+        if (modelShader.IsValid())
         {
-            models.LoadGltf(tree.name, tree.levelFiles, { tree.switchDistance });
+            for (const ModelDefinition& definition : catalogue.models)
+            {
+                const std::vector<std::string_view> files(definition.levels.begin(), definition.levels.end());
+                if (!models.LoadGltf(definition.name, files, definition.switchDistances, definition.castsShadows))
+                {
+                    continue;
+                }
+                const ModelId id = ModelIdFromName(definition.name);
+                if (definition.drawDistance > 0.0f)
+                {
+                    drawDistances[id] = definition.drawDistance;
+                }
+                if (definition.impostorDistance > 0.0f && impostors.Bake(id, models.Find(id)->levels.front()))
+                {
+                    impostorDistances[id] = definition.impostorDistance;
+                }
+            }
         }
 
-        const AssetManifest::GroundAsset& ground = AssetManifest::ForestGround;
-        models.CreateGroundPlane(ground.name, ground.size, ground.tileSize, ground.colorTexture, ground.normalTexture,
-                                 ground.roughnessTexture, ground.occlusionTexture, groundHeight);
+        std::array<const TerrainMaterialDefinition*, 4> layers{};
+        for (std::size_t i = 0; i < layers.size(); ++i)
+        {
+            layers[i] = FindTerrainMaterial(catalogue, region.terrain.layers[i]);
+            if (layers[i] == nullptr)
+            {
+                Log::Error("Terrain layer {} uses unknown material '{}'", i, region.terrain.layers[i]);
+                return false;
+            }
+        }
+        const bool built = terrain.Build(regionTerrain, layers, region.wetlands);
+        grass.SetRegion(regionTerrain, region.grass, region.wetlands, region.roads);
+
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        Log::Info("Renderer ready: {} models, {} impostors, terrain {} ({:.2f} s)", models.Count(), impostors.Count(),
+                  built ? "built" : "FAILED", seconds);
+        return built;
     }
 
     void Renderer::CycleLodMode()
@@ -85,12 +126,16 @@ namespace game
         Log::Info("Shadows: {}", shadowsEnabled ? "on" : "off");
     }
 
-    RenderStats Renderer::Render(const World& world, const Camera3D& camera)
+    RenderStats Renderer::Render(const World& world, const Camera3D& camera, float time)
     {
         RenderStats stats;
-        CollectInstances(world, camera.position, stats);
+        const float farPlane = view.viewDistance + 50.0f;
+        rlSetClipPlanes(view.nearPlane, farPlane); // A tight range keeps depth precise at a distance
+        const float aspect = static_cast<float>(GetRenderWidth()) / static_cast<float>(std::max(GetRenderHeight(), 1));
+        const Frustum frustum = Frustum::FromCamera(camera, aspect, view.nearPlane, farPlane);
 
         const bool shadows = shadowsEnabled && shadowMap.IsValid();
+        CollectInstances(world, frustum, camera.position, shadows, stats);
         if (shadows)
         {
             DrawShadowPass(world, camera, stats);
@@ -105,9 +150,22 @@ namespace game
             BindShadowMap(shadowMap.DepthTextureId());
         }
 
+        if (terrain.IsReady())
+        {
+            terrain.SetFrame(lighting, camera.position, activeShadows, time);
+            const TerrainRenderStats terrainStats = terrain.Draw(frustum, view.viewDistance, camera.position);
+            stats.terrainChunks = terrainStats.chunksDrawn;
+            stats.terrainChunkCount = terrainStats.chunkCount;
+            stats.triangles += terrainStats.triangles;
+
+            grass.SetFrame(lighting, camera.position, activeShadows);
+            stats.grassTufts = grass.Draw(frustum, camera.position, stats.triangles);
+        }
+
         if (modelShader.IsValid())
         {
             modelShader.SetFrame(lighting, camera.position, activeShadows);
+            impostors.SetFrame(lighting, camera.position, activeShadows);
             DrawModels(stats);
         }
 
@@ -123,6 +181,8 @@ namespace game
             DrawShapes(world);
         }
 
+        terrain.DrawWater(frustum);
+
         if (shadows)
         {
             UnbindShadowMap();
@@ -132,7 +192,8 @@ namespace game
         return stats;
     }
 
-    void Renderer::CollectInstances(const World& world, Vector3 cameraPosition, RenderStats& stats)
+    void Renderer::CollectInstances(const World& world, const Frustum& frustum, Vector3 cameraPosition, bool shadows,
+                                    RenderStats& stats)
     {
         for (auto& [id, batch] : batches)
         {
@@ -140,10 +201,17 @@ namespace game
             {
                 transforms.clear();
             }
-            batch.positions.clear();
-            batch.scales.clear();
-            batch.transforms.clear();
+            batch.impostors.clear();
+            batch.casterPositions.clear();
+            batch.casterRadii.clear();
+            batch.casterDistances.clear();
+            batch.casterTransforms.clear();
         }
+
+        // The shadow map covers a square around and ahead of the camera;
+        // nothing further away than this can cast a shadow into it.
+        const ShadowSettings& shadowSettings = shadowMap.Settings();
+        const float shadowReach = shadowSettings.coverage * (0.75f + shadowSettings.forwardShift);
 
         world.ModelRenderables().ForEach([&](EntityID entity, const ModelRenderable& renderable) {
             const Transform* transform = world.Transforms().Get(entity);
@@ -162,20 +230,52 @@ namespace game
                 return;
             }
 
+            const float scale = std::max({ transform->scale.x, transform->scale.y, transform->scale.z });
+            const float radius = model->boundingRadius * scale;
             const float distance = Vector3Distance(transform->position, cameraPosition);
-            const int lod = std::min(SelectLod(distance, model->switchDistances, lodMode),
-                                     static_cast<int>(model->levels.size()) - 1);
-            const Matrix matrix = ToMatrix(*transform);
+            const auto ownLimit = drawDistances.find(renderable.model);
+            const float drawDistance = ownLimit != drawDistances.end() ? std::min(ownLimit->second, view.viewDistance) : view.viewDistance;
+            const bool visible = distance - radius <= drawDistance && frustum.ContainsSphere(transform->position, radius);
+            const bool caster = shadows && model->castsShadows && distance - radius <= std::min(shadowReach, drawDistance);
+            if (!visible && !caster)
+            {
+                ++stats.culledInstances;
+                return;
+            }
 
             ModelBatch& batch = batches[renderable.model];
             batch.byLod.resize(model->levels.size());
-            batch.byLod[static_cast<std::size_t>(lod)].push_back(matrix);
-            batch.positions.push_back(transform->position);
-            batch.scales.push_back(std::max({ transform->scale.x, transform->scale.y, transform->scale.z }));
-            batch.transforms.push_back(matrix);
+            const Matrix matrix = ToMatrix(*transform);
 
-            ++stats.modelInstances;
-            ++stats.instancesPerLod[static_cast<std::size_t>(std::min(lod, 2))];
+            if (visible)
+            {
+                const auto impostor = impostorDistances.find(renderable.model);
+                if (impostor != impostorDistances.end() && lodMode == LodMode::Auto && distance > impostor->second)
+                {
+                    batch.impostors.push_back(ToCardMatrix(*transform));
+                    ++stats.impostors;
+                }
+                else
+                {
+                    const int lod = std::min(SelectLod(distance, model->switchDistances, lodMode),
+                                             static_cast<int>(model->levels.size()) - 1);
+                    batch.byLod[static_cast<std::size_t>(lod)].push_back(matrix);
+                    ++stats.instancesPerLod[static_cast<std::size_t>(std::min(lod, 2))];
+                }
+                ++stats.modelInstances;
+            }
+            else
+            {
+                ++stats.culledInstances;
+            }
+
+            if (caster)
+            {
+                batch.casterPositions.push_back(transform->position);
+                batch.casterRadii.push_back(radius);
+                batch.casterDistances.push_back(distance);
+                batch.casterTransforms.push_back(matrix);
+            }
         });
     }
 
@@ -183,43 +283,64 @@ namespace game
     {
         shadowMap.Begin(camera, lighting.sunDirection);
 
+        if (terrain.IsReady())
+        {
+            terrain.DrawShadowCasters(shadowMap, shadowMap.BatchDepthShader());
+        }
+
         // Foliage cards must cast shadows from both sides.
         rlDisableBackfaceCulling();
         for (auto& [id, batch] : batches)
         {
             const LodModel* model = models.Find(id);
-            if (model == nullptr || !model->castsShadows || batch.transforms.empty())
+            if (model == nullptr || batch.casterTransforms.empty())
             {
                 continue;
             }
 
-            // Only instances that can throw a shadow into the covered area.
-            batch.shadowCasters.clear();
-            for (std::size_t i = 0; i < batch.transforms.size(); ++i)
+            // Only copies that can throw a shadow into the covered area. Far
+            // ones use impostor cards turned towards the sun.
+            const bool hasImpostor = impostors.Has(id);
+            batch.shadowMeshes.clear();
+            batch.shadowCards.clear();
+            for (std::size_t i = 0; i < batch.casterTransforms.size(); ++i)
             {
-                if (shadowMap.Covers(batch.positions[i], model->boundingRadius * batch.scales[i]))
+                if (!shadowMap.Covers(batch.casterPositions[i], batch.casterRadii[i]))
                 {
-                    batch.shadowCasters.push_back(batch.transforms[i]);
+                    continue;
+                }
+                if (hasImpostor && lodMode == LodMode::Auto && batch.casterDistances[i] > view.shadowDetailDistance)
+                {
+                    batch.shadowCards.push_back(batch.casterTransforms[i]);
+                }
+                else
+                {
+                    batch.shadowMeshes.push_back(batch.casterTransforms[i]);
                 }
             }
-            if (batch.shadowCasters.empty())
-            {
-                continue;
-            }
 
-            // Shadows are blurry anyway: always use the least detailed level.
-            const std::size_t lowest = model->levels.size() - 1;
-            const Model& level = model->levels[lowest];
-            const int count = static_cast<int>(batch.shadowCasters.size());
-            for (int m = 0; m < level.meshCount; ++m)
+            if (!batch.shadowMeshes.empty())
             {
-                Material material = level.materials[level.meshMaterial[m]];
-                material.shader = shadowMap.InstancedDepthShader();
-                DrawMeshInstanced(level.meshes[m], material, batch.shadowCasters.data(), count);
-                ++stats.shadowDrawCalls;
+                // Shadows are blurry anyway: always use the least detailed level.
+                const std::size_t lowest = model->levels.size() - 1;
+                const Model& level = model->levels[lowest];
+                const int count = static_cast<int>(batch.shadowMeshes.size());
+                for (int m = 0; m < level.meshCount; ++m)
+                {
+                    Material material = level.materials[level.meshMaterial[m]];
+                    material.shader = shadowMap.InstancedDepthShader();
+                    DrawMeshInstanced(level.meshes[m], material, batch.shadowMeshes.data(), count);
+                    ++stats.shadowDrawCalls;
+                }
+                stats.shadowTriangles += static_cast<std::int64_t>(model->levelTriangles[lowest]) * count;
             }
-            stats.shadowCasters += count;
-            stats.shadowTriangles += static_cast<std::int64_t>(model->levelTriangles[lowest]) * count;
+            if (!batch.shadowCards.empty())
+            {
+                impostors.DrawShadowCasters(id, batch.shadowCards, lighting.sunDirection);
+                ++stats.shadowDrawCalls;
+                stats.shadowTriangles += static_cast<std::int64_t>(batch.shadowCards.size()) * 2;
+            }
+            stats.shadowCasters += static_cast<int>(batch.shadowMeshes.size() + batch.shadowCards.size());
         }
         rlEnableBackfaceCulling();
 
@@ -255,6 +376,12 @@ namespace game
                     ++stats.drawCalls;
                 }
                 stats.triangles += static_cast<std::int64_t>(model->levelTriangles[lod]) * count;
+            }
+            if (!batch.impostors.empty())
+            {
+                impostors.Draw(id, batch.impostors);
+                ++stats.drawCalls;
+                stats.triangles += static_cast<std::int64_t>(batch.impostors.size()) * 2;
             }
         }
         rlEnableBackfaceCulling();

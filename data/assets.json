@@ -1,0 +1,218 @@
+// The asset catalogue: every model and terrain material the game can use,
+// referred to by name from region and location files. Paths are relative to
+// assets/. Loaded into AssetCatalogue (data/RegionData.h).
+{
+    "terrainMaterials": [
+        {
+            "name": "forest_floor",
+            "color": "textures/ground037/ground037_color.jpg",
+            "normal": "textures/ground037/ground037_normal_gl.jpg",
+            "roughness": "textures/ground037/ground037_roughness.jpg",
+            "occlusion": "textures/ground037/ground037_ao.jpg",
+            "tileSize": 4.0
+        },
+        {
+            "name": "grass",
+            "color": "textures/grass001/grass001_color.jpg",
+            "normal": "textures/grass001/grass001_normal_gl.jpg",
+            "roughness": "textures/grass001/grass001_roughness.jpg",
+            "occlusion": "textures/grass001/grass001_ao.jpg",
+            "tileSize": 3.0
+        },
+        {
+            "name": "mud",
+            "color": "textures/ground071/ground071_color.jpg",
+            "normal": "textures/ground071/ground071_normal_gl.jpg",
+            "roughness": "textures/ground071/ground071_roughness.jpg",
+            "occlusion": "textures/ground071/ground071_ao.jpg",
+            "tileSize": 3.5
+        },
+        {
+            "name": "rock",
+            "color": "textures/rock064/rock064_color.jpg",
+            "normal": "textures/rock064/rock064_normal_gl.jpg",
+            "roughness": "textures/rock064/rock064_roughness.jpg",
+            "occlusion": "textures/rock064/rock064_ao.jpg",
+            "tileSize": 6.0
+        }
+    ],
+
+    // levels: most detailed first. switchDistances: where each next level
+    // takes over (metres). impostorDistance: beyond it, a flat picture of the
+    // model is drawn instead. collider: the solid part, scaled with each copy
+    // (only the trunk of a tree, so the player can push under branches).
+    "models": [
+        {
+            "name": "fir_tree_01_a",
+            "levels": [ "models/fir_tree_01/fir_tree_01_a_lod1.gltf", "models/fir_tree_01/fir_tree_01_a_lod2.gltf" ],
+            "switchDistances": [ 40 ],
+            "impostorDistance": 85,
+            "collider": { "shape": "cylinder", "size": [ 0.55, 4.0, 0.55 ], "offset": [ 0.0, 2.0, 0.0 ] }
+        },
+        {
+            "name": "fir_tree_01_b",
+            "levels": [ "models/fir_tree_01/fir_tree_01_b_lod1.gltf", "models/fir_tree_01/fir_tree_01_b_lod2.gltf" ],
+            "switchDistances": [ 40 ],
+            "impostorDistance": 85,
+            "collider": { "shape": "cylinder", "size": [ 0.55, 4.0, 0.55 ], "offset": [ 0.0, 2.0, 0.0 ] }
+        },
+        {
+            "name": "fir_tree_01_c",
+            "levels": [ "models/fir_tree_01/fir_tree_01_c_lod1.gltf", "models/fir_tree_01/fir_tree_01_c_lod2.gltf" ],
+            "switchDistances": [ 40 ],
+            "impostorDistance": 85,
+            "collider": { "shape": "cylinder", "size": [ 0.45, 4.0, 0.45 ], "offset": [ 0.0, 2.0, 0.0 ] }
+        },
+        {
+            "name": "rock_moss_01",
+            "levels": [ "models/rock_moss_set_01/rock_moss_01_lod0.gltf", "models/rock_moss_set_01/rock_moss_01_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.78, 1.33, 2.69 ], "offset": [ 0.0, 0.67, 0.0 ] }
+        },
+        {
+            "name": "rock_moss_02",
+            "levels": [ "models/rock_moss_set_01/rock_moss_02_lod0.gltf", "models/rock_moss_set_01/rock_moss_02_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 2.12, 1.14, 2.62 ], "offset": [ 0.0, 0.57, 0.0 ] }
+        },
+        {
+            "name": "rock_moss_03",
+            "levels": [ "models/rock_moss_set_01/rock_moss_03_lod0.gltf", "models/rock_moss_set_01/rock_moss_03_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.69, 0.99, 1.66 ], "offset": [ 0.0, 0.5, 0.0 ] }
+        },
+        {
+            "name": "rock_moss_04",
+            "levels": [ "models/rock_moss_set_01/rock_moss_04_lod0.gltf", "models/rock_moss_set_01/rock_moss_04_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.7, 1.59, 1.57 ], "offset": [ 0.0, 0.8, 0.0 ] }
+        },
+        {
+            "name": "rock_moss_05",
+            "levels": [ "models/rock_moss_set_01/rock_moss_05_lod0.gltf", "models/rock_moss_set_01/rock_moss_05_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.46, 1.08, 2.39 ], "offset": [ 0.0, 0.54, 0.0 ] }
+        },
+        {
+            "name": "rock_moss_06",
+            "levels": [ "models/rock_moss_set_01/rock_moss_06_lod0.gltf", "models/rock_moss_set_01/rock_moss_06_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.7, 1.13, 2.2 ], "offset": [ 0.0, 0.57, 0.0 ] }
+        },
+        {
+            "name": "boulder_01",
+            "levels": [ "models/boulder_01/boulder_01_lod0.gltf", "models/boulder_01/boulder_01_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.0, 0.9, 1.45 ], "offset": [ 0.0, 0.45, 0.0 ] }
+        },
+        {
+            "name": "dead_tree_trunk",
+            "levels": [ "models/dead_tree_trunk/dead_tree_trunk_lod0.gltf", "models/dead_tree_trunk/dead_tree_trunk_lod1.gltf" ],
+            "switchDistances": [ 25 ],
+            "drawDistance": 140,
+            // Knee-high: low enough to step over, as in real life
+            "collider": { "shape": "box", "size": [ 2.9, 0.3, 0.3 ], "offset": [ 0.0, 0.15, 0.0 ] }
+        },
+        {
+            "name": "tree_stump_01",
+            "levels": [ "models/tree_stump_01/tree_stump_01_lod0.gltf", "models/tree_stump_01/tree_stump_01_lod1.gltf" ],
+            "switchDistances": [ 25 ],
+            "drawDistance": 120,
+            "collider": { "shape": "cylinder", "size": [ 0.7, 0.57, 0.7 ], "offset": [ 0.0, 0.285, 0.0 ] }
+        },
+        {
+            "name": "fern_02_a",
+            "levels": [ "models/fern_02/fern_02_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 50
+        },
+        {
+            "name": "fern_02_b",
+            "levels": [ "models/fern_02/fern_02_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 50
+        },
+        {
+            "name": "fern_02_c",
+            "levels": [ "models/fern_02/fern_02_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 50
+        },
+        {
+            "name": "fern_02_d",
+            "levels": [ "models/fern_02/fern_02_d_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 50
+        },
+        {
+            "name": "pine_tree_01_a",
+            "levels": [ "models/pine_tree_01/pine_tree_01_a_lod0.gltf", "models/pine_tree_01/pine_tree_01_a_lod1.gltf" ],
+            "switchDistances": [ 40 ],
+            "impostorDistance": 85,
+            "collider": { "shape": "cylinder", "size": [ 0.5, 4.0, 0.5 ], "offset": [ 0.0, 2.0, 0.0 ] }
+        },
+        {
+            "name": "pine_tree_01_b",
+            "levels": [ "models/pine_tree_01/pine_tree_01_b_lod0.gltf", "models/pine_tree_01/pine_tree_01_b_lod1.gltf" ],
+            "switchDistances": [ 40 ],
+            "impostorDistance": 85,
+            "collider": { "shape": "cylinder", "size": [ 0.5, 4.0, 0.5 ], "offset": [ 0.0, 2.0, 0.0 ] }
+        },
+        {
+            "name": "pine_tree_01_c",
+            "levels": [ "models/pine_tree_01/pine_tree_01_c_lod0.gltf", "models/pine_tree_01/pine_tree_01_c_lod1.gltf" ],
+            "switchDistances": [ 40 ],
+            "impostorDistance": 85,
+            "collider": { "shape": "cylinder", "size": [ 0.5, 4.0, 0.5 ], "offset": [ 0.0, 2.0, 0.0 ] }
+        },
+        {
+            "name": "fir_sapling_medium_a",
+            "levels": [ "models/fir_sapling_medium/fir_sapling_medium_a_lod0.gltf", "models/fir_sapling_medium/fir_sapling_medium_a_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "impostorDistance": 70,
+            "collider": { "shape": "cylinder", "size": [ 0.25, 3.0, 0.25 ], "offset": [ 0.0, 1.5, 0.0 ] }
+        },
+        {
+            "name": "fir_sapling_medium_b",
+            "levels": [ "models/fir_sapling_medium/fir_sapling_medium_b_lod0.gltf", "models/fir_sapling_medium/fir_sapling_medium_b_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "impostorDistance": 70,
+            "collider": { "shape": "cylinder", "size": [ 0.25, 3.0, 0.25 ], "offset": [ 0.0, 1.5, 0.0 ] }
+        },
+        {
+            "name": "fir_sapling_medium_c",
+            "levels": [ "models/fir_sapling_medium/fir_sapling_medium_c_lod0.gltf", "models/fir_sapling_medium/fir_sapling_medium_c_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "impostorDistance": 70,
+            "collider": { "shape": "cylinder", "size": [ 0.25, 3.0, 0.25 ], "offset": [ 0.0, 1.5, 0.0 ] }
+        },
+        {
+            // Knee-high: the player walks through them
+            "name": "fir_sapling_a",
+            "levels": [ "models/fir_sapling/fir_sapling_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 70
+        },
+        {
+            // Knee-high: the player walks through them
+            "name": "fir_sapling_b",
+            "levels": [ "models/fir_sapling/fir_sapling_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 70
+        },
+        {
+            // Knee-high: the player walks through them
+            "name": "fir_sapling_c",
+            "levels": [ "models/fir_sapling/fir_sapling_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 70
+        }
+    ]
+}

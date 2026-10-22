@@ -25,5 +25,9 @@ namespace game
 
         // e.g. Path("models/fir_tree_01/fir_tree_01_a_lod1.gltf")
         std::filesystem::path Path(std::string_view relative);
+
+        // The data/ directory next to assets/ (regions, locations, the asset catalogue).
+        const std::filesystem::path& DataRoot();
+        std::filesystem::path DataPath(std::string_view relative);
     }
 }

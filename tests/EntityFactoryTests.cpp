@@ -1,7 +1,8 @@
 #include "TestFramework.h"
 
 #include "world/EntityFactory.h"
-#include "world/TestScene.h"
+#include "SampleRegion.h"
+#include "world/RegionBuilder.h"
 #include "world/World.h"
 
 #include <stdexcept>
@@ -83,10 +84,12 @@ namespace game
         CHECK(world.Transforms().Size() == 0);
     }
 
-    TEST_CASE(TestSceneDoesNotUseNewEntitiesYet)
+    TEST_CASE(SampleRegionDoesNotUseNewEntitiesYet)
     {
+        const testdata::LoadedRegion& data = testdata::SampleRegion();
+        CHECK(data.loaded);
         World world;
-        BuildTestScene(world);
+        BuildRegion(world, data.region, data.catalogue, data.terrain);
 
         CHECK(world.ItemPickups().Size() == 0);
         CHECK(world.SafeLocations().Size() == 0);

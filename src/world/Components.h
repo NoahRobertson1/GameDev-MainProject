@@ -58,6 +58,7 @@ namespace game
         ColliderShape shape = ColliderShape::Box;
         Vector3 size{ 1.0f, 1.0f, 1.0f };
         Vector3 offset{ 0.0f, 0.0f, 0.0f }; // Centre relative to the entity's position, in its yawed, scaled space
+        bool movable = false; // Moves during play (doors): collision refreshes it every step instead of once
     };
 
     // Identifies a renderable model asset by name without the world knowing

@@ -10,12 +10,17 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(GAME_BUILD_TESTS "Build the unit tests and the windowed smoke test" ON)
+option(GAME_BUILD_TOOLS "Build the development tools (region_tool)" ON)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerSettings)
 include(Dependencies)
 
 add_subdirectory(src)
+
+if (GAME_BUILD_TOOLS)
+    add_subdirectory(tools)
+endif()
 
 if (GAME_BUILD_TESTS)
     enable_testing()

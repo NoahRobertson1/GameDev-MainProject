@@ -154,4 +154,73 @@ namespace game
         CHECK(hit && hit->entity == entity);
         CHECK(hit && Near(hit->point.z, -1.0f)); // Front face at z = -2 + 1
     }
+
+    TEST_CASE(CollisionGridFindsNearbyShapesAmongThousands)
+    {
+        // A 100 x 100 grid of trunks, 3 m apart, with one empty row (z = 0) as a corridor.
+        CollisionWorld collision;
+        EntityID next = 1;
+        for (int row = -50; row < 50; ++row)
+        {
+            for (int column = -50; column < 50; ++column)
+            {
+                if (row != 0)
+                {
+                    collision.AddCylinder(next++, { column * 3.0f, 2.0f, row * 3.0f }, 0.3f, 4.0f);
+                }
+            }
+        }
+        CHECK(collision.ShapeCount() == 9900);
+
+        // Pushed out of the trunk it walked into, wherever it is.
+        const Vector3 resolved = collision.ResolveCharacter({ 30.4f, 0.0f, 60.0f }, Radius, Height, Step);
+        CHECK(Near(resolved.x, 30.65f, 0.01f));
+        CHECK(!collision.OverlapsCharacter({ 31.5f, 0.0f, 0.0f }, Radius, Height, Step)); // In the corridor
+
+        // A long ray down the corridor hits nothing; one into the forest hits the first trunk.
+        CHECK(!collision.Raycast({ -140.0f, 1.0f, 0.0f }, { 1.0f, 0.0f, 0.0f }, 280.0f).has_value());
+        const auto hit = collision.Raycast({ -140.0f, 1.0f, 3.0f }, { 1.0f, 0.0f, 0.0f }, 280.0f);
+        CHECK(hit && Near(hit->point.x, -138.3f, 0.01f)); // The trunk at x = -138, radius 0.3
+    }
+
+    TEST_CASE(CollisionGridRaysStopAtTheNearestHit)
+    {
+        // Two walls in different grid cells, the near one first.
+        CollisionWorld collision(8.0f);
+        collision.AddBox(1, { 0.0f, 1.0f, -50.0f }, { 4.0f, 2.0f, 1.0f }, 0.0f);
+        collision.AddBox(2, { 0.0f, 1.0f, -20.0f }, { 4.0f, 2.0f, 1.0f }, 0.0f);
+        const auto hit = collision.Raycast({ 0.3f, 1.0f, 3.0f }, { 0.0f, 0.0f, -1.0f }, 100.0f);
+        CHECK(hit && hit->entity == 2 && Near(hit->distance, 22.5f));
+
+        // Diagonal rays cross cells in both directions.
+        collision.AddCylinder(3, { -30.0f, 1.0f, 30.0f }, 0.5f, 2.0f);
+        const auto diagonal = collision.Raycast({ 0.0f, 1.0f, 0.0f }, { -1.0f, 0.0f, 1.0f }, 100.0f);
+        CHECK(diagonal && diagonal->entity == 3 && Near(diagonal->distance, 30.0f * std::sqrt(2.0f) - 0.5f, 0.01f));
+    }
+
+    TEST_CASE(MovableCollidersFollowTheirEntity)
+    {
+        World world;
+        const EntityID door = world.CreateEntity();
+        world.Transforms().Set(door, Transform{ { 0.0f, 1.0f, -3.0f } });
+        Collider collider{ ColliderShape::Box, { 1.2f, 2.0f, 0.1f }, { 0.6f, 0.0f, 0.0f } };
+        collider.movable = true;
+        world.Colliders().Set(door, collider);
+        const EntityID wall = world.CreateEntity();
+        world.Transforms().Set(wall, Transform{ { 0.0f, 1.0f, -10.0f } });
+        world.Colliders().Set(wall, Collider{ ColliderShape::Box, { 6.0f, 2.0f, 0.2f } });
+
+        CollisionWorld collision;
+        collision.Rebuild(world);
+        CHECK(collision.ShapeCount() == 2 && collision.MovableShapeCount() == 1);
+        const auto closed = collision.Raycast({ 0.6f, 1.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 20.0f);
+        CHECK(closed && closed->entity == door);
+
+        // Swing the door open: after the update, the ray passes through to the wall.
+        world.Transforms().Get(door)->rotation.y = HalfPi;
+        collision.UpdateMovable(world);
+        CHECK(collision.ShapeCount() == 2);
+        const auto open = collision.Raycast({ 0.6f, 1.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 20.0f);
+        CHECK(open && open->entity == wall);
+    }
 }

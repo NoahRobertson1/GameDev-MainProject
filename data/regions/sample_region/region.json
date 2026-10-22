@@ -1,0 +1,204 @@
+// Sample region for Milestone 3: about 500 x 500 m of playable forest with a
+// dirt road, a farmstead, a ridgeline to the east and wetlands to the west.
+//
+// Positions are [x, z] in metres; -Z is north. Angles are in degrees.
+// The terrain images are made from the "generator" section by
+// tools/region_tool (see data/README.md); the game itself only loads them.
+{
+    "name": "Sample region",
+
+    "terrain": {
+        "size": 640,
+        "heightmap": "height.png",
+        "splatmap": "splat.png",
+        "minHeight": -8,
+        "maxHeight": 72,
+        // Unpainted, red, green, blue in the splatmap
+        "layers": [ "forest_floor", "grass", "mud", "rock" ]
+    },
+
+    // Invisible walls keep the player inside; the terrain and forest carry on
+    // beyond them so the edge never looks like the end of the world.
+    "playableArea": { "min": [ -250, -250 ], "max": [ 250, 250 ] },
+
+    "spawn": { "position": [ -15, 62 ], "yaw": -43 },
+
+    "locations": [
+        { "file": "locations/farmhouse.json", "position": [ 24, 20 ], "yaw": -90 }
+    ],
+
+    "roads": [
+        {
+            "points": [ [ -30, 330 ], [ -10, 240 ], [ 5, 150 ], [ -15, 60 ], [ -5, -20 ], [ 25, -100 ], [ 40, -190 ], [ 20, -270 ], [ 10, -330 ] ],
+            "width": 5,
+            "shoulder": 5
+        }
+    ],
+
+    // Overall haze, plus a low ground mist that collects in valleys and over
+    // the wetlands and drifts in patches. Leave a value out to use the default.
+    "fog": {
+        "color": "#96a0a6",
+        "density": 0.025,
+        "heightFalloff": 0.035,
+        "mistDensity": 0.012,
+        "mistHeight": 3.0,
+        "mistFalloff": 0.3,
+        "mistPatchSize": 45,
+        "mistWindSpeed": 0.6,
+        "mistWindDirection": 40
+    },
+
+    // Grass drawn over the ground near the player, per terrain layer (unpainted,
+    // red, green, blue): tufts per square metre, and the share of each kind
+    // (short, tall, dry, flowering). Roads and anything solid stay clear.
+    "grass": [
+        { "density": 2.0, "mix": [ 0.55, 0.1, 0.35, 0.0 ] },
+        { "density": 9.0, "mix": [ 0.5, 0.3, 0.05, 0.15 ] },
+        { "density": 1.0, "mix": [ 0.2, 0.7, 0.1, 0.0 ] },
+        { "density": 0.5, "mix": [ 0.4, 0.0, 0.6, 0.0 ] }
+    ],
+
+    "wetlands": [
+        { "centre": [ -130, -60 ], "radius": 40, "waterLevel": 3.0, "depth": 1.2 },
+        { "centre": [ 70, 150 ], "radius": 20, "waterLevel": 3.5, "depth": 0.8 }
+    ],
+
+    // Applied in order: trees first, then smaller things fill the gaps.
+    // density: objects per 100 square metres where conditions are ideal.
+    // layerWeights: how well each terrain layer suits the rule (unpainted, red, green, blue).
+    "scatter": {
+        "seed": 1337,
+        "rules": [
+            {
+                "name": "fir trees",
+                "models": [ "fir_tree_01_a", "fir_tree_01_b", "fir_tree_01_c" ],
+                "density": 1.8,
+                "spacing": 3.5,
+                "footprint": 0.6,
+                "layerWeights": [ 1.0, 0.1, 0.1, 0.3 ],
+                "maxSlope": 0.9,
+                "scale": [ 0.8, 1.2 ],
+                "sink": 0.1,
+                "baseRadius": 0.8
+            },
+            {
+                // Pines prefer the drier, more open ground: meadow edges and rocky slopes
+                "name": "pines",
+                "models": [ "pine_tree_01_a", "pine_tree_01_b", "pine_tree_01_c" ],
+                "density": 0.9,
+                "spacing": 4.5,
+                "footprint": 0.6,
+                "layerWeights": [ 0.6, 0.5, 0.0, 1.0 ],
+                "maxSlope": 0.9,
+                "scale": [ 0.85, 1.15 ],
+                "sink": 0.1,
+                "baseRadius": 0.8
+            },
+            {
+                "name": "young firs",
+                "models": [ "fir_sapling_medium_a", "fir_sapling_medium_b", "fir_sapling_medium_c" ],
+                "density": 0.5,
+                "spacing": 4,
+                "footprint": 0.8,
+                "layerWeights": [ 1.0, 0.4, 0.1, 0.3 ],
+                "maxSlope": 0.8,
+                "scale": [ 0.7, 1.2 ],
+                "sink": 0.05,
+                "baseRadius": 0.4
+            },
+            {
+                "name": "saplings",
+                "models": [ "fir_sapling_a", "fir_sapling_b", "fir_sapling_c" ],
+                "density": 1.0,
+                "spacing": 2.5,
+                "footprint": 0.4,
+                "layerWeights": [ 1.0, 0.5, 0.1, 0.2 ],
+                "maxSlope": 0.8,
+                "scale": [ 0.8, 1.6 ],
+                "sink": 0.03,
+                "baseRadius": 0.2
+            },
+            {
+                "name": "rocks",
+                "models": [ "rock_moss_01", "rock_moss_02", "rock_moss_03", "rock_moss_04", "rock_moss_05", "rock_moss_06", "boulder_01" ],
+                "density": 0.35,
+                "spacing": 6,
+                "footprint": 1.2,
+                "layerWeights": [ 0.5, 0.15, 0.1, 2.0 ],
+                "maxSlope": 1.2,
+                "scale": [ 0.45, 1.25 ],
+                "sink": 0.3,
+                "alignToGround": true
+            },
+            {
+                "name": "fallen logs",
+                "models": [ "dead_tree_trunk" ],
+                "density": 0.12,
+                "spacing": 8,
+                "footprint": 1.6,
+                "layerWeights": [ 1.0, 0.2, 0.1, 0.2 ],
+                "maxSlope": 0.4,
+                "scale": [ 0.8, 1.3 ],
+                "sink": 0.05,
+                "alignToGround": true
+            },
+            {
+                "name": "stumps",
+                "models": [ "tree_stump_01" ],
+                "density": 0.1,
+                "spacing": 8,
+                "footprint": 0.6,
+                "layerWeights": [ 1.0, 0.3, 0.2, 0.2 ],
+                "maxSlope": 0.6,
+                "scale": [ 0.8, 1.2 ],
+                "sink": 0.05,
+                "baseRadius": 0.6,
+                "alignToGround": true
+            },
+            {
+                "name": "ferns",
+                "models": [ "fern_02_a", "fern_02_b", "fern_02_c", "fern_02_d" ],
+                "density": 3.0,
+                "spacing": 1.2,
+                "footprint": 0.3,
+                "layerWeights": [ 1.0, 0.1, 0.3, 0.0 ],
+                "maxSlope": 0.7,
+                "scale": [ 1.4, 2.2 ],
+                "sink": 0.02,
+                "alignToGround": true
+            }
+        ]
+    },
+
+    // Only tools/region_tool reads this.
+    "generator": {
+        "seed": 7,
+        "sampleSpacing": 1.0,
+        "baseHeight": 8,
+        "noise": [
+            { "amplitude": 11, "wavelength": 260, "octaves": 3, "persistence": 0.4 },
+            { "amplitude": 4, "wavelength": 80, "octaves": 2, "persistence": 0.5 },
+            { "amplitude": 0.35, "wavelength": 9, "octaves": 2, "persistence": 0.5 }
+        ],
+        "hills": [
+            { "centre": [ -90, 150 ], "height": 16, "radius": 45 },
+            { "centre": [ 80, -150 ], "height": 13, "radius": 40 },
+            { "centre": [ -160, -200 ], "height": 18, "radius": 50 },
+            { "centre": [ -60, -150 ], "height": 9, "radius": 30 }
+        ],
+        "ridges": [
+            { "points": [ [ 150, 230 ], [ 175, 100 ], [ 140, -20 ], [ 165, -140 ], [ 195, -240 ] ], "height": 22, "width": 45, "roughness": 0.35 }
+        ],
+        "edgeHeight": 24,
+        "edgeWidth": 60,
+        "painting": {
+            "rockSlopeStart": 0.45,
+            "rockSlopeFull": 0.8,
+            "meadowWavelength": 90,
+            "meadowCoverage": 0.2,
+            "roadVergeWidth": 3,
+            "locationGrassBlend": 6
+        }
+    }
+}

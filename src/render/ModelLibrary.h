@@ -1,7 +1,6 @@
 #pragma once
 
 #include "world/Components.h"
-#include "world/WorldQuery.h"
 
 #include <raylib.h>
 
@@ -38,21 +37,13 @@ namespace game
         // Loads one glTF file per level (paths relative to assets/). Returns
         // false and logs an error if any level fails to load.
         bool LoadGltf(std::string_view name, std::span<const std::string_view> levelFiles,
-                      std::vector<float> switchDistances);
-
-        // A square of ground with the given material textures tiled across it,
-        // shaped by `height` (flat when empty).
-        bool CreateGroundPlane(std::string_view name, float size, float textureTileSize,
-                               std::string_view colorTexture, std::string_view normalTexture,
-                               std::string_view roughnessTexture, std::string_view occlusionTexture,
-                               const GroundHeightFunction& height = {});
+                      std::vector<float> switchDistances, bool castsShadows = true);
 
         const LodModel* Find(ModelId id) const;
         std::size_t Count() const { return models.size(); }
 
     private:
         void PrepareModel(Model& model);
-        Texture2D LoadTrackedTexture(std::string_view relativePath);
         void TrackTexture(Texture2D& texture);
 
         Shader shader;

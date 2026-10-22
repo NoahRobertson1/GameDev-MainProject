@@ -8,6 +8,8 @@ Single-player first-person survival horror / exploration shooter built with C++2
 
 **Milestone 2 — Player and Interaction: complete.** First-person movement (walk, run, crouch) with mouse-look, collision against walls, trees, vehicles and buildings (sliding along walls, stepping over kerbs, no standing up under low ceilings), and interaction: aim at a door or container and press E. The test scene has an enterable farmhouse with a hinged door and a chest inside, and a supply crate by the road. Collision goes through a `WorldQuery` interface so Milestone 3 can add terrain behind it. Proportions are realistic rather than arcade-like: you must be within about arm's length plus a step to use something (1.3 m from the eye for doors, 1.6 m for low containers), the field of view is 60° vertical (~90° horizontal), and the camera moves with the body — head bob tied to each footstep, a slight lean when moving sideways, a dip on landing, and smoothing when stepping up or down. Tuning values and the test-scene layout live in `data/`. To try movement on uneven ground, the test scene has a small hill west of the spawn (~3 m high, up to ~20°), a kerb along the road edge, and stairs (18 cm risers) up to a platform east of the spawn; the hill uses a ground-height function shared by collision and the rendered ground — an early slice of Milestone 3's terrain.
 
+**Milestone 3 — World Foundation.** The world is now built from data files instead of code: a 640 × 640 m sample region (500 × 500 m of it playable) with heightmap terrain (rolling hills, a rocky ridgeline, two wetlands with standing water, a dirt road), four ground materials blended by a splatmap, a farmstead location, and about 20,000 scattered trees, saplings, rocks, fallen logs, stumps and ferns placed from a fixed seed. Everything solid has collision, kept in a spatial grid so queries stay fast. Rendering draws only what is in view (frustum culling) out to 400 m, with distant trees drawn as impostors (baked pictures on flat cards). On an RTX 5060 Ti (Release, 1280x720, `--uncapped`) it runs at about 210–300 fps at ground level depending on the view; loading the region takes about 4 s. Grass grows over the ground near the player (short, tall, dry and flowering tufts, swaying in the wind), and a low ground mist collects in valleys and over the wetlands. The forest mixes firs, tall pines, young firs and saplings. See [data/README.md](data/README.md) for the data files and the terrain tool, and [tools/asset_pipeline/README.md](tools/asset_pipeline/README.md) for the asset pipeline that downloads and prepares every third-party asset. The farmhouse is still built from placeholder boxes.
+
 The game starts on a **main menu**; choose *Play Game* to enter the world.
 
 **Asset test (complete):** the test scene uses 200 Poly Haven fir trees (with distance-based levels of detail) on an AmbientCG forest-floor texture, drawn with a lit PBR shader, instancing, sun shadows (4096 px shadow map following the camera, soft-filtered) and height fog. On an RTX 5060 Ti (Release build, 1280x720, `--uncapped`) it runs at about 150 fps with shadows (about 290 fps without), and 135 fps in the worst case: the whole forest in view at full detail with shadows (31.6 M triangles).
@@ -16,7 +18,8 @@ The game starts on a **main menu**; choose *Play Game* to enter the world.
 
 * CMake 3.25 or newer
 * A C++20 compiler (developed with Visual Studio 2022 / MSVC 14.44 on Windows)
-* An internet connection for the first configure, which downloads raylib 6.0 into `build/_deps`
+* An internet connection for the first configure, which downloads raylib 6.0 and nlohmann/json into `build/_deps`
+* Only to rebuild assets: Python 3 and Blender 4.2 or newer (see [tools/asset_pipeline/README.md](tools/asset_pipeline/README.md))
 
 ## Building and running
 
@@ -28,6 +31,12 @@ build\src\Debug\game.exe
 
 Use `--preset release` for an optimised build (`build\src\Release\game.exe`). Opening the folder in Visual Studio also works; `game` is set as the startup project.
 
+The build also produces `region_tool`, which generates a region's terrain images from its data file (see [data/README.md](data/README.md)):
+
+```bat
+build\tools\Release\region_tool.exe regions/sample_region/region.json
+```
+
 Logs are written to `logs/game.log` relative to the working directory, as well as to the console.
 
 Command-line options:
@@ -35,6 +44,9 @@ Command-line options:
 * `--skip-menu` — start directly in the world instead of on the main menu
 * `--uncapped` — benchmark mode: no V-Sync or frame cap; frame times are logged every 3 seconds while playing
 * `--quit-after-frames N` — exit automatically after N frames (used by the smoke tests)
+* `--region FILE` — the region to play, relative to `data/` (default `regions/sample_region/region.json`)
+* `--view X,Y,Z,YAW,PITCH` — development: start with the fly camera at this spot (degrees; yaw 0 looks north, −Z), e.g. to compare performance from the same place
+* `--screenshot FILE` — development: with `--quit-after-frames`, save the last frame as a PNG in the working directory
 * `--help` — show usage
 
 ## Testing
@@ -78,16 +90,17 @@ The source tree follows the module plan in the design document (section 12.3). O
 src/
 ├── main.cpp           Entry point: argument parsing, logging setup
 ├── core/              Application / main loop, logging, input
-├── world/             Entities, components, World, collision (WorldQuery / CollisionWorld), test scene
+├── world/             Entities, components, World, collision, terrain, region loading, scattering
 ├── player/            First-person controller: movement, crouching, look, camera
 ├── interaction/       Finding what the player is looking at; doors and containers
-├── render/            Lit shader, model loading, levels of detail; draws the world (never changes it)
+├── render/            Shaders, models, terrain, impostors, culling; draws the world (never changes it)
 ├── ui/                Main menu and in-game HUD (crosshair, prompts, messages)
 └── debug/             Fly camera and on-screen diagnostics
-data/                  Tuning values and level/world data: plain structs, no behaviour
-                       (player, interaction and render tuning, asset manifest, test-scene layout)
+data/                  Game data, no behaviour: tuning structs, the asset catalogue, regions
+                       (terrain images, roads, wetlands, scatter rules) and locations (JSON)
 assets/                Game-ready models, textures and shaders (committed)
 assets_src/            Raw downloaded source assets (git-ignored; see ATTRIBUTION.md)
+tools/                 region_tool (terrain generator) and the asset pipeline (Python + Blender)
 tests/                 Unit tests (small in-repo test framework)
 cmake/                 Compiler settings and dependency downloads
 docs/                  Game design document and postmortem
