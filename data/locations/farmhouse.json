@@ -1,0 +1,60 @@
+// An abandoned farmstead: a small house on a raised floor with a porch and
+// steps, a chest inside, a car left in the yard and a crate by the porch.
+// Everything is a model; the invisible boxes are what is solid.
+//
+// Positions are in metres relative to the location's origin (the middle of
+// the house, at ground level); +Z is the front, where the door is. Angles are
+// in degrees. Boxes: "position" is the centre ("visible": false makes a box
+// collision only). Doors: "position" is the bottom of the hinge edge, the
+// door extends along +X, and "model" draws it with a model instead of a box.
+// Containers: "position" is the centre of the bottom face, "size" is the body
+// without its lid, and the front faces +Z; "model" draws the body with that
+// model and the lid with "<model>_lid", which turns on "hinge" (the lid's own
+// back bottom edge, relative to "position").
+{
+    "name": "Farmhouse",
+    "flattenRadius": 14,
+    "flattenBlend": 10,
+    "clearRadius": 22,
+
+    "objects": [
+        // The house itself (tools/asset_pipeline/blender/build_farmhouse.py)
+        { "type": "model", "model": "farmhouse", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
+
+        // What is solid, as invisible boxes matching the model: the raised
+        // floor (three 18 cm steps up), porch, steps, porch posts and walls,
+        // the front wall either side of the doorway with the wall above it.
+        { "type": "box", "position": [ 0.0, 0.27, 0.0 ], "size": [ 8.0, 0.54, 6.0 ], "visible": false },
+        { "type": "box", "position": [ 0.0, 0.27, 4.0 ], "size": [ 4.0, 0.54, 2.0 ], "visible": false },
+        { "type": "box", "position": [ 0.0, 0.18, 5.15 ], "size": [ 1.6, 0.36, 0.3 ], "visible": false },
+        { "type": "box", "position": [ 0.0, 0.09, 5.45 ], "size": [ 1.6, 0.18, 0.3 ], "visible": false },
+        { "type": "box", "position": [ -1.85, 1.715, 4.85 ], "size": [ 0.14, 2.35, 0.14 ], "visible": false },
+        { "type": "box", "position": [ 1.85, 1.715, 4.85 ], "size": [ 0.14, 2.35, 0.14 ], "visible": false },
+        { "type": "box", "position": [ 0.0, 2.54, -2.9 ], "size": [ 8.0, 4.0, 0.2 ], "visible": false },
+        { "type": "box", "position": [ -3.9, 2.54, 0.0 ], "size": [ 0.2, 4.0, 5.6 ], "visible": false },
+        { "type": "box", "position": [ 3.9, 2.54, 0.0 ], "size": [ 0.2, 4.0, 5.6 ], "visible": false },
+        { "type": "box", "position": [ -2.3, 2.54, 2.9 ], "size": [ 3.4, 4.0, 0.2 ], "visible": false },
+        { "type": "box", "position": [ 2.3, 2.54, 2.9 ], "size": [ 3.4, 4.0, 0.2 ], "visible": false },
+        { "type": "box", "position": [ 0.0, 3.64, 2.9 ], "size": [ 1.2, 1.8, 0.2 ], "visible": false },
+
+        // Front door, hinged on the left of the doorway, swinging inwards
+        { "type": "door", "model": "farmhouse_door", "position": [ -0.6, 0.54, 2.9 ], "size": [ 1.2, 2.2, 0.08 ], "color": "#4a382c" },
+
+        // A chest against the back wall, with something in it (items 1 and 2)
+        { "type": "container", "model": "wooden_military_crate", "position": [ 2.0, 0.54, -2.4 ], "size": [ 1.24, 0.42, 0.52 ],
+          "hinge": [ 0.0, 0.4132, -0.2348 ], "contents": [ [ 1, 2 ], [ 2, 1 ] ] },
+
+        // An empty supply crate by the porch
+        { "type": "container", "model": "wooden_crate_01", "position": [ 3.2, 0.0, 5.3 ], "yaw": -20, "size": [ 0.82, 0.32, 0.41 ],
+          "hinge": [ 0.0, 0.3095, -0.2011 ] },
+
+        // A car left under a tarp in the yard
+        { "type": "model", "model": "covered_car", "position": [ -9.0, 0.0, 5.0 ], "yaw": 15 },
+
+        // Clutter: a tyre lying in the grass, a rusted wheel rim against the
+        // house, a spade leaning by the porch
+        { "type": "model", "model": "old_tyre", "position": [ -6.3, 0.08, 8.2 ], "rotation": [ 90, 30, 0 ] },
+        { "type": "model", "model": "rusted_wheel_rim_01", "position": [ -4.15, 0.0, -1.5 ], "rotation": [ -12, 90, 0 ] },
+        { "type": "model", "model": "rusted_spade_01", "position": [ 2.3, 0.0, 4.3 ], "rotation": [ 0, 0, -16 ] }
+    ]
+}

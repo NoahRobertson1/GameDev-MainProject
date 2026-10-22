@@ -1,10 +1,10 @@
 # Everything except main() lives in game_core so the tests can link against it.
 add_library(game_core STATIC
-    ../data/AssetManifest.h
     ../data/InteractionTuning.h
     ../data/PlayerTuning.h
+    ../data/RegionData.h
     ../data/RenderTuning.h
-    ../data/TestSceneData.h
+    ../data/TerrainGeneratorData.h
     core/Application.cpp
     core/Application.h
     core/AssetPaths.cpp
@@ -13,6 +13,8 @@ add_library(game_core STATIC
     core/Input.h
     core/Log.cpp
     core/Log.h
+    core/Png16.cpp
+    core/Png16.h
     debug/DebugCamera.cpp
     debug/DebugCamera.h
     debug/DebugOverlay.cpp
@@ -21,6 +23,14 @@ add_library(game_core STATIC
     interaction/Interaction.h
     player/PlayerController.cpp
     player/PlayerController.h
+    render/Frustum.cpp
+    render/Frustum.h
+    render/GrassRenderer.cpp
+    render/GrassRenderer.h
+    render/Impostors.cpp
+    render/Impostors.h
+    render/LightingUniforms.cpp
+    render/LightingUniforms.h
     render/LitShader.cpp
     render/LitShader.h
     render/Lod.cpp
@@ -29,8 +39,12 @@ add_library(game_core STATIC
     render/ModelLibrary.h
     render/Renderer.cpp
     render/Renderer.h
+    render/ShaderLoader.cpp
+    render/ShaderLoader.h
     render/ShadowMap.cpp
     render/ShadowMap.h
+    render/TerrainRenderer.cpp
+    render/TerrainRenderer.h
     ui/Hud.cpp
     ui/Hud.h
     ui/MainMenu.cpp
@@ -44,16 +58,25 @@ add_library(game_core STATIC
     world/EntityFactory.h
     world/EntityRegistry.cpp
     world/EntityRegistry.h
-    world/ModelIds.h
-    world/TestScene.cpp
-    world/TestScene.h
+    world/RegionBuilder.cpp
+    world/RegionBuilder.h
+    world/RegionGeometry.cpp
+    world/RegionGeometry.h
+    world/RegionLoader.cpp
+    world/RegionLoader.h
+    world/Scatter.cpp
+    world/Scatter.h
+    world/Terrain.cpp
+    world/Terrain.h
+    world/TerrainGenerator.cpp
+    world/TerrainGenerator.h
     world/World.cpp
     world/World.h
     world/WorldQuery.h
 )
 # src/ for code, and the project root so data headers are included as "data/...".
 target_include_directories(game_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}")
-target_link_libraries(game_core PUBLIC raylib)
+target_link_libraries(game_core PUBLIC raylib PRIVATE nlohmann_json::nlohmann_json)
 target_compile_features(game_core PUBLIC cxx_std_20)
 game_configure_target(game_core)
 

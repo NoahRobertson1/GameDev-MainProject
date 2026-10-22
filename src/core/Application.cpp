@@ -1,12 +1,15 @@
 #include "core/Application.h"
 
+#include "core/AssetPaths.h"
 #include "core/Log.h"
 #include "interaction/Interaction.h"
-#include "world/TestScene.h"
+#include "world/RegionBuilder.h"
+#include "world/RegionLoader.h"
 
 #include <raylib.h>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <utility>
 
@@ -97,7 +100,7 @@ namespace game
 
         // GPU resources must be released while the window still exists, so the
         // renderer is destroyed when this guard leaves scope (before `window`).
-        renderer.emplace(TestSceneGroundHeight);
+        renderer.emplace();
         struct RendererScope
         {
             std::optional<Renderer>& renderer;
@@ -126,6 +129,7 @@ namespace game
                 UpdatePlaying(frameSeconds);
                 break;
             }
+            currentFrame = frame;
             Render(frameSeconds);
             if (state == GameState::Playing && frame > 0)
             {
@@ -148,7 +152,7 @@ namespace game
         }
         Log::Info("Shutting down in state {} after {} frames and {} simulation ticks ({:.2f} s simulated)",
                   ToString(state), frame, simulationTicks, world.GetSimulationTime());
-        return 0;
+        return exitCode;
     }
 
     void Application::HandleGlobalInput()
@@ -265,15 +269,27 @@ namespace game
 
         if (next == GameState::Playing)
         {
-            if (!sceneBuilt)
+            if (!worldBuilt)
             {
-                BuildTestScene(world);
-                sceneBuilt = true;
-                player = world.FindPlayer();
-                collision.SetGround(TestSceneGroundHeight);
-                collision.Rebuild(world);
-                Log::Info("Test scene built with {} entities ({} collision shapes)", world.EntityCount(),
-                          collision.ShapeCount());
+                if (!BuildWorld())
+                {
+                    Log::Error("The world could not be built; quitting");
+                    exitCode = 1;
+                    quitRequested = true;
+                    return;
+                }
+                worldBuilt = true;
+            }
+
+            if (config.startViewPosition)
+            {
+                const float yaw = config.startViewYaw * DEG2RAD;
+                const float pitch = config.startViewPitch * DEG2RAD;
+                const Vector3 position = *config.startViewPosition;
+                const Vector3 direction{ -std::sin(yaw) * std::cos(pitch), std::sin(pitch), -std::cos(yaw) * std::cos(pitch) };
+                camera.SetPose(position, { position.x + direction.x, position.y + direction.y, position.z + direction.z });
+                flyCamera = true;
+                config.startViewPosition.reset(); // Only the first time
             }
 
             // Time spent in the menu must not be caught up on when play resumes.
@@ -284,6 +300,63 @@ namespace game
         }
 
         state = next;
+    }
+
+    bool Application::BuildWorld()
+    {
+        const auto start = std::chrono::steady_clock::now();
+        LoadMessages messages;
+        std::optional<AssetCatalogue> loadedCatalogue = LoadAssetCatalogue(Assets::DataRoot(), "assets.json", messages);
+        std::optional<RegionDefinition> loadedRegion =
+            loadedCatalogue ? LoadRegion(Assets::DataRoot(), config.regionFile, messages) : std::nullopt;
+        for (const std::string& warning : messages.warnings)
+        {
+            Log::Warning("{}", warning);
+        }
+        if (!loadedCatalogue || !loadedRegion)
+        {
+            Log::Error("{}", messages.error);
+            return false;
+        }
+        catalogue = std::move(*loadedCatalogue);
+        region = std::move(*loadedRegion);
+
+        const std::filesystem::path directory = Assets::DataPath(region.directory);
+        std::string error;
+        std::optional<Terrain> loadedTerrain =
+            LoadTerrain(directory / region.terrain.heightmap,
+                        region.terrain.splatmap.empty() ? std::filesystem::path{} : directory / region.terrain.splatmap,
+                        region.terrain.size, region.terrain.minHeight, region.terrain.maxHeight, &error);
+        if (!loadedTerrain)
+        {
+            Log::Error("Region '{}': {}", region.name, error);
+            return false;
+        }
+        terrain = std::move(*loadedTerrain);
+
+        if (!renderer->LoadRegion(catalogue, region, terrain))
+        {
+            return false;
+        }
+
+        const RegionBuildStats stats = BuildRegion(world, region, catalogue, terrain);
+        player = world.FindPlayer();
+        collision.SetGround([this](float x, float z) { return terrain.Height(x, z); });
+        collision.Rebuild(world);
+
+        // No grass under anything solid near the ground (floors, rocks, logs, trunks).
+        renderer->SetGrassBlocker([this](float x, float z) {
+            return collision.OverlapsCharacter({ x, terrain.Height(x, z), z }, 0.12f, 0.6f, -0.6f);
+        });
+
+        const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+        Log::Info("Region '{}' built in {:.2f} s: {} entities, {} location objects, {} scattered objects, {} collision shapes",
+                  region.name, seconds, world.EntityCount(), stats.locationObjects, stats.scatteredObjects, collision.ShapeCount());
+        for (std::size_t i = 0; i < stats.scatteredPerRule.size(); ++i)
+        {
+            Log::Info("  scatter '{}': {}", region.scatter.rules[i].name, stats.scatteredPerRule[i]);
+        }
+        return true;
     }
 
     void Application::RecordFrameTime(float unclampedFrameSeconds)
@@ -323,7 +396,7 @@ namespace game
     {
         world.Update(stepSeconds);
         UpdateInteractables(world, stepSeconds);
-        collision.Rebuild(world); // Doors may have moved
+        collision.UpdateMovable(world); // Doors may have moved
 
         if (player == InvalidEntity)
         {
@@ -375,7 +448,7 @@ namespace game
         case GameState::Playing:
         {
             const Camera3D view = ActiveCamera();
-            const RenderStats renderStats = renderer->Render(world, view);
+            const RenderStats renderStats = renderer->Render(world, view, static_cast<float>(world.GetSimulationTime()));
 
             if (!flyCamera)
             {
@@ -403,7 +476,12 @@ namespace game
                     stats.playerFootsteps = controller->footsteps;
                 }
                 stats.modelInstances = renderStats.modelInstances;
+                stats.culledInstances = renderStats.culledInstances;
                 stats.instancesPerLod = renderStats.instancesPerLod;
+                stats.impostors = renderStats.impostors;
+                stats.terrainChunks = renderStats.terrainChunks;
+                stats.terrainChunkCount = renderStats.terrainChunkCount;
+                stats.grassTufts = renderStats.grassTufts;
                 stats.triangles = renderStats.triangles;
                 stats.drawCalls = renderStats.drawCalls;
                 stats.lodMode = ToString(renderer->GetLodMode());
@@ -417,6 +495,11 @@ namespace game
         }
         }
 
+        const bool lastFrame = config.quitAfterFrames > 0 && currentFrame + 1 >= config.quitAfterFrames;
+        if (lastFrame && !config.screenshotFile.empty())
+        {
+            TakeScreenshot(config.screenshotFile.c_str()); // Before the buffers swap
+        }
         EndDrawing();
     }
 }

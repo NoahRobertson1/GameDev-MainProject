@@ -41,6 +41,7 @@ namespace game
         namespace
         {
             std::filesystem::path root;
+            std::filesystem::path dataRoot;
         }
 
         bool Init(const std::filesystem::path& executableDirectory)
@@ -51,7 +52,13 @@ namespace game
             if (const std::optional<std::filesystem::path> found = FindAssetRoot(starts))
             {
                 root = *found;
+                dataRoot = root.parent_path() / "data";
                 Log::Info("Asset directory: '{}'", root.string());
+                if (!std::filesystem::is_directory(dataRoot, error))
+                {
+                    Log::Error("Data directory '{}' is missing", dataRoot.string());
+                    return false;
+                }
                 return true;
             }
 
@@ -68,6 +75,16 @@ namespace game
         std::filesystem::path Path(std::string_view relative)
         {
             return root / std::filesystem::path(relative);
+        }
+
+        const std::filesystem::path& DataRoot()
+        {
+            return dataRoot;
+        }
+
+        std::filesystem::path DataPath(std::string_view relative)
+        {
+            return dataRoot / std::filesystem::path(relative);
         }
     }
 }

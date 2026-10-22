@@ -1,15 +1,20 @@
 add_executable(game_tests
     main.cpp
     TestFramework.h
+    SampleRegion.h
     AssetPathsTests.cpp
     CameraFeelTests.cpp
     CollisionWorldTests.cpp
     ComponentStoreTests.cpp
     EntityFactoryTests.cpp
     EntityRegistryTests.cpp
+    FrustumTests.cpp
     InteractionTests.cpp
     LodTests.cpp
     PlayerControllerTests.cpp
+    Png16Tests.cpp
+    RegionLoaderTests.cpp
+    ScatterTests.cpp
     ShadowMapTests.cpp
     TerrainTests.cpp
     WorldTests.cpp

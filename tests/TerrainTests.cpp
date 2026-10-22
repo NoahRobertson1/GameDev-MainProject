@@ -1,13 +1,17 @@
 #include "TestFramework.h"
 
+#include "SampleRegion.h"
+#include "core/Png16.h"
 #include "player/PlayerController.h"
 #include "world/CollisionWorld.h"
 #include "world/EntityFactory.h"
-#include "world/ModelIds.h"
-#include "world/TestScene.h"
+#include "world/RegionBuilder.h"
+#include "world/TerrainGenerator.h"
 #include "world/World.h"
 
 #include <cmath>
+#include <optional>
+#include <vector>
 
 // Inside namespace game (not `using namespace game`) so Transform does not
 // clash with raylib's global ::Transform.
@@ -158,25 +162,196 @@ namespace game
         CHECK(cameraTrailedFeet);
     }
 
-    TEST_CASE(TestSceneHillAndTreesSitOnTheGround)
+    TEST_CASE(TerrainHeightFollowsTheMeshTriangles)
     {
-        World world;
-        BuildTestScene(world);
+        // One 10 m cell. Corners: (-5, -5) = 0, (5, -5) = 1, (-5, 5) = 2, (5, 5) = 5.
+        const Terrain terrain(10.0f, 2, { 0.0f, 1.0f, 2.0f, 5.0f });
+        CHECK(Near(terrain.Height(-5.0f, -5.0f), 0.0f));
+        CHECK(Near(terrain.Height(5.0f, -5.0f), 1.0f));
+        CHECK(Near(terrain.Height(-5.0f, 5.0f), 2.0f));
+        CHECK(Near(terrain.Height(5.0f, 5.0f), 5.0f));
 
-        CHECK(TestSceneGroundHeight(-18.0f, 6.0f) > 2.9f); // The hill
-        CHECK(Near(TestSceneGroundHeight(0.0f, 16.0f), 0.0f, 0.01f)); // Flat at the spawn
+        // The cell is split along the diagonal from (+X, -Z) to (-X, +Z), like the mesh.
+        CHECK(Near(terrain.Height(0.0f, 0.0f), 1.5f));    // On the diagonal: between its two corners
+        CHECK(Near(terrain.Height(-2.5f, -2.5f), 0.75f)); // First triangle
+        CHECK(Near(terrain.Height(2.5f, 2.5f), 3.25f));   // Second triangle
+        CHECK(Near(terrain.Height(-50.0f, -50.0f), 0.0f)); // Outside: the nearest edge
+    }
 
-        // Every tree stands on the ground, including those on the hill.
-        bool allOnGround = true;
-        for (const EntityID tree : world.ModelRenderables().Entities())
+    TEST_CASE(TerrainSlopeAndNormalOfARamp)
+    {
+        // Rises 0.5 m per metre towards +X.
+        std::vector<float> heights(11 * 11);
+        for (int row = 0; row < 11; ++row)
         {
-            if (world.ModelRenderables().Get(tree)->model == Models::ForestGround)
+            for (int column = 0; column < 11; ++column)
             {
-                continue; // The ground itself
+                heights[static_cast<std::size_t>(row * 11 + column)] = 0.5f * static_cast<float>(column - 5);
             }
-            const Vector3 p = world.Transforms().Get(tree)->position;
-            allOnGround = allOnGround && Near(p.y, TestSceneGroundHeight(p.x, p.z), 1e-3f);
+        }
+        const Terrain terrain(10.0f, 11, heights);
+        CHECK(Near(terrain.Slope(0.3f, -1.2f), 0.5f));
+        CHECK(terrain.Normal(0.0f, 0.0f).x < -0.4f); // Leans away from the rise
+        CHECK(Near(terrain.MinHeight(), -2.5f));
+        CHECK(Near(terrain.MaxHeight(), 2.5f));
+    }
+
+    TEST_CASE(TerrainLayersComeFromTheSplatmap)
+    {
+        Terrain terrain(10.0f, 2, { 0.0f, 0.0f, 0.0f, 0.0f });
+        CHECK(Near(terrain.Layers(0.0f, 0.0f)[0], 1.0f)); // No splatmap: all layer 0
+
+        // Black (layer 0), red (layer 1), green (layer 2), red + green (over-painted: shared)
+        terrain.SetSplat(2, 2, { { 0, 0, 0 }, { 255, 0, 0 }, { 0, 255, 0 }, { 255, 255, 0 } });
+        CHECK(Near(terrain.Layers(-2.5f, -2.5f)[0], 1.0f));
+        CHECK(Near(terrain.Layers(2.5f, -2.5f)[1], 1.0f));
+        CHECK(Near(terrain.Layers(-2.5f, 2.5f)[2], 1.0f));
+        const Terrain::LayerWeights shared = terrain.Layers(2.5f, 2.5f);
+        CHECK(Near(shared[1], 0.5f) && Near(shared[2], 0.5f) && Near(shared[0], 0.0f));
+    }
+
+    TEST_CASE(HeightmapSurvivesSavingAsPng)
+    {
+        std::vector<float> heights(33 * 33);
+        for (std::size_t i = 0; i < heights.size(); ++i)
+        {
+            heights[i] = -10.0f + 60.0f * std::fmod(static_cast<float>(i) * 0.618f, 1.0f);
+        }
+        const Terrain original(64.0f, 33, heights);
+        const std::optional<GrayImage16> decoded = Png16::Decode(Png16::Encode(original.ToHeightmap(-10.0f, 50.0f)));
+        CHECK(decoded.has_value());
+        if (decoded)
+        {
+            const Terrain loaded = Terrain::FromHeightmap(*decoded, 64.0f, -10.0f, 50.0f);
+            CHECK(loaded.SamplesPerSide() == 33);
+            bool same = true;
+            for (int row = 0; row < 33; ++row)
+            {
+                for (int column = 0; column < 33; ++column)
+                {
+                    // 16 bits over 60 m: steps of under a millimetre.
+                    same = same && Near(loaded.SampleHeight(column, row), original.SampleHeight(column, row), 1e-3f);
+                }
+            }
+            CHECK(same);
+        }
+    }
+
+    namespace
+    {
+        RegionDefinition SmallRegion()
+        {
+            RegionDefinition region;
+            region.terrain.size = 200.0f;
+            region.terrain.minHeight = -10.0f;
+            region.terrain.maxHeight = 60.0f;
+            region.playableMin = { -80.0f, -80.0f };
+            region.playableMax = { 80.0f, 80.0f };
+
+            LocationPlacement pad;
+            pad.position = { 40.0f, -20.0f };
+            pad.location.flattenRadius = 10.0f;
+            pad.location.flattenBlend = 6.0f;
+            pad.location.clearRadius = 14.0f;
+            region.locations.push_back(pad);
+
+            RoadDefinition road;
+            road.points = { { -90.0f, -90.0f }, { 90.0f, 90.0f } };
+            region.roads.push_back(road);
+
+            WetlandDefinition wetland;
+            wetland.centre = { -50.0f, 40.0f };
+            wetland.radius = 15.0f;
+            wetland.waterLevel = 1.0f;
+            region.wetlands.push_back(wetland);
+            return region;
+        }
+
+        TerrainGeneratorDefinition SmallGenerator()
+        {
+            TerrainGeneratorDefinition generator;
+            generator.baseHeight = 4.0f;
+            generator.noise.push_back({ 3.0f, 60.0f, 3, 0.5f });
+            generator.hills.push_back({ { 0.0f, -50.0f }, 10.0f, 15.0f });
+            return generator;
+        }
+    }
+
+    TEST_CASE(GeneratorIsDeterministic)
+    {
+        const GeneratedTerrain a = GenerateTerrain(SmallRegion(), SmallGenerator());
+        const GeneratedTerrain b = GenerateTerrain(SmallRegion(), SmallGenerator());
+        CHECK(a.terrain.SamplesPerSide() == 201);
+        bool same = a.splat == b.splat;
+        for (int row = 0; row < 201; row += 7)
+        {
+            for (int column = 0; column < 201; column += 7)
+            {
+                same = same && a.terrain.SampleHeight(column, row) == b.terrain.SampleHeight(column, row);
+            }
+        }
+        CHECK(same);
+    }
+
+    TEST_CASE(GeneratorShapesAndPaintsTheFeatures)
+    {
+        const RegionDefinition region = SmallRegion();
+        const Terrain terrain = GenerateTerrain(region, SmallGenerator()).terrain;
+
+        // The location pad is level, and grassy.
+        CHECK(Near(terrain.Height(40.0f, -20.0f), terrain.Height(46.0f, -16.0f), 0.01f));
+        CHECK(terrain.Layers(40.0f, -20.0f)[1] > 0.8f);
+
+        // The road is level from side to side, and muddy (a dirt road).
+        const float centre = terrain.Height(10.0f, 10.0f);
+        CHECK(Near(terrain.Height(11.4f, 8.6f), centre, 0.05f)); // 2 m to one side
+        CHECK(Near(terrain.Height(8.6f, 11.4f), centre, 0.05f)); // and the other
+        CHECK(terrain.Layers(10.0f, 10.0f)[2] > 0.8f);
+
+        // The wetland sinks below its water level; the hill rises; hills rise beyond the playable area.
+        CHECK(terrain.Height(-50.0f, 40.0f) < 1.0f);
+        CHECK(terrain.Height(0.0f, -50.0f) > terrain.Height(0.0f, -78.0f) + 5.0f);
+        CHECK(terrain.Height(95.0f, 0.0f) > terrain.Height(70.0f, 0.0f) + 3.0f);
+    }
+
+    TEST_CASE(SampleRegionObjectsSitOnTheGround)
+    {
+        const testdata::LoadedRegion& data = testdata::SampleRegion();
+        CHECK(data.loaded);
+        World world;
+        BuildRegion(world, data.region, data.catalogue, data.terrain);
+
+        // Every scattered model stands on the terrain: pushed in a little (more on slopes)
+        // and resting on the lowest ground under its base. (Locations place their own
+        // models by hand, on floors, in door frames, lying on their sides.)
+        auto inLocation = [&](Vector3 p) {
+            for (const LocationPlacement& location : data.region.locations)
+            {
+                const float dx = p.x - location.position.x;
+                const float dz = p.z - location.position.y;
+                if (dx * dx + dz * dz < location.location.clearRadius * location.location.clearRadius)
+                {
+                    return true;
+                }
+            }
+            return false;
+        };
+        bool allOnGround = true;
+        for (const EntityID entity : world.ModelRenderables().Entities())
+        {
+            const Vector3 p = world.Transforms().Get(entity)->position;
+            if (inLocation(p))
+            {
+                continue;
+            }
+            const float ground = data.terrain.Height(p.x, p.z);
+            allOnGround = allOnGround && p.y <= ground + 1e-3f && p.y >= ground - 1.5f;
         }
         CHECK(allOnGround);
+
+        // The farmhouse's floor sits on its levelled pad.
+        const LocationPlacement& farmhouse = data.region.locations.front();
+        const float padHeight = data.terrain.Height(farmhouse.position.x, farmhouse.position.y);
+        CHECK(Near(data.terrain.Height(farmhouse.position.x + 6.0f, farmhouse.position.y + 4.0f), padHeight, 0.02f));
     }
 }

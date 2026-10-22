@@ -99,54 +99,171 @@ namespace game
         }
     }
 
+    CollisionWorld::CollisionWorld(float cellSize)
+        : cellSize(cellSize)
+    {
+    }
+
     void CollisionWorld::Clear()
     {
         boxes.clear();
         cylinders.clear();
+        cells.clear();
+        movableBoxes.clear();
+        movableCylinders.clear();
+        boxStamps.clear();
+        cylinderStamps.clear();
     }
 
     void CollisionWorld::Rebuild(const World& world)
     {
         Clear();
+        world.Colliders().ForEach([&](EntityID entity, const Collider&) { AddCollider(world, entity, false); });
+    }
+
+    void CollisionWorld::UpdateMovable(const World& world)
+    {
+        movableBoxes.clear();
+        movableCylinders.clear();
         world.Colliders().ForEach([&](EntityID entity, const Collider& collider) {
-            const Transform* transform = world.Transforms().Get(entity);
-            if (transform == nullptr)
+            if (collider.movable)
             {
-                return;
-            }
-
-            const float yaw = transform->rotation.y;
-            const float c = std::cos(yaw);
-            const float s = std::sin(yaw);
-            const Vector3 scaledOffset{ collider.offset.x * transform->scale.x, collider.offset.y * transform->scale.y,
-                                        collider.offset.z * transform->scale.z };
-            const Vector2 offset = LocalToWorld(scaledOffset.x, scaledOffset.z, c, s);
-            const Vector3 centre{ transform->position.x + offset.x, transform->position.y + scaledOffset.y,
-                                  transform->position.z + offset.y };
-
-            switch (collider.shape)
-            {
-            case ColliderShape::Box:
-                AddBox(entity, centre,
-                       { collider.size.x * transform->scale.x, collider.size.y * transform->scale.y, collider.size.z * transform->scale.z },
-                       yaw);
-                break;
-            case ColliderShape::Cylinder:
-                AddCylinder(entity, centre, collider.size.x * 0.5f * std::max(transform->scale.x, transform->scale.z),
-                            collider.size.y * transform->scale.y);
-                break;
+                AddCollider(world, entity, true);
             }
         });
     }
 
+    void CollisionWorld::AddCollider(const World& world, EntityID entity, bool movableOnly)
+    {
+        const Collider* collider = world.Colliders().Get(entity);
+        const Transform* transform = world.Transforms().Get(entity);
+        if (collider == nullptr || transform == nullptr || (movableOnly && !collider->movable))
+        {
+            return;
+        }
+
+        const float yaw = transform->rotation.y;
+        const float c = std::cos(yaw);
+        const float s = std::sin(yaw);
+        const Vector3 scaledOffset{ collider->offset.x * transform->scale.x, collider->offset.y * transform->scale.y,
+                                    collider->offset.z * transform->scale.z };
+        const Vector2 offset = LocalToWorld(scaledOffset.x, scaledOffset.z, c, s);
+        const Vector3 centre{ transform->position.x + offset.x, transform->position.y + scaledOffset.y,
+                              transform->position.z + offset.y };
+
+        switch (collider->shape)
+        {
+        case ColliderShape::Box:
+        {
+            const Vector3 size{ collider->size.x * transform->scale.x, collider->size.y * transform->scale.y,
+                                collider->size.z * transform->scale.z };
+            if (collider->movable)
+            {
+                movableBoxes.push_back({ entity, centre, { size.x * 0.5f, size.y * 0.5f, size.z * 0.5f }, c, s });
+            }
+            else
+            {
+                AddBox(entity, centre, size, yaw);
+            }
+            break;
+        }
+        case ColliderShape::Cylinder:
+        {
+            const float radius = collider->size.x * 0.5f * std::max(transform->scale.x, transform->scale.z);
+            const float height = collider->size.y * transform->scale.y;
+            if (collider->movable)
+            {
+                movableCylinders.push_back({ entity, centre, radius, height * 0.5f });
+            }
+            else
+            {
+                AddCylinder(entity, centre, radius, height);
+            }
+            break;
+        }
+        }
+    }
+
     void CollisionWorld::AddBox(EntityID entity, Vector3 centre, Vector3 size, float yaw)
     {
-        boxes.push_back({ entity, centre, { size.x * 0.5f, size.y * 0.5f, size.z * 0.5f }, std::cos(yaw), std::sin(yaw) });
+        const Vector3 half{ size.x * 0.5f, size.y * 0.5f, size.z * 0.5f };
+        const auto index = static_cast<ShapeRef>(boxes.size());
+        boxes.push_back({ entity, centre, half, std::cos(yaw), std::sin(yaw) });
+        boxStamps.push_back(0);
+        // Any rotation of the box fits inside the circle through its corners.
+        const float reach = std::sqrt(half.x * half.x + half.z * half.z);
+        Insert(index, centre.x - reach, centre.z - reach, centre.x + reach, centre.z + reach);
     }
 
     void CollisionWorld::AddCylinder(EntityID entity, Vector3 centre, float radius, float height)
     {
+        const auto index = static_cast<ShapeRef>(cylinders.size());
         cylinders.push_back({ entity, centre, radius, height * 0.5f });
+        cylinderStamps.push_back(0);
+        Insert(index | CylinderBit, centre.x - radius, centre.z - radius, centre.x + radius, centre.z + radius);
+    }
+
+    std::int64_t CollisionWorld::CellKey(int column, int row)
+    {
+        return (static_cast<std::int64_t>(column) << 32) | static_cast<std::uint32_t>(row);
+    }
+
+    int CollisionWorld::CellIndex(float coordinate) const
+    {
+        return static_cast<int>(std::floor(coordinate / cellSize));
+    }
+
+    void CollisionWorld::Insert(ShapeRef shape, float minX, float minZ, float maxX, float maxZ)
+    {
+        for (int row = CellIndex(minZ); row <= CellIndex(maxZ); ++row)
+        {
+            for (int column = CellIndex(minX); column <= CellIndex(maxX); ++column)
+            {
+                cells[CellKey(column, row)].push_back(shape);
+            }
+        }
+    }
+
+    template <typename OnBox, typename OnCylinder>
+    void CollisionWorld::ForEachNear(float minX, float minZ, float maxX, float maxZ, OnBox onBox, OnCylinder onCylinder) const
+    {
+        ++queryStamp;
+        for (int row = CellIndex(minZ); row <= CellIndex(maxZ); ++row)
+        {
+            for (int column = CellIndex(minX); column <= CellIndex(maxX); ++column)
+            {
+                const auto cell = cells.find(CellKey(column, row));
+                if (cell == cells.end())
+                {
+                    continue;
+                }
+                for (const ShapeRef shape : cell->second)
+                {
+                    const ShapeRef index = shape & ~CylinderBit;
+                    if ((shape & CylinderBit) != 0)
+                    {
+                        if (cylinderStamps[index] != queryStamp)
+                        {
+                            cylinderStamps[index] = queryStamp;
+                            onCylinder(cylinders[index]);
+                        }
+                    }
+                    else if (boxStamps[index] != queryStamp)
+                    {
+                        boxStamps[index] = queryStamp;
+                        onBox(boxes[index]);
+                    }
+                }
+            }
+        }
+        for (const Box& box : movableBoxes)
+        {
+            onBox(box);
+        }
+        for (const Cylinder& cylinder : movableCylinders)
+        {
+            onCylinder(cylinder);
+        }
     }
 
     float CollisionWorld::GroundHeight(float x, float z) const
@@ -218,24 +335,23 @@ namespace game
         float support = GroundHeight(feet.x, feet.z);
         Push unused{};
 
-        for (const Box& box : boxes)
-        {
-            const float top = box.centre.y + box.half.y;
-            if (top > support && top <= reach &&
-                CircleOutOfRectangle(feet.x, feet.z, footprint, box.centre, box.half, box.cosYaw, box.sinYaw, unused))
-            {
-                support = top;
-            }
-        }
-        for (const Cylinder& cylinder : cylinders)
-        {
-            const float top = cylinder.centre.y + cylinder.halfHeight;
-            if (top > support && top <= reach &&
-                CircleOutOfCircle(feet.x, feet.z, footprint, cylinder.centre, cylinder.radius, unused))
-            {
-                support = top;
-            }
-        }
+        ForEachNear(feet.x - footprint, feet.z - footprint, feet.x + footprint, feet.z + footprint,
+            [&](const Box& box) {
+                const float top = box.centre.y + box.half.y;
+                if (top > support && top <= reach &&
+                    CircleOutOfRectangle(feet.x, feet.z, footprint, box.centre, box.half, box.cosYaw, box.sinYaw, unused))
+                {
+                    support = top;
+                }
+            },
+            [&](const Cylinder& cylinder) {
+                const float top = cylinder.centre.y + cylinder.halfHeight;
+                if (top > support && top <= reach &&
+                    CircleOutOfCircle(feet.x, feet.z, footprint, cylinder.centre, cylinder.radius, unused))
+                {
+                    support = top;
+                }
+            });
         return support;
     }
 
@@ -258,25 +374,24 @@ namespace game
                 moved = true;
             };
 
-            for (const Box& box : boxes)
-            {
-                Push push{};
-                if (BlocksCharacter(box.centre.y - box.half.y, box.centre.y + box.half.y, position.y, height, stepHeight) &&
-                    CircleOutOfRectangle(position.x, position.z, radius, box.centre, box.half, box.cosYaw, box.sinYaw, push))
-                {
-                    apply(push);
-                }
-            }
-            for (const Cylinder& cylinder : cylinders)
-            {
-                Push push{};
-                if (BlocksCharacter(cylinder.centre.y - cylinder.halfHeight, cylinder.centre.y + cylinder.halfHeight,
-                                    position.y, height, stepHeight) &&
-                    CircleOutOfCircle(position.x, position.z, radius, cylinder.centre, cylinder.radius, push))
-                {
-                    apply(push);
-                }
-            }
+            ForEachNear(position.x - radius, position.z - radius, position.x + radius, position.z + radius,
+                [&](const Box& box) {
+                    Push push{};
+                    if (BlocksCharacter(box.centre.y - box.half.y, box.centre.y + box.half.y, position.y, height, stepHeight) &&
+                        CircleOutOfRectangle(position.x, position.z, radius, box.centre, box.half, box.cosYaw, box.sinYaw, push))
+                    {
+                        apply(push);
+                    }
+                },
+                [&](const Cylinder& cylinder) {
+                    Push push{};
+                    if (BlocksCharacter(cylinder.centre.y - cylinder.halfHeight, cylinder.centre.y + cylinder.halfHeight,
+                                        position.y, height, stepHeight) &&
+                        CircleOutOfCircle(position.x, position.z, radius, cylinder.centre, cylinder.radius, push))
+                    {
+                        apply(push);
+                    }
+                });
 
             if (!moved)
             {
@@ -292,23 +407,19 @@ namespace game
         const float top = feet.y + height;
         Push unused{};
 
-        for (const Box& box : boxes)
-        {
-            if (box.centre.y + box.half.y > bottom && box.centre.y - box.half.y < top &&
-                CircleOutOfRectangle(feet.x, feet.z, radius, box.centre, box.half, box.cosYaw, box.sinYaw, unused))
-            {
-                return true;
-            }
-        }
-        for (const Cylinder& cylinder : cylinders)
-        {
-            if (cylinder.centre.y + cylinder.halfHeight > bottom && cylinder.centre.y - cylinder.halfHeight < top &&
-                CircleOutOfCircle(feet.x, feet.z, radius, cylinder.centre, cylinder.radius, unused))
-            {
-                return true;
-            }
-        }
-        return false;
+        bool overlaps = false;
+        ForEachNear(feet.x - radius, feet.z - radius, feet.x + radius, feet.z + radius,
+            [&](const Box& box) {
+                overlaps = overlaps ||
+                           (box.centre.y + box.half.y > bottom && box.centre.y - box.half.y < top &&
+                            CircleOutOfRectangle(feet.x, feet.z, radius, box.centre, box.half, box.cosYaw, box.sinYaw, unused));
+            },
+            [&](const Cylinder& cylinder) {
+                overlaps = overlaps ||
+                           (cylinder.centre.y + cylinder.halfHeight > bottom && cylinder.centre.y - cylinder.halfHeight < top &&
+                            CircleOutOfCircle(feet.x, feet.z, radius, cylinder.centre, cylinder.radius, unused));
+            });
+        return overlaps;
     }
 
     std::optional<RayHit> CollisionWorld::Raycast(Vector3 origin, Vector3 direction, float maxDistance) const
@@ -328,13 +439,7 @@ namespace game
             }
         };
 
-        if (const std::optional<RayHit> groundHit = RaycastGround(origin, dir, maxDistance))
-        {
-            consider(InvalidEntity, groundHit->distance, groundHit->normal);
-        }
-
-        for (const Box& box : boxes)
-        {
+        auto testBox = [&](const Box& box) {
             // Slab test in the box's own axes.
             const Vector2 localOriginXZ = WorldToLocal(origin.x - box.centre.x, origin.z - box.centre.z, box.cosYaw, box.sinYaw);
             const Vector2 localDirXZ = WorldToLocal(dir.x, dir.z, box.cosYaw, box.sinYaw);
@@ -371,7 +476,7 @@ namespace game
             }
             if (missed || tNear < 0.0f || entryAxis < 0)
             {
-                continue; // Missed, behind the ray, or the ray starts inside the box
+                return; // Missed, behind the ray, or the ray starts inside the box
             }
 
             Vector3 normal{ 0.0f, 0.0f, 0.0f };
@@ -386,16 +491,15 @@ namespace game
                 normal = { world.x, 0.0f, world.y };
             }
             consider(box.entity, tNear, normal);
-        }
+        };
 
-        for (const Cylinder& cylinder : cylinders)
-        {
+        auto testCylinder = [&](const Cylinder& cylinder) {
             const float ox = origin.x - cylinder.centre.x;
             const float oy = origin.y - cylinder.centre.y;
             const float oz = origin.z - cylinder.centre.z;
             if (ox * ox + oz * oz <= cylinder.radius * cylinder.radius && std::fabs(oy) <= cylinder.halfHeight)
             {
-                continue; // Ray starts inside
+                return; // Ray starts inside
             }
 
             // Curved side
@@ -432,6 +536,84 @@ namespace game
                         consider(cylinder.entity, t, { 0.0f, capY > 0.0f ? 1.0f : -1.0f, 0.0f });
                     }
                 }
+            }
+        };
+
+        if (const std::optional<RayHit> groundHit = RaycastGround(origin, dir, maxDistance))
+        {
+            consider(InvalidEntity, groundHit->distance, groundHit->normal);
+        }
+
+        // Movable shapes are few: test them all.
+        for (const Box& box : movableBoxes)
+        {
+            testBox(box);
+        }
+        for (const Cylinder& cylinder : movableCylinders)
+        {
+            testCylinder(cylinder);
+        }
+
+        // Walk the grid cells the ray passes over, nearest first, and stop as
+        // soon as a hit is closer than the next cell (Amanatides & Woo).
+        ++queryStamp;
+        int column = CellIndex(origin.x);
+        int row = CellIndex(origin.z);
+        const int stepColumn = dir.x > 0.0f ? 1 : -1;
+        const int stepRow = dir.z > 0.0f ? 1 : -1;
+        const float infinity = std::numeric_limits<float>::infinity();
+        auto firstCrossing = [&](float start, float d, int cell, int step) {
+            if (std::fabs(d) < Epsilon)
+            {
+                return infinity;
+            }
+            const float boundary = static_cast<float>(step > 0 ? cell + 1 : cell) * cellSize;
+            return (boundary - start) / d;
+        };
+        float nextColumnT = firstCrossing(origin.x, dir.x, column, stepColumn);
+        float nextRowT = firstCrossing(origin.z, dir.z, row, stepRow);
+        const float columnStepT = std::fabs(dir.x) < Epsilon ? infinity : cellSize / std::fabs(dir.x);
+        const float rowStepT = std::fabs(dir.z) < Epsilon ? infinity : cellSize / std::fabs(dir.z);
+
+        float cellEntryT = 0.0f;
+        while (cellEntryT <= maxDistance && (!best || best->distance > cellEntryT))
+        {
+            if (const auto cell = cells.find(CellKey(column, row)); cell != cells.end())
+            {
+                for (const ShapeRef shape : cell->second)
+                {
+                    const ShapeRef index = shape & ~CylinderBit;
+                    if ((shape & CylinderBit) != 0)
+                    {
+                        if (cylinderStamps[index] != queryStamp)
+                        {
+                            cylinderStamps[index] = queryStamp;
+                            testCylinder(cylinders[index]);
+                        }
+                    }
+                    else if (boxStamps[index] != queryStamp)
+                    {
+                        boxStamps[index] = queryStamp;
+                        testBox(boxes[index]);
+                    }
+                }
+            }
+
+            if (nextColumnT == infinity && nextRowT == infinity)
+            {
+                break; // Straight up or down: one cell only
+            }
+            if (nextColumnT < nextRowT)
+            {
+                cellEntryT = nextColumnT;
+                nextColumnT += columnStepT;
+                column += stepColumn;
+            }
+            else
+            {
+                cellEntryT = nextRowT;
+                nextRowT += rowStepT;
+                row += stepRow;
             }
         }
 

@@ -7,7 +7,9 @@
 #include "render/Renderer.h"
 #include "ui/Hud.h"
 #include "ui/MainMenu.h"
+#include "data/RegionData.h"
 #include "world/CollisionWorld.h"
+#include "world/Terrain.h"
 #include "world/World.h"
 
 #include <cstdint>
@@ -37,6 +39,20 @@ namespace game
         // Benchmark mode: no V-Sync or frame cap, and frame times are logged
         // every few seconds while playing.
         bool uncappedFrameRate = false;
+
+        // The region to play, relative to data/.
+        std::string regionFile = "regions/sample_region/region.json";
+
+        // Development: start with the fly camera at this position, looking
+        // along yaw / pitch (degrees; yaw 0 looks along -Z), e.g. to compare
+        // performance or screenshots from the same spot.
+        std::optional<Vector3> startViewPosition;
+        float startViewYaw = 0.0f;
+        float startViewPitch = 0.0f;
+
+        // Development: save the last frame (with --quit-after-frames) as this
+        // PNG file in the working directory.
+        std::string screenshotFile;
     };
 
     // Top-level screens. Only one is active at a time.
@@ -64,6 +80,7 @@ namespace game
         void UpdateMainMenu();
         void UpdatePlaying(float frameSeconds);
         void ChangeState(GameState next);
+        bool BuildWorld();
 
         void Simulate(float frameSeconds);
         void SimulateStep(float stepSeconds);
@@ -81,6 +98,9 @@ namespace game
         MainMenu mainMenu;
         Hud hud;
 
+        AssetCatalogue catalogue;
+        RegionDefinition region;
+        Terrain terrain;
         CollisionWorld collision;
         PlayerSettings playerSettings;
         EntityID player = InvalidEntity;
@@ -91,9 +111,10 @@ namespace game
         bool skipNextMouseLook = false;   // Capturing the cursor can produce one large mouse jump
 
         GameState state = GameState::MainMenu;
-        bool sceneBuilt = false; // The world is built the first time Play is chosen
+        bool worldBuilt = false; // The world is built the first time Play is chosen
 
         double accumulator = 0.0;
+        std::uint64_t currentFrame = 0;
         std::uint64_t simulationTicks = 0;
 
         // Frame-time statistics while playing (for performance testing).
@@ -107,5 +128,6 @@ namespace game
         FrameTimes sessionFrameTimes; // Whole session
         std::int64_t lastFrameTriangles = 0;
         bool quitRequested = false;
+        int exitCode = 0;
     };
 }

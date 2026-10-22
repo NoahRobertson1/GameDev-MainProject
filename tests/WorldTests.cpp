@@ -2,7 +2,8 @@
 
 #include "player/PlayerController.h"
 #include "world/CollisionWorld.h"
-#include "world/TestScene.h"
+#include "SampleRegion.h"
+#include "world/RegionBuilder.h"
 #include "world/World.h"
 
 #include <cmath>
@@ -105,16 +106,17 @@ namespace game
         CHECK(world.Transforms().Get(entity) == nullptr);
     }
 
-    TEST_CASE(TestSceneBuildsConsistentWorld)
+    TEST_CASE(SampleRegionBuildsConsistentWorld)
     {
+        const testdata::LoadedRegion& data = testdata::SampleRegion();
+        CHECK(data.loaded);
         World world;
-        BuildTestScene(world);
+        const RegionBuildStats stats = BuildRegion(world, data.region, data.catalogue, data.terrain);
 
         CHECK(world.EntityCount() > 0);
-        CHECK(world.Spins().Size() >= 1);
-
-        // 200 trees plus the ground are models.
-        CHECK(world.ModelRenderables().Size() == 201);
+        CHECK(stats.locationObjects > 0);
+        CHECK(stats.scatteredObjects > 1000); // A real forest
+        CHECK(world.ModelRenderables().Size() >= stats.scatteredObjects);
 
         // Every renderable must belong to a living entity and have a transform.
         for (const EntityID entity : world.Renderables().Entities())
@@ -145,21 +147,30 @@ namespace game
         {
             CHECK(world.Transforms().Has(world.Containers().Get(entity)->lid));
         }
+        // Doors swing, so collision refreshes them every step.
+        for (const EntityID entity : world.Doors().Entities())
+        {
+            CHECK(world.Colliders().Get(entity)->movable);
+        }
     }
 
-    TEST_CASE(TestScenePlayerSpawnsInFreeSpace)
+    TEST_CASE(SampleRegionPlayerSpawnsInFreeSpaceOnTheGround)
     {
+        const testdata::LoadedRegion& data = testdata::SampleRegion();
+        CHECK(data.loaded);
         World world;
-        BuildTestScene(world);
+        BuildRegion(world, data.region, data.catalogue, data.terrain);
 
         CHECK(world.Players().Size() == 1);
         const EntityID player = world.FindPlayer();
         CHECK(player != InvalidEntity);
 
         CollisionWorld collision;
+        collision.SetGround([&](float x, float z) { return data.terrain.Height(x, z); });
         collision.Rebuild(world);
         const PlayerSettings settings;
         const Vector3 feet = world.Transforms().Get(player)->position;
+        CHECK(NearlyEqual(feet.y, data.terrain.Height(feet.x, feet.z), 1e-3f));
         CHECK(!collision.OverlapsCharacter(feet, settings.radius, settings.standingHeight, settings.stepHeight));
     }
 }

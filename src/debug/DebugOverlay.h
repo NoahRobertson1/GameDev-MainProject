@@ -20,7 +20,12 @@ namespace game
         Vector3 cameraPosition{ 0.0f, 0.0f, 0.0f };
 
         int modelInstances = 0;
+        int culledInstances = 0;
         std::array<int, 3> instancesPerLod{};
+        int impostors = 0;
+        int terrainChunks = 0;
+        int terrainChunkCount = 0;
+        int grassTufts = 0;
         std::int64_t triangles = 0;
         int drawCalls = 0;
         std::string_view lodMode;
