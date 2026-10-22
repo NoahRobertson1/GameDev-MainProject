@@ -76,3 +76,4 @@ Raw downloads are kept in `assets_src/` (not committed). Processed, game-ready c
 | Model | Date | Description of usage |
 | --- | --- | --- |
 | claude-opus-5-5 | 2026-10-09 | I used the model to create the 2 example states and 2 entities for CP2. It was also used to set up the raylib and CMake files and logged raylib install in ATTRIBUTION.md. Lastly it updated README.md |
+| claude-opus-5-5 | 2026-10-21 | I used the model to add a movable player that collides with the enviorment. |
