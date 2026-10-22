@@ -6,9 +6,9 @@ namespace game
 {
     class Input;
 
-    // Free-flying camera for inspecting the scene during development.
-    // Hold the Look action (right mouse button) to capture the mouse and look
-    // around. Replaced by the first-person player controller in Milestone 2.
+    // Free-flying camera for inspecting the scene during development
+    // (toggled with the ToggleFlyCamera action). The mouse must already be
+    // captured; every mouse movement turns the view.
     class DebugCamera
     {
     public:
@@ -18,8 +18,8 @@ namespace game
         // camera stays smooth regardless of the simulation rate.
         void Update(const Input& input, float frameSeconds);
 
-        // Gives the mouse cursor back if it is captured, e.g. when leaving the game for a menu.
-        void ReleaseCursor();
+        // Jumps the camera to a new position and view direction.
+        void SetPose(Vector3 position, Vector3 target);
 
         const Camera3D& GetCamera() const;
 
@@ -29,6 +29,5 @@ namespace game
 
     private:
         Camera3D camera{};
-        bool looking = false;
     };
 }

@@ -1,4 +1,5 @@
 #include "core/Application.h"
+#include "core/AssetPaths.h"
 #include "core/Log.h"
 
 #include <charconv>
@@ -14,8 +15,9 @@ namespace
 
     void PrintUsage()
     {
-        std::cout << "Usage: game [--skip-menu] [--quit-after-frames N]\n"
+        std::cout << "Usage: game [--skip-menu] [--uncapped] [--quit-after-frames N]\n"
                      "  --skip-menu             Start in the world instead of on the main menu\n"
+                     "  --uncapped              Benchmark: no V-Sync or frame cap; log frame times while playing\n"
                      "  --quit-after-frames N   Exit automatically after N frames (used by the smoke tests)\n"
                      "  --help                  Show this message\n";
     }
@@ -54,6 +56,10 @@ namespace
             {
                 config.skipMainMenu = true;
             }
+            else if (argument == "--uncapped")
+            {
+                config.uncappedFrameRate = true;
+            }
             else if (argument == "--help")
             {
                 return std::nullopt;
@@ -86,6 +92,7 @@ int main(int argc, char** argv)
     }
 
     game::Log::Init(LogFilePath);
+    game::Assets::Init(GetApplicationDirectory());
 
     int exitCode = 1;
     try

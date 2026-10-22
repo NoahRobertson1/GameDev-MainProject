@@ -13,7 +13,7 @@ namespace game
     // is only an ID; all of its data lives in the World's component stores.
     //
     // These are not placed in the test scene yet. Gameplay that uses them
-    // (looting, saving) arrives in Milestone 5.
+    // (looting, saving) arrives in Milestone 6.
 
     // Items lying in the world, e.g. a box of ammunition on a table.
     // Requires a valid item and a positive quantity.
@@ -21,4 +21,7 @@ namespace game
 
     // A designated save point. Requires a positive radius.
     EntityID CreateSafeLocation(World& world, Vector3 position, float radius);
+
+    // The first-person player, feet at `feet`, facing `yaw` (0 = along -Z).
+    EntityID CreatePlayer(World& world, Vector3 feet, float yaw);
 }
