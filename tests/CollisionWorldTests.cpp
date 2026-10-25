@@ -223,4 +223,56 @@ namespace game
         const auto open = collision.Raycast({ 0.6f, 1.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 20.0f);
         CHECK(open && open->entity == wall);
     }
+
+    TEST_CASE(CollisionRaysReportWhatTheyHit)
+    {
+        World world;
+        const EntityID wall = world.CreateEntity();
+        world.Transforms().Set(wall, Transform{ { 0.0f, 1.0f, -5.0f } });
+        world.Colliders().Set(wall, Collider{ ColliderShape::Box, { 4.0f, 2.0f, 0.2f }, {}, SurfaceMaterial::Metal });
+
+        CollisionWorld collision;
+        collision.SetGroundMaterial([](float, float) { return SurfaceMaterial::Mud; });
+        collision.Rebuild(world);
+
+        const auto metal = collision.Raycast({ 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 20.0f);
+        CHECK(metal && metal->entity == wall && metal->material == SurfaceMaterial::Metal && !metal->movable);
+        const auto mud = collision.Raycast({ 0.0f, 1.0f, 0.0f }, { 0.0f, -1.0f, 0.0f }, 5.0f);
+        CHECK(mud && mud->entity == InvalidEntity && mud->material == SurfaceMaterial::Mud);
+    }
+
+    TEST_CASE(CollisionEdgeWallsStopCharactersButNotRays)
+    {
+        World world;
+        const EntityID edge = world.CreateEntity();
+        world.Transforms().Set(edge, Transform{ { 0.0f, 5.0f, -3.0f } });
+        Collider collider{ ColliderShape::Box, { 10.0f, 10.0f, 1.0f } };
+        collider.playerOnly = true;
+        world.Colliders().Set(edge, collider);
+
+        CollisionWorld collision;
+        collision.Rebuild(world);
+        CHECK(!collision.Raycast({ 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 20.0f).has_value());
+        const Vector3 pushed = collision.ResolveCharacter({ 0.0f, 0.0f, -2.6f }, Radius, Height, Step);
+        CHECK(pushed.z > -2.5f + Radius - 0.01f);
+    }
+
+    TEST_CASE(CollisionIgnoresDisabledMovableShapes)
+    {
+        World world;
+        const EntityID target = world.CreateEntity();
+        world.Transforms().Set(target, Transform{ { 0.0f, 1.0f, -3.0f } });
+        Collider collider{ ColliderShape::Box, { 1.0f, 2.0f, 1.0f } };
+        collider.movable = true;
+        world.Colliders().Set(target, collider);
+
+        CollisionWorld collision;
+        collision.Rebuild(world);
+        const auto hit = collision.Raycast({ 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 20.0f);
+        CHECK(hit && hit->entity == target && hit->movable);
+
+        world.Colliders().Get(target)->enabled = false;
+        collision.UpdateMovable(world);
+        CHECK(!collision.Raycast({ 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, -1.0f }, 20.0f).has_value());
+    }
 }

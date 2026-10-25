@@ -1,8 +1,10 @@
 #include "world/World.h"
 
+#include <algorithm>
 #include <cmath>
 #include <initializer_list>
 #include <numbers>
+#include <utility>
 
 namespace game
 {
@@ -31,7 +33,8 @@ namespace game
 
         const std::initializer_list<IComponentStore*> stores{
             &transforms, &renderables, &modelRenderables, &spins, &itemPickups, &safeLocations,
-            &colliders, &players, &interactables, &doors, &containers,
+            &colliders, &players, &interactables, &doors, &containers, &healths, &hitboxes, &practiceTargets,
+            &firearms,
         };
         for (IComponentStore* store : stores)
         {
@@ -54,6 +57,32 @@ namespace game
     {
         UpdateSpins(deltaSeconds);
         simulationTime += deltaSeconds;
+        std::erase_if(noises, [&](const NoiseEvent& noise) { return simulationTime - noise.time > NoiseMemorySeconds; });
+    }
+
+    void World::EmitSound(std::string_view name, Vector3 position, float volume, bool attached)
+    {
+        SoundCue cue;
+        cue.sound = SoundIdFromName(name);
+        cue.position = position;
+        cue.volume = volume;
+        cue.attached = attached;
+        soundCues.push_back(cue);
+    }
+
+    std::vector<SoundCue> World::TakeSoundCues()
+    {
+        return std::exchange(soundCues, {});
+    }
+
+    void World::EmitNoise(NoiseKind kind, Vector3 position, float radius, EntityID source)
+    {
+        noises.push_back(NoiseEvent{ kind, position, radius, source, simulationTime });
+    }
+
+    std::vector<ImpactEvent> World::TakeImpacts()
+    {
+        return std::exchange(impacts, {});
     }
 
     EntityID World::FindPlayer() const

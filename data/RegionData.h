@@ -56,7 +56,8 @@ namespace game
         Box,       // A placeholder box, optionally solid
         Model,     // A model from the asset catalogue
         Door,      // A hinged door; position is the hinge, the panel extends along +X
-        Container  // A box with a hinged lid that can be searched
+        Container, // A box with a hinged lid that can be searched
+        Target     // A practice target (training dummy); position is where it stands, facing +Z
     };
 
     // One object in a location. Positions are relative to the location's
@@ -76,6 +77,11 @@ namespace game
         std::vector<ItemStack> contents;      // Containers
         std::optional<Vector3> hinge;         // Containers: where the lid turns, relative to `position`
                                               // (default: the middle of the body's top back edge)
+        std::optional<SurfaceMaterial> material; // What its collider is made of (boxes, doors, containers:
+                                                 // wood by default; models: as in the asset catalogue)
+        bool onGround = false;                // Stand on the terrain under the object itself rather than at the
+                                              // location's ground height (`position.y` is then above the
+                                              // terrain). Always true for targets.
     };
 
     struct LocationDefinition

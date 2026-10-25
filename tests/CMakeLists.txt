@@ -3,20 +3,25 @@ add_executable(game_tests
     TestFramework.h
     SampleRegion.h
     AssetPathsTests.cpp
+    AudioTests.cpp
     CameraFeelTests.cpp
     CollisionWorldTests.cpp
+    CombatTests.cpp
     ComponentStoreTests.cpp
     EntityFactoryTests.cpp
     EntityRegistryTests.cpp
     FrustumTests.cpp
+    HitMeshTests.cpp
     InteractionTests.cpp
     LodTests.cpp
     PlayerControllerTests.cpp
+    PlayerSoundsTests.cpp
     Png16Tests.cpp
     RegionLoaderTests.cpp
     ScatterTests.cpp
     ShadowMapTests.cpp
     TerrainTests.cpp
+    ViewModelTests.cpp
     WorldTests.cpp
 )
 target_link_libraries(game_tests PRIVATE game_core)

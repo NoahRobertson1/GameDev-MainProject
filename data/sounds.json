@@ -1,0 +1,104 @@
+// Every sound the game plays, by name (read by src/audio/SoundBank; the
+// fields are explained in data/AudioData.h). Folders are relative to assets/
+// and every clip in a folder is a variation. The clips themselves are made
+// by the asset pipeline (tools/asset_pipeline). Distances in metres.
+//
+// Gameplay asks for sounds by name: "footstep_" and "impact_" are followed
+// by the surface material (dirt, forest, grass, mud, rock, wood, metal,
+// flesh), and "casing_" by what a spent case lands on.
+{
+    "speedOfSound": 343,
+    "masterVolume": 1.0,
+    "behindAttenuation": 0.8,
+    "duckRecovery": 2.5,
+
+    "sounds": {
+        // ---- The rifle. A shot is four layers that take over from one another
+        // with distance. Up close: the crack of the real rifle, a designed shot
+        // underneath for weight, and the boom with its echo off open ground,
+        // which carries for a few hundred metres. Far away: the dull report.
+        // The shooter's own shot dips the ambience for a moment (duckAmbience).
+        "rifle_shot": { "layers": ["rifle_shot_close", "rifle_shot_punch", "rifle_shot_mid", "rifle_shot_far"] },
+        "rifle_shot_close": {
+            "folder": "sounds/weapons/rifle_shot_close", "volume": 1.0, "pitch": [0.97, 1.03],
+            "minDistance": 3, "maxDistance": 250, "fade": [0, 0, 40, 120], "duckAmbience": 0.75
+        },
+        "rifle_shot_punch": {
+            "folder": "sounds/weapons/rifle_shot_punch", "volume": 0.9, "pitch": [0.95, 1.04],
+            "minDistance": 3, "maxDistance": 250, "fade": [0, 0, 30, 100]
+        },
+        "rifle_shot_mid": {
+            "folder": "sounds/weapons/rifle_shot_mid", "volume": 0.75, "pitch": [0.96, 1.02],
+            "minDistance": 30, "maxDistance": 900, "fade": [0, 0, 180, 400]
+        },
+        "rifle_shot_far": {
+            "folder": "sounds/weapons/rifle_shot_far", "volume": 0.9, "pitch": [0.95, 1.02],
+            "minDistance": 200, "maxDistance": 2500, "fade": [150, 350, 2500, 2500]
+        },
+        "rifle_bolt_open":  { "folder": "sounds/weapons/rifle_bolt_open", "volume": 0.7, "pitch": [0.97, 1.04], "maxDistance": 25 },
+        "rifle_bolt_close": { "folder": "sounds/weapons/rifle_bolt_close", "volume": 0.7, "pitch": [0.97, 1.04], "maxDistance": 25 },
+        "rifle_load_round": { "folder": "sounds/weapons/rifle_load_round", "volume": 0.6, "pitch": [0.96, 1.05], "maxDistance": 15 },
+        "rifle_dry_fire":   { "folder": "sounds/weapons/dry_fire", "volume": 0.6, "maxDistance": 15 },
+
+        // ---- Spent cases landing beside the shooter
+        "casing_dirt":   { "folder": "sounds/weapons/casing_hard", "volume": 0.35, "pitch": [1.1, 1.3], "maxDistance": 15 },
+        "casing_forest": { "folder": "sounds/weapons/casing_soft", "volume": 0.4, "pitch": [0.95, 1.1], "maxDistance": 12 },
+        "casing_grass":  { "folder": "sounds/weapons/casing_soft", "volume": 0.35, "pitch": [0.95, 1.1], "maxDistance": 12 },
+        "casing_mud":    { "folder": "sounds/weapons/casing_soft", "volume": 0.25, "pitch": [0.8, 0.95], "maxDistance": 10 },
+        "casing_rock":   { "folder": "sounds/weapons/casing_hard", "volume": 0.45, "pitch": [1.2, 1.4], "maxDistance": 20 },
+        "casing_wood":   { "folder": "sounds/weapons/casing_wood", "volume": 0.5, "pitch": [0.95, 1.1], "maxDistance": 20 },
+        "casing_metal":  { "folder": "sounds/weapons/casing_hard", "volume": 0.5, "pitch": [1.3, 1.5], "maxDistance": 20 },
+        "casing_flesh":  { "folder": "sounds/weapons/casing_soft", "volume": 0.2, "maxDistance": 8 },
+
+        // ---- Bullets hitting things
+        "impact_dirt":   { "folder": "sounds/impacts/dirt", "volume": 0.8, "pitch": [0.92, 1.08], "minDistance": 2, "maxDistance": 140 },
+        "impact_forest": { "folder": "sounds/impacts/dirt", "volume": 0.7, "pitch": [0.88, 1.0], "minDistance": 2, "maxDistance": 120 },
+        "impact_grass":  { "folder": "sounds/impacts/dirt", "volume": 0.7, "pitch": [0.9, 1.04], "minDistance": 2, "maxDistance": 120 },
+        "impact_mud":    { "folder": "sounds/impacts/dirt", "volume": 0.7, "pitch": [0.8, 0.92], "minDistance": 2, "maxDistance": 110 },
+        "impact_rock":   { "folder": "sounds/impacts/rock", "volume": 0.9, "pitch": [0.92, 1.08], "minDistance": 2, "maxDistance": 180 },
+        "impact_wood":   { "folder": "sounds/impacts/wood", "volume": 0.9, "pitch": [0.9, 1.1], "minDistance": 2, "maxDistance": 160 },
+        "impact_metal":  { "folder": "sounds/impacts/metal", "volume": 0.9, "pitch": [0.92, 1.08], "minDistance": 2, "maxDistance": 220 },
+        "impact_flesh":  { "folder": "sounds/impacts/flesh", "volume": 0.9, "pitch": [0.92, 1.08], "minDistance": 2, "maxDistance": 100 },
+
+        // ---- Footsteps (the player's own are heard at their feet; others' fade with distance)
+        "footstep_forest": { "folder": "sounds/footsteps/forest", "volume": 0.55, "pitch": [0.92, 1.08], "volumeVariation": [0.8, 1.0], "maxDistance": 30, "delayed": false },
+        "footstep_grass":  { "folder": "sounds/footsteps/grass", "volume": 0.5, "pitch": [0.92, 1.08], "volumeVariation": [0.8, 1.0], "maxDistance": 30, "delayed": false },
+        "footstep_mud":    { "folder": "sounds/footsteps/mud", "volume": 0.5, "pitch": [0.9, 1.05], "volumeVariation": [0.8, 1.0], "maxDistance": 30, "delayed": false },
+        "footstep_dirt":   { "folder": "sounds/footsteps/mud", "volume": 0.45, "pitch": [0.95, 1.1], "volumeVariation": [0.8, 1.0], "maxDistance": 30, "delayed": false },
+        "footstep_rock":   { "folder": "sounds/footsteps/rock", "volume": 0.5, "pitch": [0.92, 1.08], "volumeVariation": [0.8, 1.0], "maxDistance": 35, "delayed": false },
+        "footstep_wood":   { "folder": "sounds/footsteps/wood", "volume": 0.6, "pitch": [0.92, 1.06], "volumeVariation": [0.8, 1.0], "maxDistance": 35, "delayed": false },
+        "footstep_metal":  { "folder": "sounds/footsteps/rock", "volume": 0.5, "pitch": [1.05, 1.2], "volumeVariation": [0.8, 1.0], "maxDistance": 35, "delayed": false },
+        "footstep_flesh":  { "folder": "sounds/footsteps/forest", "volume": 0.4, "pitch": [0.8, 0.9], "maxDistance": 20, "delayed": false },
+
+        // ---- Doors and containers
+        "door_open": { "layers": ["door_handle", "door_creak"] },
+        "door_handle": { "folder": "sounds/doors/open", "volume": 0.8, "pitch": [0.96, 1.04], "maxDistance": 40, "delayed": false },
+        "door_creak":  { "folder": "sounds/doors/creak", "volume": 0.35, "pitch": [0.9, 1.05], "maxDistance": 30, "delayed": false },
+        "door_close":  { "folder": "sounds/doors/close", "volume": 0.85, "pitch": [0.96, 1.04], "maxDistance": 50, "delayed": false },
+        "lid_open":    { "folder": "sounds/doors/creak", "volume": 0.3, "pitch": [1.15, 1.35], "maxDistance": 20, "delayed": false },
+        "lid_close":   { "folder": "sounds/containers/lid_close", "volume": 0.7, "pitch": [0.9, 1.05], "maxDistance": 30, "delayed": false },
+
+        // ---- The practice target hitting the ground
+        "target_fall": { "folder": "sounds/containers/lid_close", "volume": 0.9, "pitch": [0.6, 0.7], "minDistance": 2, "maxDistance": 60 },
+
+        // ---- Ambience, played now and then (see "ambientEvents" below)
+        "wind_gust": {
+            "folder": "sounds/ambience/wind_gusts", "volume": 0.3, "volumeVariation": [0.5, 1.0], "pitch": [0.92, 1.05],
+            "voices": 1
+        }
+    },
+
+    // Looping background sound while in the world: the summer birdsong,
+    // kept low. (The pipeline also makes sounds/ambience/forest_wind/
+    // pines_01.ogg, steady wind, and single bird songs in
+    // sounds/ambience/bird_calls_near and bird_calls_far, unused for now.)
+    "ambience": [
+        { "file": "sounds/ambience/forest_birds/summer_01.ogg", "volume": 0.3 }
+    ],
+
+    // Sounds that happen now and then: once in a while a gust of wind rises
+    // through the pines and dies away.
+    "ambientEvents": [
+        { "sound": "wind_gust", "interval": [40, 100] }
+    ]
+}

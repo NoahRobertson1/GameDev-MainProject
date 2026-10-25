@@ -20,6 +20,7 @@ namespace game
         float right = 0.0f;   // -1..1
         bool run = false;
         bool crouch = false;
+        float speedScale = 1.0f; // E.g. slower while aiming down the sights
     };
 
     // Turns the view. Applied every rendered frame, outside the fixed

@@ -2,15 +2,19 @@
 
 #include <raylib.h>
 
+#include "data/CombatData.h"
 #include "data/InteractionTuning.h"
 #include "world/Entity.h"
 
 #include <cstdint>
+#include <memory>
 #include <string_view>
 #include <vector>
 
 namespace game
 {
+    class HitMesh;
+
     // Note: raylib also defines a global ::Transform; inside namespace game,
     // Transform always refers to this one.
     struct Transform
@@ -48,6 +52,26 @@ namespace game
         Cylinder
     };
 
+    // What a surface is made of: picks footstep and bullet impact sounds and
+    // effects. The ground's material comes from the terrain layer underfoot.
+    enum class SurfaceMaterial : std::uint8_t
+    {
+        Dirt,
+        Forest, // Leaf litter and pine needles
+        Grass,
+        Mud,
+        Rock,
+        Wood,
+        Metal,
+        Flesh,
+        Count
+    };
+
+    // Lower-case name, as used in data files and sound names ("wood").
+    std::string_view ToString(SurfaceMaterial material);
+    // Returns false (leaving `material` alone) for an unknown name.
+    bool SurfaceMaterialFromString(std::string_view name, SurfaceMaterial& material);
+
     // Solid, upright collision shape. Only the entity's yaw (rotation.y) and
     // scale are applied: colliders never tilt, which keeps collision simple
     // and fast for walls, buildings, vehicles and tree trunks.
@@ -58,15 +82,21 @@ namespace game
         ColliderShape shape = ColliderShape::Box;
         Vector3 size{ 1.0f, 1.0f, 1.0f };
         Vector3 offset{ 0.0f, 0.0f, 0.0f }; // Centre relative to the entity's position, in its yawed, scaled space
-        bool movable = false; // Moves during play (doors): collision refreshes it every step instead of once
+        SurfaceMaterial material = SurfaceMaterial::Wood;
+        bool movable = false;    // Moves during play (doors): collision refreshes it every step instead of once
+        bool playerOnly = false; // Stops characters only (the invisible edge of the map): rays pass through
+        bool enabled = true;     // Movable colliders can be switched off (a target lying on the ground)
+
+        // Optional, static colliders only: the model's own triangles. Rays
+        // (bullets, footstep probes) hit these, placed with the entity's full
+        // transform including any tilt, and the shape above only stops
+        // characters. Shared by every copy of the model.
+        std::shared_ptr<const HitMesh> hitMesh;
     };
 
-    // Identifies a renderable model asset by name without the world knowing
-    // anything about loading or GPU resources. The renderer maps IDs to models.
-    using ModelId = std::uint32_t;
-
-    // FNV-1a hash of the asset name, usable at compile time.
-    constexpr ModelId ModelIdFromName(std::string_view name)
+    // FNV-1a hash of a name, usable at compile time. Turns asset and sound
+    // names into compact IDs.
+    constexpr std::uint32_t NameHash(std::string_view name)
     {
         std::uint32_t hash = 2166136261u;
         for (const char c : name)
@@ -75,6 +105,15 @@ namespace game
             hash *= 16777619u;
         }
         return hash;
+    }
+
+    // Identifies a renderable model asset by name without the world knowing
+    // anything about loading or GPU resources. The renderer maps IDs to models.
+    using ModelId = std::uint32_t;
+
+    constexpr ModelId ModelIdFromName(std::string_view name)
+    {
+        return NameHash(name);
     }
 
     // Draws a loaded model (with its levels of detail) at the entity's Transform.
@@ -181,5 +220,87 @@ namespace game
         bool open = false;      // Target state
         bool searched = false;  // Opened at least once
         std::vector<ItemStack> contents; // Taking items arrives with the inventory (Milestone 6)
+    };
+
+    // Something that can be hurt and defeated.
+    struct Health
+    {
+        float current = 100.0f;
+        float maximum = 100.0f;
+        bool dead = false;
+        Vector3 lastHitDirection{ 0.0f, 0.0f, -1.0f }; // Direction the last bullet was travelling
+    };
+
+    // A collider that passes bullet damage on to another entity's Health,
+    // scaled: a head is a separate hitbox with a higher scale than the body.
+    struct Hitbox
+    {
+        EntityID owner = InvalidEntity;
+        float damageScale = 1.0f;
+    };
+
+    // A training dummy (body, head and post are separate entities, so the
+    // head can be its own hitbox). When its Health runs out it falls over,
+    // away from the shot, then stands back up after a while.
+    struct PracticeTarget
+    {
+        static constexpr int MaxParts = 4;
+
+        struct Part
+        {
+            EntityID entity = InvalidEntity;
+            Vector3 offset{ 0.0f, 0.0f, 0.0f }; // From the base, before yaw
+        };
+
+        Vector3 base{ 0.0f, 0.0f, 0.0f }; // Where it stands; it pivots here when falling
+        float yaw = 0.0f;
+        Part parts[MaxParts];
+        int partCount = 0;
+
+        float fallAngle = 0.0f;  // 0 = standing; +/- MaxFall = lying on its back / front
+        float fallDirection = 1.0f; // +1 falls backwards (towards +Z before yaw), -1 forwards
+        float downTime = 0.0f;   // Seconds spent lying down
+        float resetTime = 8.0f;
+        float fallSpeed = 3.0f;
+        int timesDefeated = 0;
+    };
+
+    // What a firearm is doing. Bolt actions are worked by hand after every
+    // shot, and rounds are pressed into the magazine one at a time.
+    enum class FirearmAction
+    {
+        Ready,        // Bolt closed; can fire (or click, if the chamber is empty)
+        Recovering,   // Just fired; the shooter brings the rifle back down
+        OpeningBolt,  // Lift and pull back; the spent case is thrown out at the end
+        Loading,      // Bolt open: pressing a round into the magazine
+        ClosingBolt   // Push forward and turn down, chambering a round if there is one
+    };
+
+    std::string_view ToString(FirearmAction action);
+
+    // A firearm held by a character (the player now, enemies later). Its
+    // definition is copied in, so the component stands alone.
+    struct Firearm
+    {
+        FirearmDefinition definition;
+
+        int magazine = 0;      // Rounds in the magazine
+        bool chambered = false; // A live round in the chamber, ready to fire
+        bool caseInChamber = false; // A spent case, thrown out when the bolt opens
+        int reserve = 0;       // Loose rounds carried (inventory arrives in Milestone 6)
+
+        FirearmAction action = FirearmAction::Ready;
+        float actionTime = 0.0f;   // Seconds left in the current action
+        bool reloading = false;    // The bolt is being worked to load rounds, not after a shot
+        bool stopLoading = false;  // Fire was pressed while loading: close the bolt after this round
+
+        float caseFallTime = 0.0f;  // > 0: a thrown-out case is in the air; it is heard landing when this runs out
+        Vector3 caseLanding{ 0.0f, 0.0f, 0.0f };
+
+        float aimBlend = 0.0f;     // 0 = from the hip, 1 = sights at the eye
+        float recoilPitch = 0.0f;  // Kick still to be pulled back down (radians)
+        float swayTime = 0.0f;     // Drives the aiming sway
+        std::uint32_t shotsFired = 0;
+        std::uint32_t randomState = 0x9E3779B9u; // Spread and recoil (deterministic per firearm)
     };
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "world/Components.h"
 #include "world/Entity.h"
 
 #include <raylib.h>
@@ -14,12 +15,17 @@ namespace game
     // rendering (the ground mesh) use the same function so they always agree.
     using GroundHeightFunction = std::function<float(float x, float z)>;
 
+    // What the ground is made of at (x, z) (from the terrain layers).
+    using GroundMaterialFunction = std::function<SurfaceMaterial(float x, float z)>;
+
     struct RayHit
     {
         EntityID entity = InvalidEntity; // InvalidEntity when the ground was hit
         float distance = 0.0f;
         Vector3 point{ 0.0f, 0.0f, 0.0f };
         Vector3 normal{ 0.0f, 1.0f, 0.0f };
+        SurfaceMaterial material = SurfaceMaterial::Dirt;
+        bool movable = false; // The shape hit moves (a door, a target)
     };
 
     // The questions gameplay asks about the physical world: where the ground
@@ -54,6 +60,7 @@ namespace game
         virtual bool OverlapsCharacter(Vector3 feet, float radius, float height, float ignoreBelow) const = 0;
 
         // Nearest solid shape or ground hit along a ray, within maxDistance.
+        // Shapes that only stop characters (the edge of the map) are ignored.
         virtual std::optional<RayHit> Raycast(Vector3 origin, Vector3 direction, float maxDistance) const = 0;
     };
 }

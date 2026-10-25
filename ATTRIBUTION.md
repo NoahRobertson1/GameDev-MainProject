@@ -40,6 +40,15 @@ Development tools only; none of these ship with the game.
 * **Where:** cloned to `%USERPROFILE%\tools\blender_mcp` and installed with pip into its own virtual environment (`.venv`), together with its Python dependencies (`mcp`, `docutils`, `pyyaml` and theirs). Registered with Claude Code as a local (per-user) MCP server named `blender`.
 * **Installed on:** 2026-10-10
 
+### FFmpeg 9.0.2
+
+* **Used for:** the asset pipeline's sound processing: cutting clips out of recordings, levelling them and encoding them as Ogg Vorbis
+* **Author:** the FFmpeg developers; Windows build by Gyan Doshi
+* **Source:** the `Gyan.FFmpeg` package from winget, which downloads <https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-full_build.zip> and checks its hash
+* **License:** GPL-3.0 (this "full" build). It is run as a separate program by `tools/asset_pipeline/pipeline.py`; it is not linked into or shipped with the game, so it does not affect the game's license.
+* **Where:** installed for the current user by winget (`winget install Gyan.FFmpeg`), which adds `ffmpeg` to the PATH
+* **Installed on:** 2026-10-24
+
 ### Installed by the developer
 
 * Blender 5.2, with the Blender Lab "MCP" add-on 1.0.3 (GPL-3.0-or-later) from the Blender Lab extensions repository
@@ -56,7 +65,7 @@ Listed only so the build can be reproduced:
 
 Raw downloads are kept in `assets_src/` (not committed). Processed, game-ready copies are in `assets/`. Collision shapes are raylib primitive shapes (not drawn), the grass tufts are generated in code, and on-screen text uses raylib's built-in default font.
 
-Since 2026-10-22 every third-party asset is downloaded and processed by the asset pipeline (`tools/asset_pipeline/`, see its README). It checks each download against the checksum or size its source publishes, records the file's SHA-256 in `tools/asset_pipeline/assets.lock.json`, and makes the game-ready files with the same steps every time. All of the assets below are CC0 1.0 (public domain); credit is optional but given.
+Since 2026-10-22 every third-party asset is downloaded and processed by the asset pipeline (`tools/asset_pipeline/`, see its README). It checks each download against the checksum or size its source publishes, records the file's SHA-256 in `tools/asset_pipeline/assets.lock.json`, and makes the game-ready files with the same steps every time. All of the assets below are CC0 1.0 (public domain), where credit is optional but given, except the Sonniss sounds, which have their own license (see [Sounds (Sonniss)](#sounds-sonniss-gdc-game-audio-bundles)).
 
 ### Fir Tree 01 (Poly Haven)
 
@@ -136,15 +145,59 @@ Since 2026-10-22 every third-party asset is downloaded and processed by the asse
 | [Corrugated Steel 006 A](https://ambientcg.com/view?id=CorrugatedSteel006A) | Farmhouse roof |
 | [Planks 037 A](https://ambientcg.com/view?id=Planks037A) | Farmhouse floor, porch, door, boards and trim |
 | [Bricks 106 A](https://ambientcg.com/view?id=Bricks106A) | Farmhouse foundation and chimney |
+| [Wood 027](https://ambientcg.com/view?id=Wood027) | Rifle: the walnut grain of the stock and handguard, baked into `assets/models/k98k/textures/` |
 
-* **Source:** the 1K JPG set of each. The archive sizes matched AmbientCG's listing.
+* **Source:** the 1K JPG set of each (the 2K set of Wood 027). The archive sizes matched AmbientCG's listing.
 * **License:** CC0 1.0 (public domain)
-* **Downloaded on:** 2026-10-10 (Ground 037), 2026-10-22 (the others)
-* **Changes made:** none. For the terrain, the colour, OpenGL normal, roughness and ambient-occlusion maps were copied and renamed, and the game packs them into fewer textures when it loads them. The farmhouse textures are used as they are by the farmhouse model, which tints some surfaces (painted trim, faded roof paint, dark window openings).
+* **Downloaded on:** 2026-10-10 (Ground 037), 2026-10-22 (the terrain and farmhouse textures), 2026-10-24 (Wood 027)
+* **Changes made:** For the terrain, the colour, OpenGL normal, roughness and ambient-occlusion maps were copied and renamed, and the game packs them into fewer textures when it loads them. The farmhouse textures are used as they are by that model, which tints some surfaces (painted trim, faded roof paint, dark window openings). Wood 027 is lightened, varied in tone, worn at the edges and darkened in the corners, then baked with the rest of the rifle's materials into its own texture atlases.
+
+### Sounds (Sonniss GDC Game Audio Bundles)
+
+Most of the game's sounds are cut from recordings in the free Sonniss "GDC Game Audio Bundles" (<https://sonniss.com/gameaudiogdc>), which Sonniss gives away each year.
+
+* **License:** the Sonniss GDC Bundle License (version 2.0, effective 2026-08-27, the version in force when these were downloaded): <https://sonniss.com/gdc-bundle-license/>. Free, royalty-free and commercially usable in games without attribution (credit is given anyway). **Not CC0:** the sounds, raw or edited, may not be passed on to anyone outside the project's team as sound effects (for example in a public repository or an asset pack); finished games that use them can be published normally. This repository is private, which the license allows. If it is ever made public, `assets/sounds/` (the Sonniss clips) must be removed from it first and fetched by the pipeline instead. The sounds may not be used to train AI.
+* **How they were obtained:** each bundle is a set of multi-gigabyte zips, so the asset pipeline reads only the recordings it needs out of them with HTTP range requests (`sonniss-sound` in `tools/asset_pipeline/assets.json`). Each file is checked against the CRC-32 in its zip, and its SHA-256 is recorded in `assets.lock.json`.
+* **Downloaded on:** 2026-10-24. That day, while choosing sounds, about 60 recordings (1.1 GB) were also downloaded with a one-off script and the bundles' file lists were read. The recordings that ended up unused are still in `assets_src/sonniss/` and are not in the game.
+* **Changes made** (by the asset pipeline with FFmpeg): clips cut out of the recordings, at times picked from measurements of the audio (single shots, steps or impacts found automatically, or listed by hand). Each clip is trimmed, faded in and out, converted to mono (sounds placed in the world) or kept in stereo (the player's rifle, ambience), resampled to 48 kHz, normalised to a peak level and encoded as Ogg Vorbis. The close rifle shots have their bass lifted and are run through a limiter, so they sound louder and fuller; the pine-wind loop and the birdsong have the low rumble of wind filtered out, and the single bird songs are given a few echoes off the trees (far ones also lose their highest notes, as over distance). The two ambience loops crossfade their ends into their starts so they repeat without a seam.
+
+| Library | Supplier | Bundle | Used for |
+| --- | --- | --- | --- |
+| Mauser Karabiner 98 kurz K98k bolt-action rifle | Pole Position Production | 2020 | Rifle shots (close) and handling: pressing rounds in (`assets/sounds/weapons/`) |
+| Springfield 1903A3 bolt-action rifle | Pole Position Production | 2020 | Rifle shots (close), bolt opening and closing |
+| Colt M1911A1 semi-automatic pistol | Pole Position Production | 2020 | Shots heard from far away (recorded 200 m out), dry fire |
+| The Outdoor Gun Acoustics Library | Pole Position Production | 2018 | The shot's boom and its echo off open ground, close up and out to a few hundred metres |
+| Gun Sound Pack | Gamemaster Audio | 2017 | A designed rifle shot layered under the close recordings for weight |
+| Battle Rifles & Pistols | Watson Wu | 2018 | Spent cases landing on dirt and stone |
+| Bullet SFX | Stuart Duffield | 2016 | Spent cases landing on leaves and wood |
+| Bullet Bys & Impacts | PMSFX | 2020 | Bullet impacts: dirt, body (`assets/sounds/impacts/`) |
+| Hand Guns Sound Effects Pack | Olivier Girardot | 2020 | Bullet impacts: rock |
+| Bullet Impact Sounds | Gamemaster Audio | 2017 | Bullet impacts: brick and stone, metal, body |
+| Footsteps on Leaves | Sounds Visual | 2018 | Footsteps on the forest floor (`assets/sounds/footsteps/`) |
+| STEPS Dry Grass & Shrubs | PMSFX | 2020 | Footsteps on the forest floor (pine needles) |
+| Edward – Foleyart Collection Add-On Extended Footsteps | Tovusound | 2017 | Footsteps on grass and rock |
+| Footstep | RYK-Sounds | 2023 | Footsteps on grass, mud and wooden floors |
+| Civilian Footsteps | Levan Nadashvili | 2016 | Footsteps on dirt and wooden floors |
+| HHDoors – Household Doors and Furnitures | SculpTunes | 2020 | Doors opening and closing (`assets/sounds/doors/`) |
+| Squeaks and Creaks Two | Russell Gorsky | 2017 | Door and lid hinge creaks |
+| Ambisonic Forest – Summer | Soundreorganized | 2018 | Ambience: single bird songs heard now and then, and a birdsong loop (`assets/sounds/ambience/`) |
+| Baltic Quad Surroundings | HERZ | 2020 | Ambience: occasional gusts of wind in the pines, and a steady wind loop |
+
+### Sounds (Kenney)
+
+* **Asset:** [Impact Sounds](https://kenney.nl/assets/impact-sounds) by Kenney (kenney.nl), downloaded as `kenney_impact-sounds.zip`
+* **Used for:** bullets hitting wood (trees, buildings, crates) and metal, container lids shutting, and some footsteps on grass, rock and wood
+* **License:** CC0 1.0 (public domain)
+* **Downloaded on:** 2026-10-24
+* **Changes made:** the same processing as the Sonniss sounds (mono, 48 kHz, normalised, re-encoded as Ogg Vorbis).
 
 ### Farmhouse
 
 The farmhouse model (`assets/models/farmhouse/`) is original to this project. It is built in code by `tools/asset_pipeline/blender/build_farmhouse.py`, with the AmbientCG textures above.
+
+### Rifle
+
+The Karabiner 98k rifle held in first person (`assets/models/k98k/`: the rifle, its bolt, and the bolt's sleeve as separate models) is original to this project. It is built in code by `tools/asset_pipeline/blender/build_rifle.py` from the real rifle's published dimensions; its textures are baked in Blender from procedural materials (blued and polished steel, made in code) and the Wood 027 texture above. The practice-range training dummies are drawn from simple shapes in code, and the impact dust, holes, sparks and muzzle flash use textures generated at run time.
 
 ### Shaders
 
@@ -158,3 +211,4 @@ The farmhouse model (`assets/models/farmhouse/`) is original to this project. It
 | claude-opus-5-5 | 2026-10-21 | I used the model to add a movable player that collides with the enviorment as well as interactable objects such as doors and containers, lastly it moved data/settings to the \data file |
 | claude-opus-5-5 | 2026-10-22 | I used the model to add differnet regions to the map, add more assets, and fog. It also updated attribution.md with the asset information |
 | claude-opus-5-5 | 2026-10-22 | I used the model to create a farmhouse in blender using blender mcp, then loaded the farmhouse, new car, containers, and feild clutter assets and are now in the world |
+| claude-opus-5-5 | 2026-10-24 | I used the model to create a first weapon model (Kar98) and implement impacts, weapon animations (reload, sway, shoot), as well as audio into the game |

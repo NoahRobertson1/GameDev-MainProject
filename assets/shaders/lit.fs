@@ -11,12 +11,15 @@ uniform sampler2D albedoMap;
 uniform sampler2D normalMap;
 uniform sampler2D roughnessMap;
 uniform sampler2D occlusionMap;
+uniform sampler2D metalnessMap;
 uniform vec4 colDiffuse;
 
 uniform int useNormalMap;
 uniform int useRoughnessMap;
 uniform int useOcclusionMap;
+uniform int useMetalnessMap;
 uniform float roughnessFactor;
+uniform float metalnessFactor;
 uniform float alphaCutoff;
 
 out vec4 finalColor;
@@ -46,7 +49,9 @@ void main()
     if (useRoughnessMap == 1) roughness *= texture(roughnessMap, fragTexCoord).r;
     roughness = clamp(roughness, 0.05, 1.0);
     float occlusion = (useOcclusionMap == 1) ? texture(occlusionMap, fragTexCoord).r : 1.0;
+    float metalness = metalnessFactor;
+    if (useMetalnessMap == 1) metalness *= texture(metalnessMap, fragTexCoord).r;
 
-    vec3 color = ShadeSurface(fragPosition, albedo, N, geometryNormal, roughness, occlusion);
+    vec3 color = ShadeSurfaceMetal(fragPosition, albedo, N, geometryNormal, roughness, metalness, occlusion);
     finalColor = FinishColor(color, fragPosition, 1.0);
 }

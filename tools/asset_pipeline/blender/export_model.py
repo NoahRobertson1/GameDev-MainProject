@@ -32,8 +32,10 @@ Every material is replaced by a plain PBR material the game understands
 first image feeding each Principled BSDF input (ignoring mix factors, which
 only add variation). Where a material mixes or adds shaders, the first
 Principled BSDF found is kept. A separate alpha (transparency) image is packed
-into the colour image's alpha channel. Vertex colours are removed, and a
-"UVMap" attribute that is not a real UV map is converted into one.
+into the colour image's alpha channel. Materials a build script marks
+"game_ready" are exported as they are (e.g. the rifle's baked materials, with
+metal and occlusion maps). Vertex colours are removed, and a "UVMap"
+attribute that is not a real UV map is converted into one.
 """
 
 import fnmatch
@@ -165,6 +167,10 @@ def pack_alpha(colour, alpha, name, invert=False):
 
 def simplify_material(material):
     if not material or not material.node_tree:
+        return material
+    if material.get("game_ready"):
+        # Already in the game's form (e.g. baked by build_rifle.py, with metal
+        # and occlusion maps): exported as it is.
         return material
     principled = main_principled(material)
     if principled is None:

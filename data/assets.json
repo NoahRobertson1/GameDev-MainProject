@@ -47,70 +47,70 @@
             "levels": [ "models/fir_tree_01/fir_tree_01_a_lod1.gltf", "models/fir_tree_01/fir_tree_01_a_lod2.gltf" ],
             "switchDistances": [ 40 ],
             "impostorDistance": 85,
-            "collider": { "shape": "cylinder", "size": [ 0.55, 4.0, 0.55 ], "offset": [ 0.0, 2.0, 0.0 ] }
+            "collider": { "shape": "cylinder", "size": [ 0.55, 4.0, 0.55 ], "offset": [ 0.0, 2.0, 0.0 ], "material": "wood" }
         },
         {
             "name": "fir_tree_01_b",
             "levels": [ "models/fir_tree_01/fir_tree_01_b_lod1.gltf", "models/fir_tree_01/fir_tree_01_b_lod2.gltf" ],
             "switchDistances": [ 40 ],
             "impostorDistance": 85,
-            "collider": { "shape": "cylinder", "size": [ 0.55, 4.0, 0.55 ], "offset": [ 0.0, 2.0, 0.0 ] }
+            "collider": { "shape": "cylinder", "size": [ 0.55, 4.0, 0.55 ], "offset": [ 0.0, 2.0, 0.0 ], "material": "wood" }
         },
         {
             "name": "fir_tree_01_c",
             "levels": [ "models/fir_tree_01/fir_tree_01_c_lod1.gltf", "models/fir_tree_01/fir_tree_01_c_lod2.gltf" ],
             "switchDistances": [ 40 ],
             "impostorDistance": 85,
-            "collider": { "shape": "cylinder", "size": [ 0.45, 4.0, 0.45 ], "offset": [ 0.0, 2.0, 0.0 ] }
+            "collider": { "shape": "cylinder", "size": [ 0.45, 4.0, 0.45 ], "offset": [ 0.0, 2.0, 0.0 ], "material": "wood" }
         },
         {
             "name": "rock_moss_01",
             "levels": [ "models/rock_moss_set_01/rock_moss_01_lod0.gltf", "models/rock_moss_set_01/rock_moss_01_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "drawDistance": 180,
-            "collider": { "shape": "box", "size": [ 1.78, 1.33, 2.69 ], "offset": [ 0.0, 0.67, 0.0 ] }
+            "collider": { "shape": "box", "size": [ 1.78, 1.33, 2.69 ], "offset": [ 0.0, 0.67, 0.0 ], "material": "rock" }
         },
         {
             "name": "rock_moss_02",
             "levels": [ "models/rock_moss_set_01/rock_moss_02_lod0.gltf", "models/rock_moss_set_01/rock_moss_02_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "drawDistance": 180,
-            "collider": { "shape": "box", "size": [ 2.12, 1.14, 2.62 ], "offset": [ 0.0, 0.57, 0.0 ] }
+            "collider": { "shape": "box", "size": [ 2.12, 1.14, 2.62 ], "offset": [ 0.0, 0.57, 0.0 ], "material": "rock" }
         },
         {
             "name": "rock_moss_03",
             "levels": [ "models/rock_moss_set_01/rock_moss_03_lod0.gltf", "models/rock_moss_set_01/rock_moss_03_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "drawDistance": 180,
-            "collider": { "shape": "box", "size": [ 1.69, 0.99, 1.66 ], "offset": [ 0.0, 0.5, 0.0 ] }
+            "collider": { "shape": "box", "size": [ 1.69, 0.99, 1.66 ], "offset": [ 0.0, 0.5, 0.0 ], "material": "rock" }
         },
         {
             "name": "rock_moss_04",
             "levels": [ "models/rock_moss_set_01/rock_moss_04_lod0.gltf", "models/rock_moss_set_01/rock_moss_04_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "drawDistance": 180,
-            "collider": { "shape": "box", "size": [ 1.7, 1.59, 1.57 ], "offset": [ 0.0, 0.8, 0.0 ] }
+            "collider": { "shape": "box", "size": [ 1.7, 1.59, 1.57 ], "offset": [ 0.0, 0.8, 0.0 ], "material": "rock" }
         },
         {
             "name": "rock_moss_05",
             "levels": [ "models/rock_moss_set_01/rock_moss_05_lod0.gltf", "models/rock_moss_set_01/rock_moss_05_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "drawDistance": 180,
-            "collider": { "shape": "box", "size": [ 1.46, 1.08, 2.39 ], "offset": [ 0.0, 0.54, 0.0 ] }
+            "collider": { "shape": "box", "size": [ 1.46, 1.08, 2.39 ], "offset": [ 0.0, 0.54, 0.0 ], "material": "rock" }
         },
         {
             "name": "rock_moss_06",
             "levels": [ "models/rock_moss_set_01/rock_moss_06_lod0.gltf", "models/rock_moss_set_01/rock_moss_06_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "drawDistance": 180,
-            "collider": { "shape": "box", "size": [ 1.7, 1.13, 2.2 ], "offset": [ 0.0, 0.57, 0.0 ] }
+            "collider": { "shape": "box", "size": [ 1.7, 1.13, 2.2 ], "offset": [ 0.0, 0.57, 0.0 ], "material": "rock" }
         },
         {
             "name": "boulder_01",
             "levels": [ "models/boulder_01/boulder_01_lod0.gltf", "models/boulder_01/boulder_01_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "drawDistance": 180,
-            "collider": { "shape": "box", "size": [ 1.0, 0.9, 1.45 ], "offset": [ 0.0, 0.45, 0.0 ] }
+            "collider": { "shape": "box", "size": [ 1.0, 0.9, 1.45 ], "offset": [ 0.0, 0.45, 0.0 ], "material": "rock" }
         },
         {
             "name": "dead_tree_trunk",
@@ -118,14 +118,14 @@
             "switchDistances": [ 25 ],
             "drawDistance": 140,
             // Knee-high: low enough to step over, as in real life
-            "collider": { "shape": "box", "size": [ 2.9, 0.3, 0.3 ], "offset": [ 0.0, 0.15, 0.0 ] }
+            "collider": { "shape": "box", "size": [ 2.9, 0.3, 0.3 ], "offset": [ 0.0, 0.15, 0.0 ], "material": "wood" }
         },
         {
             "name": "tree_stump_01",
             "levels": [ "models/tree_stump_01/tree_stump_01_lod0.gltf", "models/tree_stump_01/tree_stump_01_lod1.gltf" ],
             "switchDistances": [ 25 ],
             "drawDistance": 120,
-            "collider": { "shape": "cylinder", "size": [ 0.7, 0.57, 0.7 ], "offset": [ 0.0, 0.285, 0.0 ] }
+            "collider": { "shape": "cylinder", "size": [ 0.7, 0.57, 0.7 ], "offset": [ 0.0, 0.285, 0.0 ], "material": "wood" }
         },
         {
             "name": "fern_02_a",
@@ -156,42 +156,42 @@
             "levels": [ "models/pine_tree_01/pine_tree_01_a_lod0.gltf", "models/pine_tree_01/pine_tree_01_a_lod1.gltf" ],
             "switchDistances": [ 40 ],
             "impostorDistance": 85,
-            "collider": { "shape": "cylinder", "size": [ 0.5, 4.0, 0.5 ], "offset": [ 0.0, 2.0, 0.0 ] }
+            "collider": { "shape": "cylinder", "size": [ 0.5, 4.0, 0.5 ], "offset": [ 0.0, 2.0, 0.0 ], "material": "wood" }
         },
         {
             "name": "pine_tree_01_b",
             "levels": [ "models/pine_tree_01/pine_tree_01_b_lod0.gltf", "models/pine_tree_01/pine_tree_01_b_lod1.gltf" ],
             "switchDistances": [ 40 ],
             "impostorDistance": 85,
-            "collider": { "shape": "cylinder", "size": [ 0.5, 4.0, 0.5 ], "offset": [ 0.0, 2.0, 0.0 ] }
+            "collider": { "shape": "cylinder", "size": [ 0.5, 4.0, 0.5 ], "offset": [ 0.0, 2.0, 0.0 ], "material": "wood" }
         },
         {
             "name": "pine_tree_01_c",
             "levels": [ "models/pine_tree_01/pine_tree_01_c_lod0.gltf", "models/pine_tree_01/pine_tree_01_c_lod1.gltf" ],
             "switchDistances": [ 40 ],
             "impostorDistance": 85,
-            "collider": { "shape": "cylinder", "size": [ 0.5, 4.0, 0.5 ], "offset": [ 0.0, 2.0, 0.0 ] }
+            "collider": { "shape": "cylinder", "size": [ 0.5, 4.0, 0.5 ], "offset": [ 0.0, 2.0, 0.0 ], "material": "wood" }
         },
         {
             "name": "fir_sapling_medium_a",
             "levels": [ "models/fir_sapling_medium/fir_sapling_medium_a_lod0.gltf", "models/fir_sapling_medium/fir_sapling_medium_a_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "impostorDistance": 70,
-            "collider": { "shape": "cylinder", "size": [ 0.25, 3.0, 0.25 ], "offset": [ 0.0, 1.5, 0.0 ] }
+            "collider": { "shape": "cylinder", "size": [ 0.25, 3.0, 0.25 ], "offset": [ 0.0, 1.5, 0.0 ], "material": "wood" }
         },
         {
             "name": "fir_sapling_medium_b",
             "levels": [ "models/fir_sapling_medium/fir_sapling_medium_b_lod0.gltf", "models/fir_sapling_medium/fir_sapling_medium_b_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "impostorDistance": 70,
-            "collider": { "shape": "cylinder", "size": [ 0.25, 3.0, 0.25 ], "offset": [ 0.0, 1.5, 0.0 ] }
+            "collider": { "shape": "cylinder", "size": [ 0.25, 3.0, 0.25 ], "offset": [ 0.0, 1.5, 0.0 ], "material": "wood" }
         },
         {
             "name": "fir_sapling_medium_c",
             "levels": [ "models/fir_sapling_medium/fir_sapling_medium_c_lod0.gltf", "models/fir_sapling_medium/fir_sapling_medium_c_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "impostorDistance": 70,
-            "collider": { "shape": "cylinder", "size": [ 0.25, 3.0, 0.25 ], "offset": [ 0.0, 1.5, 0.0 ] }
+            "collider": { "shape": "cylinder", "size": [ 0.25, 3.0, 0.25 ], "offset": [ 0.0, 1.5, 0.0 ], "material": "wood" }
         },
         {
             // Knee-high: the player walks through them
@@ -227,12 +227,32 @@
             "switchDistances": [],
             "drawDistance": 150
         },
+        // The player's rifle, drawn in first person (tools/asset_pipeline/blender/build_rifle.py).
+        // The bolt and its sleeve are separate so they can be worked; none is placed in the world.
+        {
+            "name": "k98k",
+            "levels": [ "models/k98k/k98k_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        {
+            "name": "k98k_bolt",
+            "levels": [ "models/k98k/k98k_bolt_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        {
+            "name": "k98k_sleeve",
+            "levels": [ "models/k98k/k98k_sleeve_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
         {
             "name": "covered_car",
             "levels": [ "models/covered_car/covered_car_lod0.gltf", "models/covered_car/covered_car_lod1.gltf" ],
             "switchDistances": [ 30 ],
             "drawDistance": 250,
-            "collider": { "shape": "box", "size": [ 1.75, 1.35, 4.3 ], "offset": [ 0.0, 0.675, 0.0 ] }
+            "collider": { "shape": "box", "size": [ 1.75, 1.35, 4.3 ], "offset": [ 0.0, 0.675, 0.0 ], "material": "metal" }
         },
         {
             // Containers: the body; "<name>_lid" is the lid, hinged at its origin

@@ -126,7 +126,20 @@ namespace game
         Log::Info("Shadows: {}", shadowsEnabled ? "on" : "off");
     }
 
-    RenderStats Renderer::Render(const World& world, const Camera3D& camera, float time)
+    void Renderer::AddImpacts(const std::vector<ImpactEvent>& impacts)
+    {
+        for (const ImpactEvent& impact : impacts)
+        {
+            effects.Add(impact);
+        }
+    }
+
+    void Renderer::UpdateEffects(float frameSeconds)
+    {
+        effects.Update(frameSeconds);
+    }
+
+    RenderStats Renderer::Render(const World& world, const Camera3D& camera, float time, const ViewModelPose* viewModel)
     {
         RenderStats stats;
         const float farPlane = view.viewDistance + 50.0f;
@@ -182,6 +195,7 @@ namespace game
         }
 
         terrain.DrawWater(frustum);
+        effects.Draw(camera, lighting);
 
         if (shadows)
         {
@@ -189,7 +203,54 @@ namespace game
         }
         EndMode3D();
 
+        if (viewModel != nullptr && modelShader.IsValid())
+        {
+            DrawViewModel(camera, *viewModel, shadows);
+            rlSetClipPlanes(view.nearPlane, farPlane);
+        }
         return stats;
+    }
+
+    void Renderer::DrawViewModel(const Camera3D& camera, const ViewModelPose& pose, bool shadows)
+    {
+        // Start a fresh depth buffer (colour writes masked so the picture
+        // stays) and a near plane close enough for a rifle at the eye.
+        rlDrawRenderBatchActive();
+        rlColorMask(false, false, false, false);
+        rlClearScreenBuffers();
+        rlColorMask(true, true, true, true);
+        constexpr float ViewModelNear = 0.01f;
+        constexpr float ViewModelFar = 4.0f;
+        rlSetClipPlanes(ViewModelNear, ViewModelFar);
+
+        BeginMode3D(camera);
+        if (shadows)
+        {
+            BindShadowMap(shadowMap.DepthTextureId());
+        }
+        // Lit like everything else, in the same light and shadow as the player.
+        for (const auto& [id, transform] : { std::pair{ pose.model, pose.rifle }, std::pair{ pose.boltModel, pose.bolt },
+                                             std::pair{ pose.sleeveModel, pose.sleeve } })
+        {
+            const LodModel* model = models.Find(id);
+            if (model == nullptr)
+            {
+                continue;
+            }
+            const Model& level = model->levels.front();
+            for (int m = 0; m < level.meshCount; ++m)
+            {
+                const Material& material = level.materials[level.meshMaterial[m]];
+                modelShader.SetMaterial(material);
+                DrawMeshInstanced(level.meshes[m], material, &transform, 1);
+            }
+        }
+        effects.DrawMuzzleFlash(camera, pose.muzzle, pose.flash, 0.16f);
+        if (shadows)
+        {
+            UnbindShadowMap();
+        }
+        EndMode3D();
     }
 
     void Renderer::CollectInstances(const World& world, const Frustum& frustum, Vector3 cameraPosition, bool shadows,

@@ -4,8 +4,10 @@
 #include "world/Components.h"
 #include "world/Entity.h"
 #include "world/EntityRegistry.h"
+#include "world/Events.h"
 
 #include <cstddef>
+#include <vector>
 
 namespace game
 {
@@ -64,6 +66,38 @@ namespace game
         ComponentStore<Container>& Containers() { return containers; }
         const ComponentStore<Container>& Containers() const { return containers; }
 
+        ComponentStore<Health>& Healths() { return healths; }
+        const ComponentStore<Health>& Healths() const { return healths; }
+
+        ComponentStore<Hitbox>& Hitboxes() { return hitboxes; }
+        const ComponentStore<Hitbox>& Hitboxes() const { return hitboxes; }
+
+        ComponentStore<PracticeTarget>& PracticeTargets() { return practiceTargets; }
+        const ComponentStore<PracticeTarget>& PracticeTargets() const { return practiceTargets; }
+
+        ComponentStore<Firearm>& Firearms() { return firearms; }
+        const ComponentStore<Firearm>& Firearms() const { return firearms; }
+
+        // Bullets in flight (src/combat/Ballistics moves them).
+        std::vector<Projectile>& Projectiles() { return projectiles; }
+        const std::vector<Projectile>& Projectiles() const { return projectiles; }
+
+        // Sounds to play: queued by gameplay, taken by the audio system.
+        void EmitSound(const SoundCue& cue) { soundCues.push_back(cue); }
+        void EmitSound(std::string_view name, Vector3 position, float volume = 1.0f, bool attached = false);
+        std::vector<SoundCue> TakeSoundCues();
+        const std::vector<SoundCue>& PendingSoundCues() const { return soundCues; }
+
+        // Noises others could hear, from the last NoiseMemorySeconds.
+        static constexpr double NoiseMemorySeconds = 3.0;
+        void EmitNoise(NoiseKind kind, Vector3 position, float radius, EntityID source = InvalidEntity);
+        const std::vector<NoiseEvent>& Noises() const { return noises; }
+
+        // Bullet impacts: queued by ballistics, taken by the renderer's effects.
+        void EmitImpact(const ImpactEvent& impact) { impacts.push_back(impact); }
+        std::vector<ImpactEvent> TakeImpacts();
+        const std::vector<ImpactEvent>& PendingImpacts() const { return impacts; }
+
         // The player entity, or InvalidEntity if there is none.
         EntityID FindPlayer() const;
 
@@ -84,6 +118,15 @@ namespace game
         ComponentStore<Interactable> interactables;
         ComponentStore<Door> doors;
         ComponentStore<Container> containers;
+        ComponentStore<Health> healths;
+        ComponentStore<Hitbox> hitboxes;
+        ComponentStore<PracticeTarget> practiceTargets;
+        ComponentStore<Firearm> firearms;
+
+        std::vector<Projectile> projectiles;
+        std::vector<SoundCue> soundCues;
+        std::vector<NoiseEvent> noises;
+        std::vector<ImpactEvent> impacts;
 
         double simulationTime = 0.0;
     };

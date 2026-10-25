@@ -1,16 +1,36 @@
 # Everything except main() lives in game_core so the tests can link against it.
 add_library(game_core STATIC
+    ../data/AudioData.h
+    ../data/CombatData.h
     ../data/InteractionTuning.h
     ../data/PlayerTuning.h
     ../data/RegionData.h
     ../data/RenderTuning.h
     ../data/TerrainGeneratorData.h
+    audio/AmbientEvents.cpp
+    audio/AmbientEvents.h
+    audio/AudioMath.cpp
+    audio/AudioMath.h
+    audio/AudioSystem.cpp
+    audio/AudioSystem.h
+    audio/SoundBank.cpp
+    audio/SoundBank.h
+    combat/Ballistics.cpp
+    combat/Ballistics.h
+    combat/CombatLoader.cpp
+    combat/CombatLoader.h
+    combat/Firearms.cpp
+    combat/Firearms.h
+    combat/PracticeTargets.cpp
+    combat/PracticeTargets.h
     core/Application.cpp
     core/Application.h
     core/AssetPaths.cpp
     core/AssetPaths.h
     core/Input.cpp
     core/Input.h
+    core/JsonReader.h
+    core/LoadMessages.h
     core/Log.cpp
     core/Log.h
     core/Png16.cpp
@@ -23,10 +43,14 @@ add_library(game_core STATIC
     interaction/Interaction.h
     player/PlayerController.cpp
     player/PlayerController.h
+    player/PlayerSounds.cpp
+    player/PlayerSounds.h
     render/Frustum.cpp
     render/Frustum.h
     render/GrassRenderer.cpp
     render/GrassRenderer.h
+    render/ImpactEffects.cpp
+    render/ImpactEffects.h
     render/Impostors.cpp
     render/Impostors.h
     render/LightingUniforms.cpp
@@ -45,6 +69,8 @@ add_library(game_core STATIC
     render/ShadowMap.h
     render/TerrainRenderer.cpp
     render/TerrainRenderer.h
+    render/ViewModel.cpp
+    render/ViewModel.h
     ui/Hud.cpp
     ui/Hud.h
     ui/MainMenu.cpp
@@ -52,12 +78,16 @@ add_library(game_core STATIC
     world/CollisionWorld.cpp
     world/CollisionWorld.h
     world/ComponentStore.h
+    world/Components.cpp
     world/Components.h
     world/Entity.h
     world/EntityFactory.cpp
     world/EntityFactory.h
     world/EntityRegistry.cpp
     world/EntityRegistry.h
+    world/HitMesh.cpp
+    world/HitMesh.h
+    world/Events.h
     world/RegionBuilder.cpp
     world/RegionBuilder.h
     world/RegionGeometry.cpp

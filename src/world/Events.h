@@ -1,0 +1,75 @@
+#pragma once
+
+#include "world/Components.h"
+#include "world/Entity.h"
+
+#include <raylib.h>
+
+#include <cstdint>
+#include <string_view>
+
+namespace game
+{
+    // Identifies a sound in data/sounds.json by name, like ModelId for models.
+    using SoundId = std::uint32_t;
+
+    constexpr SoundId SoundIdFromName(std::string_view name)
+    {
+        return NameHash(name);
+    }
+
+    // A sound gameplay wants played. The simulation only queues these; the
+    // audio system (src/audio/) plays them each frame, so gameplay never
+    // touches the sound device and can be tested without one.
+    struct SoundCue
+    {
+        SoundId sound = 0;
+        Vector3 position{ 0.0f, 0.0f, 0.0f };
+        float volume = 1.0f; // Multiplies the sound's own volume
+        float pitch = 1.0f;  // Multiplies its pitch
+        bool attached = false; // Heard from the listener's own position (the player's footsteps and rifle)
+    };
+
+    enum class NoiseKind
+    {
+        Footstep,
+        Gunshot,
+        BulletImpact,
+        Door
+    };
+
+    // Something others could hear: what, where, and how far away it carries.
+    // Enemies (Milestone 5) listen for these; the AI Director and the Stalker
+    // use them too. Kept for a few seconds after they happen.
+    struct NoiseEvent
+    {
+        NoiseKind kind = NoiseKind::Footstep;
+        Vector3 position{ 0.0f, 0.0f, 0.0f };
+        float radius = 10.0f; // Metres at which it can just be heard
+        EntityID source = InvalidEntity;
+        double time = 0.0;    // Simulation time it happened
+    };
+
+    // A bullet striking something, for effects (dust, splinters, holes).
+    struct ImpactEvent
+    {
+        Vector3 point{ 0.0f, 0.0f, 0.0f };
+        Vector3 normal{ 0.0f, 1.0f, 0.0f };
+        SurfaceMaterial material = SurfaceMaterial::Dirt;
+        EntityID entity = InvalidEntity; // InvalidEntity for the ground
+        bool movable = false;            // Hit something that moves (no bullet hole is left on it)
+        double time = 0.0;
+    };
+
+    // A bullet in flight. Simulated in steps (with gravity and drag) so it
+    // takes time to arrive and drops over distance.
+    struct Projectile
+    {
+        Vector3 position{ 0.0f, 0.0f, 0.0f };
+        Vector3 velocity{ 0.0f, 0.0f, 0.0f };
+        float damage = 0.0f;
+        float decay = 0.0f;         // Fraction of speed lost per second
+        float rangeLeft = 0.0f;     // Metres it may still travel
+        EntityID shooter = InvalidEntity;
+    };
+}

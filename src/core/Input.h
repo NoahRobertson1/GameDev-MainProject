@@ -21,6 +21,9 @@ namespace game
         MoveFast, // Run (player) or fly faster (fly camera)
         Crouch,   // Hold
         Interact,
+        Fire,   // Press
+        Aim,    // Hold: raise the sights
+        Reload, // Press: load rounds one at a time
         ToggleFlyCamera, // Debug: detach the camera and fly around
         ToggleDebugOverlay,
         CycleLodMode, // Debug: auto / highest / lowest level of detail

@@ -2,13 +2,16 @@
 
 #include "data/RegionData.h"
 #include "render/GrassRenderer.h"
+#include "render/ImpactEffects.h"
 #include "render/Impostors.h"
 #include "render/LitShader.h"
 #include "render/Lod.h"
 #include "render/ModelLibrary.h"
 #include "render/ShadowMap.h"
 #include "render/TerrainRenderer.h"
+#include "render/ViewModel.h"
 #include "world/Components.h"
+#include "world/Events.h"
 
 #include <raylib.h>
 
@@ -62,9 +65,16 @@ namespace game
         bool LoadRegion(const AssetCatalogue& catalogue, const RegionDefinition& region, const Terrain& terrain);
 
         // Renders the shadow map, clears the frame and draws the terrain,
-        // models, placeholder shapes and water. Call between BeginDrawing()
-        // and EndDrawing(). `time` (seconds) animates the water.
-        RenderStats Render(const World& world, const Camera3D& camera, float time);
+        // models, placeholder shapes, water and bullet impacts, then the
+        // rifle held in first person (if `viewModel` is given) over
+        // everything, so it never pokes into walls. Call between
+        // BeginDrawing() and EndDrawing(). `time` (seconds) animates the water.
+        RenderStats Render(const World& world, const Camera3D& camera, float time, const ViewModelPose* viewModel = nullptr);
+
+        // Bullet impacts to show (dust, debris, holes), and their animation.
+        void AddImpacts(const std::vector<ImpactEvent>& impacts);
+        void UpdateEffects(float frameSeconds);
+        const ImpactEffects& Effects() const { return effects; }
 
         // Lets the grass keep clear of solid things (call after loading the region).
         void SetGrassBlocker(GrassBlocker blocker) { grass.SetBlocker(std::move(blocker)); }
@@ -96,6 +106,7 @@ namespace game
         void DrawShadowPass(const World& world, const Camera3D& camera, RenderStats& stats);
         void DrawModels(RenderStats& stats);
         void DrawShapes(const World& world) const;
+        void DrawViewModel(const Camera3D& camera, const ViewModelPose& pose, bool shadows);
         static void DrawShape(const ShapeRenderable& renderable);
 
         // Declaration order matters: shaders and the shadow map must exist
@@ -106,6 +117,7 @@ namespace game
         Impostors impostors;
         TerrainRenderer terrain;
         GrassRenderer grass;
+        ImpactEffects effects;
         ModelLibrary models;
 
         std::unordered_map<ModelId, float> impostorDistances;

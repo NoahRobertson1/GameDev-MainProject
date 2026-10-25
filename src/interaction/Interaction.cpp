@@ -15,6 +15,16 @@ namespace game
         // Longest reach checked by the view ray; each Interactable may allow less.
         constexpr float MaxInteractionRange = DefaultInteractionTuning.maxRayLength;
 
+        // How far a door being opened or shut can be heard (others listen for it from Milestone 5).
+        constexpr float DoorNoiseRadius = 15.0f;
+        constexpr float LidNoiseRadius = 8.0f;
+
+        Vector3 PositionOf(const World& world, EntityID entity)
+        {
+            const Transform* transform = world.Transforms().Get(entity);
+            return transform != nullptr ? transform->position : Vector3{ 0.0f, 0.0f, 0.0f };
+        }
+
         float MoveTowards(float current, float target, float maxDelta)
         {
             if (std::fabs(target - current) <= maxDelta)
@@ -85,6 +95,12 @@ namespace game
             if (Door* door = world.Doors().Get(target))
             {
                 door->open = !door->open;
+                if (door->open)
+                {
+                    // Shutting is heard when the door reaches its frame (UpdateInteractables).
+                    world.EmitSound("door_open", PositionOf(world, target));
+                    world.EmitNoise(NoiseKind::Door, PositionOf(world, target), DoorNoiseRadius);
+                }
             }
             return {};
 
@@ -92,6 +108,11 @@ namespace game
             if (Container* container = world.Containers().Get(target))
             {
                 container->open = !container->open;
+                if (container->open)
+                {
+                    world.EmitSound("lid_open", PositionOf(world, target));
+                    world.EmitNoise(NoiseKind::Door, PositionOf(world, target), LidNoiseRadius);
+                }
                 if (container->open && !container->searched)
                 {
                     container->searched = true;
@@ -116,16 +137,28 @@ namespace game
     {
         world.Doors().ForEach([&](EntityID entity, Door& door) {
             const float target = door.open ? door.openAngle : 0.0f;
+            const bool wasShut = door.angle == 0.0f;
             door.angle = MoveTowards(door.angle, target, door.speed * deltaSeconds);
+            if (!wasShut && door.angle == 0.0f)
+            {
+                world.EmitSound("door_close", PositionOf(world, entity));
+                world.EmitNoise(NoiseKind::Door, PositionOf(world, entity), DoorNoiseRadius);
+            }
             if (Transform* transform = world.Transforms().Get(entity))
             {
                 transform->rotation.y = door.closedYaw + door.angle;
             }
         });
 
-        world.Containers().ForEach([&](EntityID, Container& container) {
+        world.Containers().ForEach([&](EntityID entity, Container& container) {
             const float target = container.open ? container.openAngle : 0.0f;
+            const bool wasShut = container.angle == 0.0f;
             container.angle = MoveTowards(container.angle, target, container.speed * deltaSeconds);
+            if (!wasShut && container.angle == 0.0f)
+            {
+                world.EmitSound("lid_close", PositionOf(world, entity));
+                world.EmitNoise(NoiseKind::Door, PositionOf(world, entity), LidNoiseRadius);
+            }
             if (Transform* lid = world.Transforms().Get(container.lid))
             {
                 // The lid is hinged along its back edge; a negative pitch lifts the front.

@@ -1,8 +1,14 @@
 #include "core/Application.h"
 
+#include "audio/SoundBank.h"
+#include "combat/Ballistics.h"
+#include "combat/CombatLoader.h"
+#include "combat/Firearms.h"
+#include "combat/PracticeTargets.h"
 #include "core/AssetPaths.h"
 #include "core/Log.h"
 #include "interaction/Interaction.h"
+#include "world/HitMesh.h"
 #include "world/RegionBuilder.h"
 #include "world/RegionLoader.h"
 
@@ -24,6 +30,16 @@ namespace game
         constexpr int MinWindowWidth = 640;
         constexpr int MinWindowHeight = 360;
         constexpr int FallbackTargetFps = 60;
+
+        // The terrain layers' materials: 0 forest floor, 1 grass, 2 mud, 3 rock.
+        constexpr SurfaceMaterial TerrainLayerMaterials[4]{ SurfaceMaterial::Forest, SurfaceMaterial::Grass,
+                                                            SurfaceMaterial::Mud, SurfaceMaterial::Rock };
+
+        float SmoothStep(float t)
+        {
+            t = std::clamp(t, 0.0f, 1.0f);
+            return t * t * (3.0f - 2.0f * t);
+        }
 
         // Opens the raylib window and guarantees it is closed again, even if an
         // exception escapes the main loop.
@@ -107,6 +123,8 @@ namespace game
             ~RendererScope() { renderer.reset(); }
         } rendererScope{ renderer };
 
+        audio.Open();
+
         Log::Info("Entering state {}", ToString(state));
         if (config.skipMainMenu)
         {
@@ -130,6 +148,7 @@ namespace game
                 break;
             }
             currentFrame = frame;
+            UpdateAudio(frameSeconds);
             Render(frameSeconds);
             if (state == GameState::Playing && frame > 0)
             {
@@ -220,13 +239,33 @@ namespace game
         }
 
         playerCommand = {};
+        aimHeld = false;
         if (flyCamera)
         {
             camera.Update(input, frameSeconds);
         }
         else if (PlayerController* controller = world.Players().Get(player))
         {
-            ApplyLook(*controller, mouseDelta, playerSettings);
+            // Aiming narrows the view, so the mouse turns it less to match.
+            PlayerSettings look = playerSettings;
+            const Firearm* firearm = world.Firearms().Get(player);
+            if (firearm != nullptr)
+            {
+                const float aim = SmoothStep(firearm->aimBlend);
+                const float fov = playerSettings.camera.fieldOfView;
+                look.lookSensitivity *= (fov + (firearm->definition.aimFieldOfView - fov) * aim) / fov;
+                playerCommand.speedScale = 1.0f + (firearm->definition.aimMoveSpeedScale - 1.0f) * aim;
+            }
+            ApplyLook(*controller, mouseDelta, look);
+            if (frameSeconds > 0.0f)
+            {
+                // How fast the view is turning, smoothed, so the held rifle can lag behind it.
+                const Vector2 rate{ -mouseDelta.x * look.lookSensitivity / frameSeconds,
+                                    -mouseDelta.y * look.lookSensitivity / frameSeconds };
+                const float blend = 1.0f - std::exp(-12.0f * frameSeconds);
+                turnRate.x += (rate.x - turnRate.x) * blend;
+                turnRate.y += (rate.y - turnRate.y) * blend;
+            }
             playerCommand.forward = input.Axis(InputAction::MoveBackward, InputAction::MoveForward);
             playerCommand.right = input.Axis(InputAction::MoveLeft, InputAction::MoveRight);
             playerCommand.run = input.IsDown(InputAction::MoveFast);
@@ -235,9 +274,31 @@ namespace game
             {
                 interactRequested = true;
             }
+            if (input.IsPressed(InputAction::Fire))
+            {
+                fireRequested = true;
+            }
+            if (input.IsPressed(InputAction::Reload))
+            {
+                reloadRequested = true;
+            }
+            aimHeld = input.IsDown(InputAction::Aim);
+
+            // Development: a scripted run (see ApplicationConfig).
+            const auto scripted = [&](const std::vector<std::uint64_t>& frames) {
+                return std::find(frames.begin(), frames.end(), currentFrame) != frames.end();
+            };
+            fireRequested = fireRequested || scripted(config.scriptedFireFrames);
+            reloadRequested = reloadRequested || scripted(config.scriptedReloadFrames);
+            aimHeld = aimHeld || config.scriptedAim;
         }
 
         Simulate(frameSeconds);
+        if (const Firearm* firearm = world.Firearms().Get(player); firearm != nullptr && firearm->shotsFired != lastShotsFired)
+        {
+            lastShotsFired = firearm->shotsFired;
+            lastShotTime = world.GetSimulationTime();
+        }
 
         // What is the player looking at right now? (For the on-screen prompt.)
         interactionPrompt.clear();
@@ -265,6 +326,7 @@ namespace game
         if (state == GameState::Playing)
         {
             EnableCursor();
+            audio.SetAmbienceActive(false);
         }
 
         if (next == GameState::Playing)
@@ -295,6 +357,9 @@ namespace game
             // Time spent in the menu must not be caught up on when play resumes.
             accumulator = 0.0;
             interactRequested = false;
+            fireRequested = false;
+            reloadRequested = false;
+            audio.SetAmbienceActive(true);
             DisableCursor(); // Mouse-look
             skipNextMouseLook = true;
         }
@@ -309,17 +374,23 @@ namespace game
         std::optional<AssetCatalogue> loadedCatalogue = LoadAssetCatalogue(Assets::DataRoot(), "assets.json", messages);
         std::optional<RegionDefinition> loadedRegion =
             loadedCatalogue ? LoadRegion(Assets::DataRoot(), config.regionFile, messages) : std::nullopt;
+        std::optional<CombatDefinitions> loadedCombat =
+            loadedRegion ? LoadCombatDefinitions(Assets::DataRoot(), "weapons.json", messages) : std::nullopt;
+        std::optional<SoundBankDefinition> loadedSounds =
+            loadedCombat ? LoadSoundBank(Assets::DataRoot(), "sounds.json", messages) : std::nullopt;
         for (const std::string& warning : messages.warnings)
         {
             Log::Warning("{}", warning);
         }
-        if (!loadedCatalogue || !loadedRegion)
+        if (!loadedCatalogue || !loadedRegion || !loadedCombat || !loadedSounds)
         {
             Log::Error("{}", messages.error);
             return false;
         }
         catalogue = std::move(*loadedCatalogue);
         region = std::move(*loadedRegion);
+        combat = std::move(*loadedCombat);
+        audio.Load(*loadedSounds, Assets::Root());
 
         const std::filesystem::path directory = Assets::DataPath(region.directory);
         std::string error;
@@ -339,9 +410,38 @@ namespace game
             return false;
         }
 
-        const RegionBuildStats stats = BuildRegion(world, region, catalogue, terrain);
+        const RegionBuildStats stats = BuildRegion(world, region, catalogue, terrain, combat.target);
         player = world.FindPlayer();
+        if (config.startPlayer && player != InvalidEntity)
+        {
+            const Vector3 placement = *config.startPlayer;
+            const Vector3 feet{ placement.x, terrain.Height(placement.x, placement.y), placement.y };
+            world.Transforms().Get(player)->position = feet;
+            PlayerController* controller = world.Players().Get(player);
+            controller->previousPosition = feet;
+            controller->yaw = placement.z * DEG2RAD;
+            controller->pitch = config.startPlayerPitch * DEG2RAD;
+        }
+        if (player != InvalidEntity)
+        {
+            world.Firearms().Set(player, MakeFirearm(combat.rifle, combat.startingReserve));
+        }
+        // Bullets hit the models themselves (rock surfaces, trunks and branches), not their simple colliders.
+        const auto hitMeshStart = std::chrono::steady_clock::now();
+        HitMeshLibrary hitMeshes(catalogue, Assets::Root());
+        const std::size_t withHitMeshes = AttachHitMeshes(world, hitMeshes);
+        const double hitMeshSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - hitMeshStart).count();
+        for (const std::string& warning : hitMeshes.Warnings())
+        {
+            Log::Warning("{}", warning);
+        }
+
         collision.SetGround([this](float x, float z) { return terrain.Height(x, z); });
+        collision.SetGroundMaterial([this](float x, float z) {
+            const Terrain::LayerWeights layers = terrain.Layers(x, z);
+            const auto strongest = std::max_element(layers.begin(), layers.end()) - layers.begin();
+            return TerrainLayerMaterials[strongest];
+        });
         collision.Rebuild(world);
 
         // No grass under anything solid near the ground (floors, rocks, logs, trunks).
@@ -352,6 +452,8 @@ namespace game
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
         Log::Info("Region '{}' built in {:.2f} s: {} entities, {} location objects, {} scattered objects, {} collision shapes",
                   region.name, seconds, world.EntityCount(), stats.locationObjects, stats.scatteredObjects, collision.ShapeCount());
+        Log::Info("  bullet hit meshes: {} models ({} triangles) on {} objects ({:.2f} s)", hitMeshes.Count(),
+                  hitMeshes.TriangleCount(), withHitMeshes, hitMeshSeconds);
         for (std::size_t i = 0; i < stats.scatteredPerRule.size(); ++i)
         {
             Log::Info("  scatter '{}': {}", region.scatter.rules[i].name, stats.scatteredPerRule[i]);
@@ -396,14 +498,38 @@ namespace game
     {
         world.Update(stepSeconds);
         UpdateInteractables(world, stepSeconds);
-        collision.UpdateMovable(world); // Doors may have moved
+        UpdatePracticeTargets(world, stepSeconds);
+        collision.UpdateMovable(world); // Doors and targets may have moved
 
         if (player == InvalidEntity)
         {
+            UpdateProjectiles(world, collision, stepSeconds);
             return;
         }
 
         UpdatePlayer(world, player, collision, playerCommand, playerSettings, stepSeconds);
+        EmitPlayerSounds(world, player, collision, playerSettings, playerSounds);
+
+        if (PlayerController* controller = world.Players().Get(player); controller != nullptr && world.Firearms().Has(player))
+        {
+            FirearmCommand command;
+            command.fire = std::exchange(fireRequested, false) && !flyCamera;
+            command.reload = std::exchange(reloadRequested, false) && !flyCamera;
+            command.aim = aimHeld && !flyCamera;
+
+            FirearmHolder pose;
+            pose.eye = EyePosition(world, player, playerSettings);
+            pose.look = LookDirection(*controller);
+            pose.right = RightFromYaw(controller->yaw);
+            pose.feet = world.Transforms().Get(player)->position;
+            pose.movement = std::sqrt(controller->velocity.x * controller->velocity.x +
+                                      controller->velocity.z * controller->velocity.z) / playerSettings.walkSpeed;
+
+            const FirearmStep step = UpdateFirearm(world, player, collision, command, pose, stepSeconds);
+            controller->pitch = std::clamp(controller->pitch + step.pitch, -playerSettings.maxPitch, playerSettings.maxPitch);
+            controller->yaw += step.yaw;
+        }
+        UpdateProjectiles(world, collision, stepSeconds);
 
         if (interactRequested)
         {
@@ -432,7 +558,84 @@ namespace game
         }
         // Blend between the last two simulation steps so movement looks smooth at any frame rate.
         const float alpha = static_cast<float>(accumulator / config.fixedTimeStep);
-        return PlayerCamera(world, player, playerSettings, alpha);
+        Camera3D view = PlayerCamera(world, player, playerSettings, alpha);
+        if (const Firearm* firearm = world.Firearms().Get(player))
+        {
+            // Aiming down the sights narrows the view a little, as the eye focuses on the target.
+            const float aim = SmoothStep(firearm->aimBlend);
+            view.fovy += (firearm->definition.aimFieldOfView - view.fovy) * aim;
+        }
+        return view;
+    }
+
+    std::optional<ViewModelPose> Application::PlayerViewModel(const Camera3D& view) const
+    {
+        const Firearm* firearm = world.Firearms().Get(player);
+        const PlayerController* controller = world.Players().Get(player);
+        if (firearm == nullptr || controller == nullptr || firearm->definition.viewModel.empty())
+        {
+            return std::nullopt;
+        }
+
+        ViewModelInput motion;
+        motion.camera = view;
+        motion.aim = firearm->aimBlend;
+        motion.action = firearm->action;
+        motion.actionProgress = ActionProgress(*firearm);
+        motion.timeSinceShot = static_cast<float>(world.GetSimulationTime() + accumulator - lastShotTime);
+        motion.sway = AimSway(*firearm);
+        motion.stridePhase = controller->feel.stridePhase;
+        motion.bobStrength = controller->feel.bobStrength;
+        motion.turnRate = turnRate;
+
+        ViewModelPose pose = ComputeViewModelPose(motion);
+        pose.model = ModelIdFromName(firearm->definition.viewModel);
+        pose.boltModel = ModelIdFromName(firearm->definition.viewModel + "_bolt");
+        pose.sleeveModel = ModelIdFromName(firearm->definition.viewModel + "_sleeve");
+        return pose;
+    }
+
+    void Application::UpdateAudio(float frameSeconds)
+    {
+        AudioListener listener;
+        if (state == GameState::Playing && worldBuilt)
+        {
+            const Camera3D view = ActiveCamera();
+            const Vector3 forward{ view.target.x - view.position.x, view.target.y - view.position.y, view.target.z - view.position.z };
+            const float length = std::sqrt(forward.x * forward.x + forward.y * forward.y + forward.z * forward.z);
+            listener.position = view.position;
+            if (length > 1e-5f)
+            {
+                listener.forward = { forward.x / length, forward.y / length, forward.z / length };
+                // Horizontal right: forward x up.
+                const float rx = -listener.forward.z;
+                const float rz = listener.forward.x;
+                const float rl = std::sqrt(rx * rx + rz * rz);
+                if (rl > 1e-5f)
+                {
+                    listener.right = { rx / rl, 0.0f, rz / rl };
+                }
+            }
+        }
+        for (const SoundCue& cue : world.TakeSoundCues())
+        {
+            audio.Play(cue, listener);
+        }
+        audio.Update(frameSeconds, listener);
+    }
+
+    HudStatus Application::PlayerHudStatus() const
+    {
+        HudStatus status;
+        if (const Firearm* firearm = world.Firearms().Get(player))
+        {
+            status.firearm = true;
+            status.magazine = firearm->magazine;
+            status.chambered = firearm->chambered;
+            status.reserve = firearm->reserve;
+            status.crosshair = firearm->aimBlend < 0.5f;
+        }
+        return status;
     }
 
     void Application::Render(float frameSeconds)
@@ -448,11 +651,15 @@ namespace game
         case GameState::Playing:
         {
             const Camera3D view = ActiveCamera();
-            const RenderStats renderStats = renderer->Render(world, view, static_cast<float>(world.GetSimulationTime()));
+            renderer->AddImpacts(world.TakeImpacts());
+            renderer->UpdateEffects(frameSeconds);
+            const std::optional<ViewModelPose> viewModel = flyCamera ? std::nullopt : PlayerViewModel(view);
+            const RenderStats renderStats = renderer->Render(world, view, static_cast<float>(world.GetSimulationTime()),
+                                                             viewModel ? &*viewModel : nullptr);
 
             if (!flyCamera)
             {
-                hud.Draw(interactionPrompt, "E");
+                hud.Draw(interactionPrompt, "E", PlayerHudStatus());
             }
             lastFrameTriangles = renderStats.triangles + renderStats.shadowTriangles;
 

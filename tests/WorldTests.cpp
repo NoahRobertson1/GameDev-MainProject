@@ -173,4 +173,41 @@ namespace game
         CHECK(NearlyEqual(feet.y, data.terrain.Height(feet.x, feet.z), 1e-3f));
         CHECK(!collision.OverlapsCharacter(feet, settings.radius, settings.standingHeight, settings.stepHeight));
     }
+
+    TEST_CASE(WorldForgetsOldNoises)
+    {
+        World world;
+        world.EmitNoise(NoiseKind::Gunshot, { 1.0f, 2.0f, 3.0f }, 700.0f);
+        world.Update(1.0f);
+        world.EmitNoise(NoiseKind::Footstep, { 0.0f, 0.0f, 0.0f }, 8.0f);
+        CHECK(world.Noises().size() == 2);
+        world.Update(2.5f); // The gunshot is now 3.5 s old, the footstep 2.5 s
+        CHECK(world.Noises().size() == 1);
+        CHECK(world.Noises().front().kind == NoiseKind::Footstep);
+    }
+
+    TEST_CASE(WorldHandsOverQueuedSoundsAndImpactsOnce)
+    {
+        World world;
+        world.EmitSound("rifle_shot", { 0.0f, 1.6f, 0.0f }, 1.0f, true);
+        world.EmitImpact(ImpactEvent{});
+        const std::vector<SoundCue> cues = world.TakeSoundCues();
+        CHECK(cues.size() == 1 && cues.front().sound == SoundIdFromName("rifle_shot") && cues.front().attached);
+        CHECK(world.TakeSoundCues().empty());
+        CHECK(world.TakeImpacts().size() == 1);
+        CHECK(world.TakeImpacts().empty());
+    }
+
+    TEST_CASE(SampleRegionHasAPracticeRange)
+    {
+        const testdata::LoadedRegion& data = testdata::SampleRegion();
+        CHECK(data.loaded);
+        World world;
+        BuildRegion(world, data.region, data.catalogue, data.terrain, PracticeTargetDefinition{});
+        CHECK(world.PracticeTargets().Size() == 3);
+        world.PracticeTargets().ForEach([&](EntityID, const PracticeTarget& target) {
+            // Standing on the terrain where it is, not at the location's ground height.
+            CHECK(std::abs(target.base.y - data.terrain.Height(target.base.x, target.base.z)) < 1e-3f);
+        });
+    }
 }

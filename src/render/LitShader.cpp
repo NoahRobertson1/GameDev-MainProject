@@ -42,13 +42,15 @@ namespace game
         shader.locs[SHADER_LOC_MAP_NORMAL] = GetShaderLocation(shader, "normalMap");
         shader.locs[SHADER_LOC_MAP_ROUGHNESS] = GetShaderLocation(shader, "roughnessMap");
         shader.locs[SHADER_LOC_MAP_OCCLUSION] = GetShaderLocation(shader, "occlusionMap");
-        shader.locs[SHADER_LOC_MAP_METALNESS] = -1; // Not used: everything outdoors is dielectric for now
+        shader.locs[SHADER_LOC_MAP_METALNESS] = GetShaderLocation(shader, "metalnessMap");
 
         lighting = LightingUniforms(shader);
         useNormalMapLoc = GetShaderLocation(shader, "useNormalMap");
         useRoughnessMapLoc = GetShaderLocation(shader, "useRoughnessMap");
         useOcclusionMapLoc = GetShaderLocation(shader, "useOcclusionMap");
+        useMetalnessMapLoc = GetShaderLocation(shader, "useMetalnessMap");
         roughnessFactorLoc = GetShaderLocation(shader, "roughnessFactor");
+        metalnessFactorLoc = GetShaderLocation(shader, "metalnessFactor");
         alphaCutoffLoc = GetShaderLocation(shader, "alphaCutoff");
         SetShaderValue(shader, alphaCutoffLoc, &AlphaCutoff, SHADER_UNIFORM_FLOAT);
 
@@ -59,7 +61,10 @@ namespace game
             SetShaderValue(shader, useNormalMapLoc, &off, SHADER_UNIFORM_INT);
             SetShaderValue(shader, useRoughnessMapLoc, &off, SHADER_UNIFORM_INT);
             SetShaderValue(shader, useOcclusionMapLoc, &off, SHADER_UNIFORM_INT);
+            SetShaderValue(shader, useMetalnessMapLoc, &off, SHADER_UNIFORM_INT);
             SetShaderValue(shader, roughnessFactorLoc, &ShapeRoughness, SHADER_UNIFORM_FLOAT);
+            const float dielectric = 0.0f;
+            SetShaderValue(shader, metalnessFactorLoc, &dielectric, SHADER_UNIFORM_FLOAT);
 
             // DrawMesh*() sets colDiffuse per material, but raylib's batch does not.
             const float white[4]{ 1.0f, 1.0f, 1.0f, 1.0f };
@@ -92,12 +97,17 @@ namespace game
         const int useNormal = HasTexture(material, MATERIAL_MAP_NORMAL) ? 1 : 0;
         const int useRoughness = HasTexture(material, MATERIAL_MAP_ROUGHNESS) ? 1 : 0;
         const int useOcclusion = HasTexture(material, MATERIAL_MAP_OCCLUSION) ? 1 : 0;
+        const int useMetalness = HasTexture(material, MATERIAL_MAP_METALNESS) ? 1 : 0;
         const float roughness = material.maps[MATERIAL_MAP_ROUGHNESS].value > 0.0f ? material.maps[MATERIAL_MAP_ROUGHNESS].value : 1.0f;
+        // glTF's metallic factor: 0 unless the model says otherwise (it scales the metal map).
+        const float metalness = material.maps[MATERIAL_MAP_METALNESS].value;
 
         SetShaderValue(shader, useNormalMapLoc, &useNormal, SHADER_UNIFORM_INT);
         SetShaderValue(shader, useRoughnessMapLoc, &useRoughness, SHADER_UNIFORM_INT);
         SetShaderValue(shader, useOcclusionMapLoc, &useOcclusion, SHADER_UNIFORM_INT);
+        SetShaderValue(shader, useMetalnessMapLoc, &useMetalness, SHADER_UNIFORM_INT);
         SetShaderValue(shader, roughnessFactorLoc, &roughness, SHADER_UNIFORM_FLOAT);
+        SetShaderValue(shader, metalnessFactorLoc, &metalness, SHADER_UNIFORM_FLOAT);
     }
 
     Color LitShader::FogClearColor(const Lighting& lighting)

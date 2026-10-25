@@ -1,0 +1,53 @@
+// Firearms and practice targets (read by src/combat/CombatLoader; the
+// fields are explained in data/CombatData.h). Angles in degrees, distances in
+// metres, times in seconds.
+{
+    // A Mauser Karabiner 98k: a bolt-action rifle with a five-round internal
+    // magazine, loaded a round at a time with the bolt open.
+    "rifle": {
+        "name": "Karabiner 98k",
+        "viewModel": "k98k",
+        "magazineCapacity": 5,
+
+        // 7.92x57 mm: about 760 m/s at the muzzle, losing roughly a quarter of
+        // that over 300 m. One body hit badly hurts a person; two defeat the
+        // practice target.
+        "damage": 70,
+        "muzzleVelocity": 760,
+        "velocityDecay": 0.35,
+        "maxRange": 800,
+
+        "hipSpread": 2.0,
+        "aimSpread": 0.08,
+        "moveSpread": 1.4,
+        "swayAmplitude": 0.22,
+        "swayRate": 0.35,
+
+        "recoilPitch": 3.0,
+        "recoilYaw": 0.7,
+        "recoilRecovery": 0.9,
+        "recoilRecoverySpeed": 7.0,
+
+        "fireRecovery": 0.3,
+        "boltOpenTime": 0.35,
+        "boltCloseTime": 0.4,
+        "loadRoundTime": 0.55,
+        "aimTime": 0.25,
+        "aimFieldOfView": 42,
+        "aimMoveSpeedScale": 0.6,
+
+        // A full-power rifle round is heard for kilometres; within the
+        // sample region, everywhere.
+        "shotNoiseRadius": 700
+    },
+
+    // Loose rounds carried at the start, on top of a full rifle.
+    "startingReserve": 15,
+
+    "practiceTarget": {
+        "health": 100,
+        "headDamageScale": 2.5,
+        "resetTime": 8,
+        "fallSpeed": 170
+    }
+}
