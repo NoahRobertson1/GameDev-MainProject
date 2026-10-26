@@ -5,12 +5,16 @@
 #include "combat/CombatLoader.h"
 #include "combat/Firearms.h"
 #include "combat/PracticeTargets.h"
+#include "combat/SpentCases.h"
 #include "world/CollisionWorld.h"
 #include "world/EntityFactory.h"
 #include "world/World.h"
 
+#include <raymath.h>
+
 #include <algorithm>
 #include <cmath>
+#include <string>
 
 // Inside namespace game (not `using namespace game`) so Transform does not
 // clash with raylib's global ::Transform.
@@ -54,12 +58,13 @@ namespace game
             return shooter;
         }
 
-        // Runs the firearm with no command for `seconds`.
+        // Runs the firearm (and any cases it throws out) with no command for `seconds`.
         void Wait(World& world, EntityID shooter, const WorldQuery& query, float seconds)
         {
             for (int i = 0; i < static_cast<int>(std::ceil(seconds / Step)); ++i)
             {
-                UpdateFirearm(world, shooter, query, {}, Shooter(), Step);
+                UpdateFirearm(world, shooter, {}, Shooter(), Step);
+                UpdateSpentCases(world, query, Step);
             }
         }
 
@@ -68,7 +73,9 @@ namespace game
             FirearmCommand command;
             command.fire = fire;
             command.reload = reload;
-            return UpdateFirearm(world, shooter, query, command, Shooter(), Step);
+            const FirearmStep step = UpdateFirearm(world, shooter, command, Shooter(), Step);
+            UpdateSpentCases(world, query, Step);
+            return step;
         }
 
         int CountCues(const World& world, std::string_view name)
@@ -138,7 +145,82 @@ namespace game
         CHECK(firearm.magazine == 3);
         CHECK(CountCues(world, "rifle_bolt_open") == 1);
         CHECK(CountCues(world, "rifle_bolt_close") == 1);
-        CHECK(CountCues(world, "casing_dirt") == 1); // Landed on flat ground
+        CHECK(world.SpentCases().size() == 1);
+
+        // The case flies out to the right and lands on the ground, heard there.
+        Wait(world, shooter, collision, 3.0f);
+        const SpentCase& spent = world.SpentCases().front();
+        CHECK(spent.resting);
+        CHECK(spent.position.x > 0.5f && spent.position.x < 3.0f);
+        CHECK(Near(spent.position.y, SpentCaseRadius, 0.003f));
+        CHECK(CountCues(world, "casing_dirt") >= 1);
+        CHECK(world.PendingSoundCues().size() > 0);
+    }
+
+    TEST_CASE(SpentCaseBouncesMoreOnRockAndComesToRestLyingDown)
+    {
+        // Two cases dropped from the same height, onto soft grass and onto rock
+        // (a slab whose top is 0.3 m above the ground).
+        const auto drop = [](SurfaceMaterial material, int& bounces) {
+            World world;
+            CollisionWorld collision;
+            const EntityID floor = world.CreateEntity();
+            world.Transforms().Set(floor, Transform{ { 0.0f, -0.2f, 0.0f } });
+            world.Colliders().Set(floor, Collider{ ColliderShape::Box, { 10.0f, 1.0f, 10.0f }, {}, material });
+            collision.Rebuild(world);
+
+            SpentCase spent;
+            spent.position = { 0.0f, 1.2f, 0.0f };
+            spent.velocity = { 1.0f, 0.0f, 0.0f };
+            spent.spin = { 0.0f, 30.0f, 10.0f };
+            // Standing on end as it falls.
+            spent.rotation = QuaternionFromAxisAngle({ 1.0f, 0.0f, 0.0f }, 1.5708f);
+            EjectCase(world, spent);
+            float time = 0.0f;
+            while (!world.SpentCases().front().resting && time < 12.0f)
+            {
+                UpdateSpentCases(world, collision, Step);
+                time += Step;
+            }
+            const std::string name = "casing_" + std::string(ToString(material));
+            bounces = CountCues(world, name);
+            CHECK(world.PendingSoundCues().size() == static_cast<std::size_t>(bounces)); // Only that surface is heard
+            CHECK(world.PendingSoundCues().front().volume > 0.9f); // The first landing is the loudest
+            return world.SpentCases().front();
+        };
+
+        int softBounces = 0;
+        int hardBounces = 0;
+        const SpentCase onGrass = drop(SurfaceMaterial::Grass, softBounces);
+        const SpentCase onRock = drop(SurfaceMaterial::Rock, hardBounces);
+        CHECK(softBounces >= 1);
+        CHECK(hardBounces > softBounces);
+        CHECK(onRock.position.x > onGrass.position.x); // Slides and rolls further on rock
+
+        for (const SpentCase& spent : { onGrass, onRock })
+        {
+            CHECK(spent.resting);
+            CHECK(spent.age < 10.0f); // Stopped by itself
+            CHECK(spent.position.y > 0.3f && spent.position.y < 0.3f + SpentCaseRadius + 0.001f); // Lying on the slab (a little sunk into grass)
+            const Vector3 axis = Vector3RotateByQuaternion({ 0.0f, 0.0f, -1.0f }, spent.rotation);
+            CHECK(std::fabs(axis.y) < 0.01f); // On its side
+        }
+    }
+
+    TEST_CASE(SpentCasesAreKeptUpToALimit)
+    {
+        World world;
+        for (std::size_t i = 0; i < MaxSpentCases + 5; ++i)
+        {
+            SpentCase spent;
+            spent.position = { static_cast<float>(i), 0.0f, 0.0f };
+            spent.resting = i != 0; // The very first is still moving
+            EjectCase(world, spent);
+        }
+        CHECK(world.SpentCases().size() == MaxSpentCases);
+        // The oldest lying still went first; the one still moving stayed.
+        CHECK(Near(world.SpentCases()[0].position.x, 0.0f));
+        CHECK(Near(world.SpentCases()[1].position.x, 6.0f));
     }
 
     TEST_CASE(FirearmClicksWhenEmpty)
@@ -229,7 +311,7 @@ namespace game
         float pitch = Press(world, shooter, collision, true).pitch;
         for (int i = 0; i < 120; ++i)
         {
-            pitch += UpdateFirearm(world, shooter, collision, {}, Shooter(), Step).pitch;
+            pitch += UpdateFirearm(world, shooter, {}, Shooter(), Step).pitch;
         }
         const FirearmDefinition& rifle = world.Firearms().Get(shooter)->definition;
         CHECK(Near(pitch, rifle.recoilPitch * (1.0f - rifle.recoilRecovery), 0.002f));

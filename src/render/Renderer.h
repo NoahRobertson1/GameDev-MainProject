@@ -106,7 +106,7 @@ namespace game
         void DrawShadowPass(const World& world, const Camera3D& camera, RenderStats& stats);
         void DrawModels(RenderStats& stats);
         void DrawShapes(const World& world) const;
-        void DrawViewModel(const Camera3D& camera, const ViewModelPose& pose, bool shadows);
+        void DrawViewModel(const World& world, const Camera3D& camera, const ViewModelPose& pose, bool shadows);
         static void DrawShape(const ShapeRenderable& renderable);
 
         // Declaration order matters: shaders and the shadow map must exist

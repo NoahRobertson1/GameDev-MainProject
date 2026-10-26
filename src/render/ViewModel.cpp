@@ -128,6 +128,7 @@ namespace game
         pose.bolt = MatrixMultiply(boltLocal, pose.rifle);
         pose.sleeve = MatrixMultiply(MatrixTranslate(0.0f, 0.0f, bolt.slide), pose.rifle);
         pose.muzzle = Vector3Transform({ 0.0f, RifleBoreHeight, RifleMuzzleZ - 0.01f }, pose.rifle);
+        pose.caseExit = Vector3Transform(RifleCaseExit, pose.rifle);
         pose.flash = t >= 0.0f && t < MuzzleFlashSeconds ? 1.0f - t / MuzzleFlashSeconds : 0.0f;
         return pose;
     }

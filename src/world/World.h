@@ -82,6 +82,10 @@ namespace game
         std::vector<Projectile>& Projectiles() { return projectiles; }
         const std::vector<Projectile>& Projectiles() const { return projectiles; }
 
+        // Spent cases, oldest first (src/combat/SpentCases moves them).
+        std::vector<SpentCase>& SpentCases() { return spentCases; }
+        const std::vector<SpentCase>& SpentCases() const { return spentCases; }
+
         // Sounds to play: queued by gameplay, taken by the audio system.
         void EmitSound(const SoundCue& cue) { soundCues.push_back(cue); }
         void EmitSound(std::string_view name, Vector3 position, float volume = 1.0f, bool attached = false);
@@ -124,6 +128,7 @@ namespace game
         ComponentStore<Firearm> firearms;
 
         std::vector<Projectile> projectiles;
+        std::vector<SpentCase> spentCases;
         std::vector<SoundCue> soundCues;
         std::vector<NoiseEvent> noises;
         std::vector<ImpactEvent> impacts;

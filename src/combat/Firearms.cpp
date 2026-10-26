@@ -1,8 +1,10 @@
 #include "combat/Firearms.h"
 
 #include "combat/Ballistics.h"
+#include "combat/SpentCases.h"
 #include "world/World.h"
-#include "world/WorldQuery.h"
+
+#include <raymath.h>
 
 #include <algorithm>
 #include <cmath>
@@ -13,10 +15,6 @@ namespace game
     namespace
     {
         constexpr float TwoPi = 6.28318530718f;
-
-        // A thrown-out case lands beside the shooter's right foot after this long.
-        constexpr float CaseFallSeconds = 0.45f;
-        constexpr float CaseThrowDistance = 0.9f;
 
         // xorshift32: small, fast and deterministic for a given firearm.
         float NextRandom(std::uint32_t& state)
@@ -53,6 +51,37 @@ namespace game
                                 look.z + up.z * std::tan(pitch) + right.z * std::tan(yaw) });
         }
 
+        // The spent case flips out of the port: up and to the right, a little
+        // back, spinning as the ejector kicks its base and it pivots on the
+        // extractor's claw, so its mouth swings out to the right first.
+        void ThrowOutCase(World& world, Firearm& firearm, const FirearmHolder& pose)
+        {
+            const Vector3 up = Normalised(Cross(pose.right, pose.look));
+            const Vector3 back{ -pose.look.x, -pose.look.y, -pose.look.z };
+            const auto random = [&](float low, float high) { return low + (high - low) * NextRandom(firearm.randomState); };
+            const float speed = firearm.definition.caseEjectSpeed;
+            const float outwards = speed * random(0.8f, 1.0f);
+            const float upwards = speed * random(0.55f, 0.8f);
+            const float backwards = speed * random(0.05f, 0.2f);
+            const float turn = -random(45.0f, 80.0f); // Radians per second about the rifle's up
+            const float wobble = random(-8.0f, 8.0f);
+
+            SpentCase spent;
+            spent.model = firearm.definition.caseModel.empty() ? 0 : ModelIdFromName(firearm.definition.caseModel);
+            spent.position = pose.caseExit;
+            // As it lay in the chamber: its length along the barrel, mouth forwards.
+            const Matrix chamber{ pose.right.x, up.x, back.x, 0.0f,
+                                  pose.right.y, up.y, back.y, 0.0f,
+                                  pose.right.z, up.z, back.z, 0.0f,
+                                  0.0f, 0.0f, 0.0f, 1.0f };
+            spent.rotation = QuaternionFromMatrix(chamber);
+            spent.velocity = Vector3Add(pose.velocity, Vector3Add(Vector3Add(Vector3Scale(pose.right, outwards), Vector3Scale(up, upwards)),
+                                                                  Vector3Scale(back, backwards)));
+            spent.spin = Vector3Add(Vector3Add(Vector3Scale(up, turn), Vector3Scale(pose.right, wobble)), Vector3Scale(back, wobble * 0.5f));
+            spent.randomState = firearm.randomState | 1u;
+            EjectCase(world, spent);
+        }
+
         void StartAction(World& world, Firearm& firearm, FirearmAction action, Vector3 soundPosition)
         {
             firearm.action = action;
@@ -85,11 +114,8 @@ namespace game
             case FirearmAction::OpeningBolt:
                 if (firearm.caseInChamber)
                 {
-                    // Thrown out to the right; heard when it lands.
                     firearm.caseInChamber = false;
-                    firearm.caseFallTime = CaseFallSeconds;
-                    firearm.caseLanding = { pose.feet.x + pose.right.x * CaseThrowDistance, pose.feet.y,
-                                            pose.feet.z + pose.right.z * CaseThrowDistance };
+                    ThrowOutCase(world, firearm, pose);
                 }
                 if (firearm.reloading && RoomInMagazine(firearm) > 0 && firearm.reserve > 0 && !firearm.stopLoading)
                 {
@@ -217,8 +243,8 @@ namespace game
         return { amount * std::sin(t), amount * 0.8f * std::sin(t * 0.53f + 1.3f) };
     }
 
-    FirearmStep UpdateFirearm(World& world, EntityID holder, const WorldQuery& query, const FirearmCommand& command,
-                              const FirearmHolder& pose, float deltaSeconds)
+    FirearmStep UpdateFirearm(World& world, EntityID holder, const FirearmCommand& command, const FirearmHolder& pose,
+                              float deltaSeconds)
     {
         FirearmStep step;
         Firearm* firearm = world.Firearms().Get(holder);
@@ -239,20 +265,6 @@ namespace game
         const float recover = firearm->recoilPitch * (1.0f - std::exp(-definition.recoilRecoverySpeed * deltaSeconds));
         firearm->recoilPitch -= recover;
         step.pitch -= recover;
-
-        // A thrown-out case landing: heard on whatever it falls onto.
-        if (firearm->caseFallTime > 0.0f)
-        {
-            firearm->caseFallTime -= deltaSeconds;
-            if (firearm->caseFallTime <= 0.0f)
-            {
-                const Vector3 from{ firearm->caseLanding.x, firearm->caseLanding.y + 0.5f, firearm->caseLanding.z };
-                const auto hit = query.Raycast(from, { 0.0f, -1.0f, 0.0f }, 1.5f);
-                const SurfaceMaterial surface = hit ? hit->material : SurfaceMaterial::Dirt;
-                const Vector3 landing = hit ? hit->point : firearm->caseLanding;
-                world.EmitSound("casing_" + std::string(ToString(surface)), landing);
-            }
-        }
 
         // Work through the current action; a long step may finish more than one.
         if (firearm->action != FirearmAction::Ready)

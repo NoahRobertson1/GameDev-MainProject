@@ -1882,6 +1882,29 @@
                     ]
                 }
             ]
+        },
+        {
+            "name": "case_792x57",
+            "kind": "built-model",
+            "script": "build_case.py",
+            "usedFor": "the spent 7.92x57 mm case the rifle throws out",
+            "outputs": [
+                {
+                    "name": "case_792x57",
+                    "objects": [
+                        "case_*"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.3
+                        }
+                    ]
+                }
+            ]
         }
     ]
 }

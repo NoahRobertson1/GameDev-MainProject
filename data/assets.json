@@ -248,6 +248,13 @@
             "castsShadows": false
         },
         {
+            "name": "case_792x57",
+            "levels": [ "models/case_792x57/case_792x57_lod0.gltf", "models/case_792x57/case_792x57_lod1.gltf" ],
+            "switchDistances": [ 3 ],
+            "drawDistance": 60,
+            "castsShadows": false
+        },
+        {
             "name": "covered_car",
             "levels": [ "models/covered_car/covered_car_lod0.gltf", "models/covered_car/covered_car_lod1.gltf" ],
             "switchDistances": [ 30 ],

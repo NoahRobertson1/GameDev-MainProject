@@ -14,6 +14,9 @@ namespace game
     inline constexpr float RifleMuzzleZ = -0.52f;
     inline constexpr float RifleBoltTravel = 0.10f;      // Metres the bolt slides back when open
     inline constexpr float RifleBoltLift = 1.5708f;      // Radians it turns up before sliding (90 degrees)
+    // The middle of a spent case drawn back by the open bolt, in the ejection
+    // port between the receiver ring and bridge, where it is thrown out from.
+    inline constexpr Vector3 RifleCaseExit{ 0.0f, RifleBoreHeight + 0.006f, 0.129f };
 
     // Everything that moves the rifle held in first person this frame.
     struct ViewModelInput
@@ -38,6 +41,7 @@ namespace game
         Matrix bolt{};
         Matrix sleeve{};
         Vector3 muzzle{ 0.0f, 0.0f, 0.0f };
+        Vector3 caseExit{ 0.0f, 0.0f, 0.0f }; // RifleCaseExit in the world
         float flash = 0.0f;   // Muzzle flash brightness (0 = none)
     };
 

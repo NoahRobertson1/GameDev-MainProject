@@ -22,6 +22,7 @@ add_library(game_core STATIC
     combat/Firearms.cpp
     combat/Firearms.h
     combat/PracticeTargets.cpp
+    combat/SpentCases.cpp
     combat/PracticeTargets.h
     core/Application.cpp
     core/Application.h

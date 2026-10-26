@@ -13,6 +13,7 @@ namespace game
     {
         std::string name;
         std::string viewModel;        // Asset catalogue model held in first person ("" = none)
+        std::string caseModel;        // Asset catalogue model of the spent case it throws out ("" = none)
 
         // Ammunition
         int magazineCapacity = 5;     // Rounds the magazine holds (a sixth can sit in the chamber)
@@ -43,6 +44,7 @@ namespace game
         float boltOpenTime = 0.35f;   // Lift and pull back (throws out the spent case)
         float boltCloseTime = 0.4f;   // Push forward and turn down (chambers the next round)
         float loadRoundTime = 0.55f;  // Pressing one round into the magazine
+        float caseEjectSpeed = 2.5f;  // Metres per second the spent case is thrown out at (up and to the right)
         float aimTime = 0.25f;        // Raising the sights to the eye
         float aimFieldOfView = 42.0f; // Vertical field of view while aiming (degrees)
         float aimMoveSpeedScale = 0.6f; // Walking speed while aiming

@@ -14,6 +14,7 @@ namespace game
             FirearmDefinition firearm;
             firearm.name = reader.String("name", {}, true);
             firearm.viewModel = reader.String("viewModel");
+            firearm.caseModel = reader.String("caseModel");
             firearm.magazineCapacity = reader.Integer("magazineCapacity", firearm.magazineCapacity);
             firearm.damage = reader.Number("damage", firearm.damage);
             firearm.muzzleVelocity = reader.Number("muzzleVelocity", firearm.muzzleVelocity);
@@ -32,6 +33,7 @@ namespace game
             firearm.boltOpenTime = reader.Number("boltOpenTime", firearm.boltOpenTime);
             firearm.boltCloseTime = reader.Number("boltCloseTime", firearm.boltCloseTime);
             firearm.loadRoundTime = reader.Number("loadRoundTime", firearm.loadRoundTime);
+            firearm.caseEjectSpeed = reader.Number("caseEjectSpeed", firearm.caseEjectSpeed);
             firearm.aimTime = reader.Number("aimTime", firearm.aimTime);
             firearm.aimFieldOfView = reader.Number("aimFieldOfView", firearm.aimFieldOfView);
             firearm.aimMoveSpeedScale = reader.Number("aimMoveSpeedScale", firearm.aimMoveSpeedScale);
@@ -51,6 +53,10 @@ namespace game
                          firearm.fireRecovery <= 0.0f)
                 {
                     context.Fail(path, "handling times must be positive");
+                }
+                else if (firearm.caseEjectSpeed < 0.0f)
+                {
+                    context.Fail(Join(path, "caseEjectSpeed"), "must not be negative");
                 }
             }
             return firearm;

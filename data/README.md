@@ -7,7 +7,7 @@ Everything the world is built from, as plain data: no behaviour lives here.
 * **`regions/<name>/region.json`**: a playable region. It sets the terrain (heightmap, splatmap, layer materials), the playable area, the spawn point, placed locations, roads, wetlands and scatter rules, plus a `generator` section used only by `region_tool`.
 * **`regions/<name>/height.png`, `splat.png`**: the terrain images the game loads. `preview.png` is a top-down picture for reference only.
 * **`locations/*.json`**: handcrafted places (the farmhouse, the practice range) as lists of objects, placed into regions by `region.json`.
-* **`weapons.json`**: the player's rifle (ammunition, ballistics, accuracy, recoil, handling times) and the practice targets. The fields are explained in `CombatData.h`.
+* **`weapons.json`**: the player's rifle (ammunition, ballistics, accuracy, recoil, handling times, the spent case it throws out) and the practice targets. The fields are explained in `CombatData.h`.
 * **`sounds.json`**: every sound the game plays, by name, the looping ambience and the occasional ambient sounds. See [Sounds](#sounds) below.
 
 The JSON files allow `//` comments. Distances are in metres. Angles are in degrees, and yaw 0 faces north (−Z). Positions in a region are `[x, z]`; positions inside a location are `[x, y, z]` relative to the location's origin, which sits on the ground. Unknown keys are reported as warnings in `logs/game.log`, which catches typos. Missing or mistyped values stop the region from loading, and the error names the file and the field, e.g. `locations/farmhouse.json: objects[3].size: expected 3 numbers`.

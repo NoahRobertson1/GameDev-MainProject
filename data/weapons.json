@@ -7,6 +7,7 @@
     "rifle": {
         "name": "Karabiner 98k",
         "viewModel": "k98k",
+        "caseModel": "case_792x57",
         "magazineCapacity": 5,
 
         // 7.92x57 mm: about 760 m/s at the muzzle, losing roughly a quarter of
@@ -32,6 +33,8 @@
         "boltOpenTime": 0.35,
         "boltCloseTime": 0.4,
         "loadRoundTime": 0.55,
+        // Working the bolt by hand flips the case out gently, a metre or two.
+        "caseEjectSpeed": 2.6,
         "aimTime": 0.25,
         "aimFieldOfView": 42,
         "aimMoveSpeedScale": 0.6,

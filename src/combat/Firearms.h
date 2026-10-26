@@ -8,7 +8,6 @@
 namespace game
 {
     class World;
-    class WorldQuery;
 
     // What the holder wants this simulation step (built from input).
     struct FirearmCommand
@@ -25,6 +24,8 @@ namespace game
         Vector3 look{ 0.0f, 0.0f, -1.0f };     // Unit view direction
         Vector3 right{ 1.0f, 0.0f, 0.0f };     // Unit, horizontal
         Vector3 feet{ 0.0f, 0.0f, 0.0f };
+        Vector3 velocity{ 0.0f, 0.0f, 0.0f };  // Metres per second (a thrown-out case carries it)
+        Vector3 caseExit{ 0.05f, 1.58f, -0.30f }; // Where a spent case leaves the rifle: its ejection port, with the bolt open
         float movement = 0.0f;                 // Speed relative to walking (0 = still, 1 = walking, 2 = running)
     };
 
@@ -43,15 +44,16 @@ namespace game
 
     // Advances one simulation step: aiming, recoil recovery, the bolt and
     // loading, and the command. Firing queues a bullet, the shot sound and a
-    // gunshot noise; working the bolt throws out the spent case.
+    // gunshot noise; working the bolt throws out the spent case (see
+    // combat/SpentCases, which moves it from then on).
     //
     //   Ready -fire-> Recovering -> OpeningBolt -> ClosingBolt -> Ready
     //   Ready -reload-> OpeningBolt -> Loading (one round each, repeated) -> ClosingBolt -> Ready
     //
     // Firing while loading stops after the current round. Firing with an
     // empty chamber only clicks.
-    FirearmStep UpdateFirearm(World& world, EntityID holder, const WorldQuery& query, const FirearmCommand& command,
-                              const FirearmHolder& pose, float deltaSeconds);
+    FirearmStep UpdateFirearm(World& world, EntityID holder, const FirearmCommand& command, const FirearmHolder& pose,
+                              float deltaSeconds);
 
     // Seconds the current action takes in total, and how far through it the firearm is (0..1).
     float ActionDuration(const Firearm& firearm);

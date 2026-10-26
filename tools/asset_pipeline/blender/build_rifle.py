@@ -1184,4 +1184,6 @@ def build():
         bake({"k98k_wood": wood, "k98k_metal": metal, "bolt_k98k": bolt, "sleeve_k98k": sleeve})
 
 
-build()
+# export_model.py runs this script as __build__; build_case.py loads it for its helpers.
+if __name__ == "__build__":
+    build()

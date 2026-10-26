@@ -5,6 +5,7 @@
 #include "combat/CombatLoader.h"
 #include "combat/Firearms.h"
 #include "combat/PracticeTargets.h"
+#include "combat/SpentCases.h"
 #include "core/AssetPaths.h"
 #include "core/Log.h"
 #include "interaction/Interaction.h"
@@ -13,6 +14,8 @@
 #include "world/RegionLoader.h"
 
 #include <raylib.h>
+
+#include <raymath.h>
 
 #include <algorithm>
 #include <chrono>
@@ -504,6 +507,7 @@ namespace game
         if (player == InvalidEntity)
         {
             UpdateProjectiles(world, collision, stepSeconds);
+            UpdateSpentCases(world, collision, stepSeconds);
             return;
         }
 
@@ -522,14 +526,24 @@ namespace game
             pose.look = LookDirection(*controller);
             pose.right = RightFromYaw(controller->yaw);
             pose.feet = world.Transforms().Get(player)->position;
+            pose.velocity = controller->velocity;
             pose.movement = std::sqrt(controller->velocity.x * controller->velocity.x +
                                       controller->velocity.z * controller->velocity.z) / playerSettings.walkSpeed;
+            // The case leaves from the rifle's port as drawn, kept at the same
+            // place relative to the eye as the eye moves on with this step.
+            const Camera3D drawn = ActiveCamera();
+            if (const std::optional<ViewModelPose> held = PlayerViewModel(drawn))
+            {
+                pose.caseExit = { pose.eye.x + held->caseExit.x - drawn.position.x, pose.eye.y + held->caseExit.y - drawn.position.y,
+                                  pose.eye.z + held->caseExit.z - drawn.position.z };
+            }
 
-            const FirearmStep step = UpdateFirearm(world, player, collision, command, pose, stepSeconds);
+            const FirearmStep step = UpdateFirearm(world, player, command, pose, stepSeconds);
             controller->pitch = std::clamp(controller->pitch + step.pitch, -playerSettings.maxPitch, playerSettings.maxPitch);
             controller->yaw += step.yaw;
         }
         UpdateProjectiles(world, collision, stepSeconds);
+        UpdateSpentCases(world, collision, stepSeconds);
 
         if (interactRequested)
         {

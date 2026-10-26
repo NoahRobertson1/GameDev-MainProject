@@ -294,9 +294,6 @@ namespace game
         bool reloading = false;    // The bolt is being worked to load rounds, not after a shot
         bool stopLoading = false;  // Fire was pressed while loading: close the bolt after this round
 
-        float caseFallTime = 0.0f;  // > 0: a thrown-out case is in the air; it is heard landing when this runs out
-        Vector3 caseLanding{ 0.0f, 0.0f, 0.0f };
-
         float aimBlend = 0.0f;     // 0 = from the hip, 1 = sights at the eye
         float recoilPitch = 0.0f;  // Kick still to be pulled back down (radians)
         float swayTime = 0.0f;     // Drives the aiming sway

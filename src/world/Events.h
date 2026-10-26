@@ -72,4 +72,21 @@ namespace game
         float rangeLeft = 0.0f;     // Metres it may still travel
         EntityID shooter = InvalidEntity;
     };
+
+    // A spent case thrown out of a rifle: it tumbles through the air,
+    // bounces and rolls where it lands, and stays there.
+    struct SpentCase
+    {
+        ModelId model = 0;          // What it looks like (0 = not drawn)
+        Vector3 position{ 0.0f, 0.0f, 0.0f }; // Its middle
+        Quaternion rotation{ 0.0f, 0.0f, 0.0f, 1.0f }; // Model to world (the model lies along -Z, mouth first)
+        Vector3 velocity{ 0.0f, 0.0f, 0.0f };
+        Vector3 spin{ 0.0f, 0.0f, 0.0f };     // Angular velocity in the world (radians per second, about this axis)
+        Vector3 groundNormal{ 0.0f, 1.0f, 0.0f };
+        float age = 0.0f;           // Seconds since it was thrown out
+        float quietTime = 0.0f;     // Seconds until it can be heard again
+        bool rolling = false;       // On the ground, sliding and settling
+        bool resting = false;       // Still: no longer simulated
+        std::uint32_t randomState = 1u;
+    };
 }

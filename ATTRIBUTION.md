@@ -197,7 +197,7 @@ The farmhouse model (`assets/models/farmhouse/`) is original to this project. It
 
 ### Rifle
 
-The Karabiner 98k rifle held in first person (`assets/models/k98k/`: the rifle, its bolt, and the bolt's sleeve as separate models) is original to this project. It is built in code by `tools/asset_pipeline/blender/build_rifle.py` from the real rifle's published dimensions; its textures are baked in Blender from procedural materials (blued and polished steel, made in code) and the Wood 027 texture above. The practice-range training dummies are drawn from simple shapes in code, and the impact dust, holes, sparks and muzzle flash use textures generated at run time.
+The Karabiner 98k rifle held in first person (`assets/models/k98k/`: the rifle, its bolt, and the bolt's sleeve as separate models) is original to this project. It is built in code by `tools/asset_pipeline/blender/build_rifle.py` from the real rifle's published dimensions; its textures are baked in Blender from procedural materials (blued and polished steel, made in code) and the Wood 027 texture above. The spent 7.92×57 mm cartridge case it throws out (`assets/models/case_792x57/`) is also original: turned from the cartridge's published dimensions by `tools/asset_pipeline/blender/build_case.py`, with procedural brass baked into its textures. The practice-range training dummies are drawn from simple shapes in code, and the impact dust, holes, sparks and muzzle flash use textures generated at run time.
 
 ### Shaders
 
@@ -212,3 +212,4 @@ The Karabiner 98k rifle held in first person (`assets/models/k98k/`: the rifle, 
 | claude-opus-5-5 | 2026-10-22 | I used the model to add differnet regions to the map, add more assets, and fog. It also updated attribution.md with the asset information |
 | claude-opus-5-5 | 2026-10-22 | I used the model to create a farmhouse in blender using blender mcp, then loaded the farmhouse, new car, containers, and feild clutter assets and are now in the world |
 | claude-opus-5-5 | 2026-10-24 | I used the model to create a first weapon model (Kar98) and implement impacts, weapon animations (reload, sway, shoot), as well as audio into the game |
+| claude-opus-5-5 | 2026-10-25 | I used the model to create a bullet casings for the Kar98 and eject physics during reload |
