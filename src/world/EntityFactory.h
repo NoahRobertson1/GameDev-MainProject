@@ -24,4 +24,10 @@ namespace game
 
     // The first-person player, feet at `feet`, facing `yaw` (0 = along -Z).
     EntityID CreatePlayer(World& world, Vector3 feet, float yaw);
+
+    // A training dummy standing at `base`, its front facing +Z turned by
+    // `yaw`: a straw-sack body and head on a wooden post, about as tall as a
+    // person. Returns the entity holding its Health and PracticeTarget; the
+    // body, head and post are entities of their own (see PracticeTarget).
+    EntityID CreatePracticeTarget(World& world, Vector3 base, float yaw, const PracticeTargetDefinition& definition);
 }

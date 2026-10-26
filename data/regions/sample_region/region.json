@@ -24,7 +24,9 @@
     "spawn": { "position": [ -15, 62 ], "yaw": -43 },
 
     "locations": [
-        { "file": "locations/farmhouse.json", "position": [ 24, 20 ], "yaw": -90 }
+        { "file": "locations/farmhouse.json", "position": [ 24, 20 ], "yaw": -90 },
+        // Shooting east down a level lane, 20 m from the spawn point.
+        { "file": "locations/practice_range.json", "position": [ 30, 50 ], "yaw": -90 }
     ],
 
     "roads": [

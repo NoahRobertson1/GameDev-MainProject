@@ -36,6 +36,11 @@ namespace game
             return MatrixMultiply(MatrixMultiply(scale, rotation), translation);
         }
 
+        Matrix SpentCaseMatrix(const SpentCase& spent)
+        {
+            return MatrixMultiply(QuaternionToMatrix(spent.rotation), MatrixTranslate(spent.position.x, spent.position.y, spent.position.z));
+        }
+
         // Impostor cards only turn about the vertical: their matrix keeps the yaw but not any lean.
         Matrix ToCardMatrix(const Transform& transform)
         {
@@ -126,7 +131,20 @@ namespace game
         Log::Info("Shadows: {}", shadowsEnabled ? "on" : "off");
     }
 
-    RenderStats Renderer::Render(const World& world, const Camera3D& camera, float time)
+    void Renderer::AddImpacts(const std::vector<ImpactEvent>& impacts)
+    {
+        for (const ImpactEvent& impact : impacts)
+        {
+            effects.Add(impact);
+        }
+    }
+
+    void Renderer::UpdateEffects(float frameSeconds)
+    {
+        effects.Update(frameSeconds);
+    }
+
+    RenderStats Renderer::Render(const World& world, const Camera3D& camera, float time, const ViewModelPose* viewModel)
     {
         RenderStats stats;
         const float farPlane = view.viewDistance + 50.0f;
@@ -182,6 +200,7 @@ namespace game
         }
 
         terrain.DrawWater(frustum);
+        effects.Draw(camera, lighting);
 
         if (shadows)
         {
@@ -189,7 +208,74 @@ namespace game
         }
         EndMode3D();
 
+        if (viewModel != nullptr && modelShader.IsValid())
+        {
+            DrawViewModel(world, camera, *viewModel, shadows);
+            rlSetClipPlanes(view.nearPlane, farPlane);
+        }
         return stats;
+    }
+
+    void Renderer::DrawViewModel(const World& world, const Camera3D& camera, const ViewModelPose& pose, bool shadows)
+    {
+        // Start a fresh depth buffer (colour writes masked so the picture
+        // stays) and a near plane close enough for a rifle at the eye.
+        rlDrawRenderBatchActive();
+        rlColorMask(false, false, false, false);
+        rlClearScreenBuffers();
+        rlColorMask(true, true, true, true);
+        constexpr float ViewModelNear = 0.01f;
+        constexpr float ViewModelFar = 4.0f;
+        rlSetClipPlanes(ViewModelNear, ViewModelFar);
+
+        BeginMode3D(camera);
+        if (shadows)
+        {
+            BindShadowMap(shadowMap.DepthTextureId());
+        }
+        // Lit like everything else, in the same light and shadow as the player.
+        for (const auto& [id, transform] : { std::pair{ pose.model, pose.rifle }, std::pair{ pose.boltModel, pose.bolt },
+                                             std::pair{ pose.sleeveModel, pose.sleeve } })
+        {
+            const LodModel* model = models.Find(id);
+            if (model == nullptr)
+            {
+                continue;
+            }
+            const Model& level = model->levels.front();
+            for (int m = 0; m < level.meshCount; ++m)
+            {
+                const Material& material = level.materials[level.meshMaterial[m]];
+                modelShader.SetMaterial(material);
+                DrawMeshInstanced(level.meshes[m], material, &transform, 1);
+            }
+        }
+        // Spent cases right beside the rifle are drawn again with it, so the
+        // rifle covers them only where it is really in front: a case leaving
+        // the port is seen coming out of it, not appearing from behind it.
+        constexpr float BesideTheRifle = 1.2f;
+        for (const SpentCase& spent : world.SpentCases())
+        {
+            const LodModel* model = models.Find(spent.model);
+            if (model == nullptr || Vector3Distance(spent.position, camera.position) > BesideTheRifle)
+            {
+                continue;
+            }
+            const Matrix transform = SpentCaseMatrix(spent);
+            const Model& level = model->levels.front();
+            for (int m = 0; m < level.meshCount; ++m)
+            {
+                const Material& material = level.materials[level.meshMaterial[m]];
+                modelShader.SetMaterial(material);
+                DrawMeshInstanced(level.meshes[m], material, &transform, 1);
+            }
+        }
+        effects.DrawMuzzleFlash(camera, pose.muzzle, pose.flash, 0.16f);
+        if (shadows)
+        {
+            UnbindShadowMap();
+        }
+        EndMode3D();
     }
 
     void Renderer::CollectInstances(const World& world, const Frustum& frustum, Vector3 cameraPosition, bool shadows,
@@ -277,6 +363,34 @@ namespace game
                 batch.casterTransforms.push_back(matrix);
             }
         });
+
+        // Spent cases: too small to cast a shadow the shadow map could show.
+        for (const SpentCase& spent : world.SpentCases())
+        {
+            const LodModel* model = spent.model != 0 ? models.Find(spent.model) : nullptr;
+            if (model == nullptr)
+            {
+                if (spent.model != 0 && reportedMissing.insert(spent.model).second)
+                {
+                    Log::Warning("No model loaded for id {:#010x}; spent cases will not be drawn", spent.model);
+                }
+                continue;
+            }
+            const float distance = Vector3Distance(spent.position, cameraPosition);
+            const auto ownLimit = drawDistances.find(spent.model);
+            const float drawDistance = ownLimit != drawDistances.end() ? std::min(ownLimit->second, view.viewDistance) : view.viewDistance;
+            if (distance - model->boundingRadius > drawDistance || !frustum.ContainsSphere(spent.position, model->boundingRadius))
+            {
+                ++stats.culledInstances;
+                continue;
+            }
+            ModelBatch& batch = batches[spent.model];
+            batch.byLod.resize(model->levels.size());
+            const int lod = std::min(SelectLod(distance, model->switchDistances, lodMode), static_cast<int>(model->levels.size()) - 1);
+            batch.byLod[static_cast<std::size_t>(lod)].push_back(SpentCaseMatrix(spent));
+            ++stats.instancesPerLod[static_cast<std::size_t>(std::min(lod, 2))];
+            ++stats.modelInstances;
+        }
     }
 
     void Renderer::DrawShadowPass(const World& world, const Camera3D& camera, RenderStats& stats)

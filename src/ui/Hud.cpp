@@ -3,6 +3,7 @@
 #include <raylib.h>
 
 #include <algorithm>
+#include <format>
 #include <utility>
 
 namespace game
@@ -11,6 +12,9 @@ namespace game
     {
         constexpr int PromptFontSize = 20;
         constexpr int MessageFontSize = 20;
+        constexpr int AmmoFontSize = 22;
+        constexpr int AmmoLabelFontSize = 12;
+        constexpr int Margin = 24;
         constexpr float MessageFadeSeconds = 0.5f;
 
         constexpr Color CrosshairColor{ 235, 235, 225, 200 };
@@ -38,14 +42,33 @@ namespace game
         messageSecondsLeft = std::max(0.0f, messageSecondsLeft - frameSeconds);
     }
 
-    void Hud::Draw(const std::string& prompt, const std::string& interactKey) const
+    void Hud::Draw(const std::string& prompt, const std::string& interactKey, const HudStatus& status) const
     {
         const int centreX = GetScreenWidth() / 2;
         const int centreY = GetScreenHeight() / 2;
 
         // A small dot: enough to aim at things without cluttering the view.
-        DrawCircle(centreX + 1, centreY + 1, 2.5f, CrosshairShadow);
-        DrawCircle(centreX, centreY, 2.0f, CrosshairColor);
+        // Aiming uses the rifle's own sights instead.
+        if (status.crosshair)
+        {
+            DrawCircle(centreX + 1, centreY + 1, 2.5f, CrosshairShadow);
+            DrawCircle(centreX, centreY, 2.0f, CrosshairColor);
+        }
+
+        if (status.firearm)
+        {
+            // Bottom right: "4 + 1" (magazine + chamber) over the loose rounds carried.
+            const std::string loaded = status.chambered ? std::format("{} + 1", status.magazine) : std::to_string(status.magazine);
+            const std::string reserve = std::format("{} spare", status.reserve);
+            const int loadedWidth = MeasureText(loaded.c_str(), AmmoFontSize);
+            const int reserveWidth = MeasureText(reserve.c_str(), AmmoLabelFontSize);
+            const int right = GetScreenWidth() - Margin;
+            const int bottom = GetScreenHeight() - Margin;
+            DrawShadowedText(loaded.c_str(), right - loadedWidth, bottom - AmmoFontSize - AmmoLabelFontSize - 4, AmmoFontSize,
+                             PromptColor);
+            DrawShadowedText(reserve.c_str(), right - reserveWidth, bottom - AmmoLabelFontSize, AmmoLabelFontSize,
+                             Color{ PromptColor.r, PromptColor.g, PromptColor.b, 190 });
+        }
 
         if (!prompt.empty())
         {

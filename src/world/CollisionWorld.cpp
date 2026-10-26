@@ -2,6 +2,8 @@
 
 #include "world/World.h"
 
+#include <raymath.h>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -11,6 +13,24 @@ namespace game
     namespace
     {
         constexpr float Epsilon = 1e-6f;
+
+        // Model to world: scale, then roll (Z), pitch (X) and yaw (Y), then
+        // translation. Matches how the renderer places models.
+        Matrix ModelMatrix(const Transform& transform)
+        {
+            const Matrix scale = MatrixScale(transform.scale.x, transform.scale.y, transform.scale.z);
+            const Matrix rotation = MatrixMultiply(MatrixMultiply(MatrixRotateZ(transform.rotation.z), MatrixRotateX(transform.rotation.x)),
+                                                   MatrixRotateY(transform.rotation.y));
+            const Matrix translation = MatrixTranslate(transform.position.x, transform.position.y, transform.position.z);
+            return MatrixMultiply(MatrixMultiply(scale, rotation), translation);
+        }
+
+        // The linear part of a matrix applied to a direction.
+        Vector3 TransformDirection(const Matrix& m, Vector3 v)
+        {
+            return { m.m0 * v.x + m.m4 * v.y + m.m8 * v.z, m.m1 * v.x + m.m5 * v.y + m.m9 * v.z,
+                     m.m2 * v.x + m.m6 * v.y + m.m10 * v.z };
+        }
 
         // Rotations about +Y, matching how the renderer applies yaw:
         // local -> world:  x' = c*x + s*z,  z' = -s*x + c*z
@@ -113,6 +133,8 @@ namespace game
         movableCylinders.clear();
         boxStamps.clear();
         cylinderStamps.clear();
+        meshes.clear();
+        meshStamps.clear();
     }
 
     void CollisionWorld::Rebuild(const World& world)
@@ -137,9 +159,16 @@ namespace game
     {
         const Collider* collider = world.Colliders().Get(entity);
         const Transform* transform = world.Transforms().Get(entity);
-        if (collider == nullptr || transform == nullptr || (movableOnly && !collider->movable))
+        if (collider == nullptr || transform == nullptr || (movableOnly && !collider->movable) || !collider->enabled)
         {
             return;
+        }
+        ShapeProperties properties{ collider->material, collider->playerOnly };
+        if (collider->hitMesh && !collider->movable && !collider->playerOnly)
+        {
+            // Rays hit the model itself; the simple shape only stops characters.
+            AddMesh(entity, collider->hitMesh, ModelMatrix(*transform), properties);
+            properties.playerOnly = true;
         }
 
         const float yaw = transform->rotation.y;
@@ -159,11 +188,11 @@ namespace game
                                 collider->size.z * transform->scale.z };
             if (collider->movable)
             {
-                movableBoxes.push_back({ entity, centre, { size.x * 0.5f, size.y * 0.5f, size.z * 0.5f }, c, s });
+                movableBoxes.push_back({ entity, centre, { size.x * 0.5f, size.y * 0.5f, size.z * 0.5f }, c, s, properties });
             }
             else
             {
-                AddBox(entity, centre, size, yaw);
+                AddBox(entity, centre, size, yaw, properties);
             }
             break;
         }
@@ -173,34 +202,57 @@ namespace game
             const float height = collider->size.y * transform->scale.y;
             if (collider->movable)
             {
-                movableCylinders.push_back({ entity, centre, radius, height * 0.5f });
+                movableCylinders.push_back({ entity, centre, radius, height * 0.5f, properties });
             }
             else
             {
-                AddCylinder(entity, centre, radius, height);
+                AddCylinder(entity, centre, radius, height, properties);
             }
             break;
         }
         }
     }
 
-    void CollisionWorld::AddBox(EntityID entity, Vector3 centre, Vector3 size, float yaw)
+    void CollisionWorld::AddBox(EntityID entity, Vector3 centre, Vector3 size, float yaw, ShapeProperties properties)
     {
         const Vector3 half{ size.x * 0.5f, size.y * 0.5f, size.z * 0.5f };
         const auto index = static_cast<ShapeRef>(boxes.size());
-        boxes.push_back({ entity, centre, half, std::cos(yaw), std::sin(yaw) });
+        boxes.push_back({ entity, centre, half, std::cos(yaw), std::sin(yaw), properties });
         boxStamps.push_back(0);
         // Any rotation of the box fits inside the circle through its corners.
         const float reach = std::sqrt(half.x * half.x + half.z * half.z);
         Insert(index, centre.x - reach, centre.z - reach, centre.x + reach, centre.z + reach);
     }
 
-    void CollisionWorld::AddCylinder(EntityID entity, Vector3 centre, float radius, float height)
+    void CollisionWorld::AddCylinder(EntityID entity, Vector3 centre, float radius, float height, ShapeProperties properties)
     {
         const auto index = static_cast<ShapeRef>(cylinders.size());
-        cylinders.push_back({ entity, centre, radius, height * 0.5f });
+        cylinders.push_back({ entity, centre, radius, height * 0.5f, properties });
         cylinderStamps.push_back(0);
         Insert(index | CylinderBit, centre.x - radius, centre.z - radius, centre.x + radius, centre.z + radius);
+    }
+
+    void CollisionWorld::AddMesh(EntityID entity, std::shared_ptr<const HitMesh> mesh, Matrix transform, ShapeProperties properties)
+    {
+        if (!mesh || mesh->TriangleCount() == 0)
+        {
+            return;
+        }
+        const BoundingBox local = mesh->Bounds();
+        const float infinity = std::numeric_limits<float>::infinity();
+        BoundingBox bounds{ { infinity, infinity, infinity }, { -infinity, -infinity, -infinity } };
+        for (int corner = 0; corner < 8; ++corner)
+        {
+            const Vector3 point = Vector3Transform({ (corner & 1) ? local.max.x : local.min.x, (corner & 2) ? local.max.y : local.min.y,
+                                                     (corner & 4) ? local.max.z : local.min.z },
+                                                   transform);
+            bounds.min = Vector3Min(bounds.min, point);
+            bounds.max = Vector3Max(bounds.max, point);
+        }
+        const auto index = static_cast<ShapeRef>(meshes.size());
+        meshes.push_back({ entity, std::move(mesh), MatrixInvert(transform), bounds, properties });
+        meshStamps.push_back(0);
+        Insert(index | MeshBit, bounds.min.x, bounds.min.z, bounds.max.x, bounds.max.z);
     }
 
     std::int64_t CollisionWorld::CellKey(int column, int row)
@@ -239,7 +291,11 @@ namespace game
                 }
                 for (const ShapeRef shape : cell->second)
                 {
-                    const ShapeRef index = shape & ~CylinderBit;
+                    const ShapeRef index = shape & IndexMask;
+                    if ((shape & MeshBit) != 0)
+                    {
+                        continue; // Rays only
+                    }
                     if ((shape & CylinderBit) != 0)
                     {
                         if (cylinderStamps[index] != queryStamp)
@@ -269,6 +325,11 @@ namespace game
     float CollisionWorld::GroundHeight(float x, float z) const
     {
         return ground ? ground(x, z) : 0.0f;
+    }
+
+    SurfaceMaterial CollisionWorld::GroundMaterial(float x, float z) const
+    {
+        return groundMaterial ? groundMaterial(x, z) : SurfaceMaterial::Dirt;
     }
 
     std::optional<RayHit> CollisionWorld::RaycastGround(Vector3 origin, Vector3 dir, float maxDistance) const
@@ -432,14 +493,19 @@ namespace game
         const Vector3 dir{ direction.x / length, direction.y / length, direction.z / length };
 
         std::optional<RayHit> best;
-        auto consider = [&](EntityID entity, float t, Vector3 normal) {
+        auto consider = [&](EntityID entity, float t, Vector3 normal, SurfaceMaterial material, bool movable) {
             if (t >= 0.0f && t <= maxDistance && (!best || t < best->distance))
             {
-                best = RayHit{ entity, t, { origin.x + dir.x * t, origin.y + dir.y * t, origin.z + dir.z * t }, normal };
+                best = RayHit{ entity, t, { origin.x + dir.x * t, origin.y + dir.y * t, origin.z + dir.z * t }, normal,
+                               material, movable };
             }
         };
 
-        auto testBox = [&](const Box& box) {
+        auto testBox = [&](const Box& box, bool movable) {
+            if (box.properties.playerOnly)
+            {
+                return;
+            }
             // Slab test in the box's own axes.
             const Vector2 localOriginXZ = WorldToLocal(origin.x - box.centre.x, origin.z - box.centre.z, box.cosYaw, box.sinYaw);
             const Vector2 localDirXZ = WorldToLocal(dir.x, dir.z, box.cosYaw, box.sinYaw);
@@ -490,10 +556,14 @@ namespace game
                                                    box.cosYaw, box.sinYaw);
                 normal = { world.x, 0.0f, world.y };
             }
-            consider(box.entity, tNear, normal);
+            consider(box.entity, tNear, normal, box.properties.material, movable);
         };
 
-        auto testCylinder = [&](const Cylinder& cylinder) {
+        auto testCylinder = [&](const Cylinder& cylinder, bool movable) {
+            if (cylinder.properties.playerOnly)
+            {
+                return;
+            }
             const float ox = origin.x - cylinder.centre.x;
             const float oy = origin.y - cylinder.centre.y;
             const float oz = origin.z - cylinder.centre.z;
@@ -518,7 +588,7 @@ namespace game
                         const float nx = ox + dir.x * t;
                         const float nz = oz + dir.z * t;
                         const float n = std::sqrt(nx * nx + nz * nz);
-                        consider(cylinder.entity, t, { nx / n, 0.0f, nz / n });
+                        consider(cylinder.entity, t, { nx / n, 0.0f, nz / n }, cylinder.properties.material, movable);
                     }
                 }
             }
@@ -533,25 +603,82 @@ namespace game
                     const float z = oz + dir.z * t;
                     if (t >= 0.0f && x * x + z * z <= cylinder.radius * cylinder.radius)
                     {
-                        consider(cylinder.entity, t, { 0.0f, capY > 0.0f ? 1.0f : -1.0f, 0.0f });
+                        consider(cylinder.entity, t, { 0.0f, capY > 0.0f ? 1.0f : -1.0f, 0.0f }, cylinder.properties.material,
+                                 movable);
                     }
                 }
             }
         };
 
+        auto testMesh = [&](const Mesh& mesh) {
+            if (mesh.properties.playerOnly)
+            {
+                return;
+            }
+            // Quick reject against the world-space bounds before moving the ray into the model.
+            const float reach = best ? best->distance : maxDistance;
+            float tNear = 0.0f;
+            float tFar = reach;
+            const float o[3]{ origin.x, origin.y, origin.z };
+            const float d[3]{ dir.x, dir.y, dir.z };
+            const float low[3]{ mesh.bounds.min.x, mesh.bounds.min.y, mesh.bounds.min.z };
+            const float high[3]{ mesh.bounds.max.x, mesh.bounds.max.y, mesh.bounds.max.z };
+            for (int axis = 0; axis < 3; ++axis)
+            {
+                if (std::fabs(d[axis]) < Epsilon)
+                {
+                    if (o[axis] < low[axis] || o[axis] > high[axis])
+                    {
+                        return;
+                    }
+                    continue;
+                }
+                float t1 = (low[axis] - o[axis]) / d[axis];
+                float t2 = (high[axis] - o[axis]) / d[axis];
+                if (t1 > t2)
+                {
+                    std::swap(t1, t2);
+                }
+                tNear = std::max(tNear, t1);
+                tFar = std::min(tFar, t2);
+                if (tNear > tFar)
+                {
+                    return;
+                }
+            }
+            // The local direction is not unit length, but the ray parameter t
+            // means the same point in both spaces, so distances carry over.
+            const Vector3 localOrigin = Vector3Transform(origin, mesh.toLocal);
+            const Vector3 localDir = TransformDirection(mesh.toLocal, dir);
+            if (const std::optional<HitMesh::Hit> hit = mesh.mesh->Raycast(localOrigin, localDir, reach))
+            {
+                // Normals go back to world space by the inverse transpose; toLocal is the inverse.
+                const Matrix& m = mesh.toLocal;
+                const Vector3 n = hit->normal;
+                Vector3 normal = Vector3Normalize({ m.m0 * n.x + m.m1 * n.y + m.m2 * n.z, m.m4 * n.x + m.m5 * n.y + m.m6 * n.z,
+                                                    m.m8 * n.x + m.m9 * n.y + m.m10 * n.z });
+                if (Vector3DotProduct(normal, dir) > 0.0f)
+                {
+                    normal = Vector3Negate(normal);
+                }
+                consider(mesh.entity, hit->distance, normal, mesh.properties.material, false);
+            }
+        };
+
         if (const std::optional<RayHit> groundHit = RaycastGround(origin, dir, maxDistance))
         {
-            consider(InvalidEntity, groundHit->distance, groundHit->normal);
+            consider(InvalidEntity, groundHit->distance, groundHit->normal,
+                     GroundMaterial(groundHit->point.x, groundHit->point.z), false);
         }
 
         // Movable shapes are few: test them all.
         for (const Box& box : movableBoxes)
         {
-            testBox(box);
+            testBox(box, true);
         }
         for (const Cylinder& cylinder : movableCylinders)
         {
-            testCylinder(cylinder);
+            testCylinder(cylinder, true);
         }
 
         // Walk the grid cells the ray passes over, nearest first, and stop as
@@ -582,19 +709,27 @@ namespace game
             {
                 for (const ShapeRef shape : cell->second)
                 {
-                    const ShapeRef index = shape & ~CylinderBit;
-                    if ((shape & CylinderBit) != 0)
+                    const ShapeRef index = shape & IndexMask;
+                    if ((shape & MeshBit) != 0)
+                    {
+                        if (meshStamps[index] != queryStamp)
+                        {
+                            meshStamps[index] = queryStamp;
+                            testMesh(meshes[index]);
+                        }
+                    }
+                    else if ((shape & CylinderBit) != 0)
                     {
                         if (cylinderStamps[index] != queryStamp)
                         {
                             cylinderStamps[index] = queryStamp;
-                            testCylinder(cylinders[index]);
+                            testCylinder(cylinders[index], false);
                         }
                     }
                     else if (boxStamps[index] != queryStamp)
                     {
                         boxStamps[index] = queryStamp;
-                        testBox(boxes[index]);
+                        testBox(boxes[index], false);
                     }
                 }
             }

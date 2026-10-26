@@ -1,0 +1,23 @@
+// A makeshift shooting range near the road: a plank bench to shoot from and
+// three straw training dummies at 10, 25 and 50 metres, for trying out the
+// rifle (Milestone 4).
+//
+// The origin is the middle of the lane. The bench is at +Z and the targets
+// stand down the lane towards -Z, facing the bench (a target's front faces
+// +Z). Everything stands on the terrain under it ("onGround"; always so for
+// targets), as the lane is long enough for the ground to rise and fall.
+{
+    "name": "Practice range",
+    "flattenRadius": 0,
+    "clearRadius": 30,
+
+    "objects": [
+        // Shooting bench: a plank top on a central board.
+        { "type": "box", "position": [ 0.0, 0.87, 25.0 ], "size": [ 1.4, 0.06, 0.6 ], "color": "#6e5a44", "onGround": true },
+        { "type": "box", "position": [ 0.0, 0.42, 25.0 ], "size": [ 1.1, 0.84, 0.08 ], "color": "#5d4b38", "onGround": true },
+
+        { "type": "target", "position": [ -1.5, 0.0, 15.0 ] },
+        { "type": "target", "position": [ 1.0, 0.0, 0.0 ] },
+        { "type": "target", "position": [ -0.5, 0.0, -25.0 ] }
+    ]
+}

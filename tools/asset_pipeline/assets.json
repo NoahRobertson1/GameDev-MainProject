@@ -755,6 +755,1156 @@
                     ]
                 }
             ]
+        },
+        {
+            "name": "k98k_shot",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 7,
+            "member": "Pole Position - Mauser Karabiner 98 kurz K98k bolt-action rifle/K98k, Firing, t2, MKH416.wav",
+            "output": "weapons/rifle_shot_close",
+            "clipName": "k98k",
+            "usedFor": "rifle: shot, close (Mauser K98k)",
+            "channels": 2,
+            "filter": "bass=g=8:f=110:w=0.7,volume=14dB,alimiter=limit=0.5:attack=0.5:release=80:level=false",
+            "fadeOut": 0.9,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 8,
+                        "length": 2.8,
+                        "threshold": -20,
+                        "minGap": 2.5,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "m1903_shot",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 8,
+            "member": "Pole Position - Springfield 1903A3 bolt-action rifle/M1903A3, Firing, t2, 1m, Right, Above, MKH8060.wav",
+            "output": "weapons/rifle_shot_close",
+            "clipName": "m1903",
+            "usedFor": "rifle: shot, close (Springfield 1903A3)",
+            "channels": 2,
+            "filter": "bass=g=3:f=110:w=0.7,volume=12dB,alimiter=limit=0.5:attack=0.5:release=80:level=false",
+            "fadeOut": 1.0,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 5,
+                        "length": 3.2,
+                        "threshold": -20,
+                        "minGap": 3.0,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "rifle_shot_punch",
+            "kind": "sonniss-sound",
+            "bundle": "2017",
+            "part": 4,
+            "member": "Sonniss.com - GDC 2017 - Game Audio Bundle Part 4of9/Gamemaster Audio -  Gun Sound Pack/gun_rifle_sniper_shot_01.wav",
+            "output": "weapons/rifle_shot_punch",
+            "clipName": "designed",
+            "usedFor": "rifle: a designed shot layered under the close recordings for weight",
+            "channels": 2,
+            "fadeOut": 0.8,
+            "clips": [
+                {
+                    "start": 0.0
+                }
+            ]
+        },
+        {
+            "name": "rifle_shot_mid",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 5,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 5of8/Pole Position - The Outdoor Gun Acoustics Library/AK47_big_open_area_2m_above_behind_gun_RSM191_M.wav",
+            "output": "weapons/rifle_shot_mid",
+            "clipName": "open_area",
+            "usedFor": "rifle: the boom and the echo off open ground, close up and out to a few hundred metres",
+            "fadeOut": 1.5,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 5,
+                        "length": 3.8,
+                        "threshold": -20,
+                        "minGap": 3.5,
+                        "preroll": 0.01,
+                        "to": 22.0
+                    }
+                }
+            ]
+        },
+        {
+            "name": "rifle_shot_far",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 6,
+            "member": "Pole Position - Colt M1911A1 semi-automatic pistol/M1911A1, Firing, t2, 200m, Front, Target, M10.wav",
+            "output": "weapons/rifle_shot_far",
+            "clipName": "far_200m",
+            "usedFor": "rifle: shot heard from far away (recorded 200 m out)",
+            "fadeOut": 1.8,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 8,
+                        "length": 4.2,
+                        "threshold": -20,
+                        "minGap": 4.5,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "rifle_bolt_open",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 8,
+            "member": "Pole Position - Springfield 1903A3 bolt-action rifle/M1903A3, Handling, Cycling Bolt, MKH416.wav",
+            "output": "weapons/rifle_bolt_open",
+            "clipName": "open",
+            "usedFor": "rifle: bolt lifted and pulled back",
+            "channels": 2,
+            "fadeOut": 0.08,
+            "clips": [
+                {
+                    "start": 0.25,
+                    "length": 0.5
+                }
+            ]
+        },
+        {
+            "name": "rifle_bolt_close",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 8,
+            "member": "Pole Position - Springfield 1903A3 bolt-action rifle/M1903A3, Handling, Cycling Bolt, MKH416.wav",
+            "output": "weapons/rifle_bolt_close",
+            "clipName": "close",
+            "usedFor": "rifle: bolt pushed forward and turned down",
+            "channels": 2,
+            "fadeOut": 0.08,
+            "clips": [
+                {
+                    "start": 0.77,
+                    "length": 0.5
+                }
+            ]
+        },
+        {
+            "name": "rifle_handling",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 7,
+            "member": "Pole Position - Mauser Karabiner 98 kurz K98k bolt-action rifle/K98k, Handling, Various, t2, 1m, Right, MKH8060.wav",
+            "output": "weapons/rifle_load_round",
+            "clipName": "k98k",
+            "usedFor": "rifle: pressing a round into the magazine",
+            "channels": 2,
+            "fadeOut": 0.06,
+            "clips": [
+                {
+                    "start": 3.04,
+                    "length": 0.25
+                },
+                {
+                    "start": 3.46,
+                    "length": 0.3
+                },
+                {
+                    "start": 4.5,
+                    "length": 0.25
+                },
+                {
+                    "start": 4.77,
+                    "length": 0.36
+                }
+            ]
+        },
+        {
+            "name": "dry_fire",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 6,
+            "member": "Pole Position - Colt M1911A1 semi-automatic pistol/M1911A1, Handling, Dry Fire, MKH416.wav",
+            "output": "weapons/dry_fire",
+            "clipName": "dry",
+            "usedFor": "rifle: trigger pulled on an empty chamber",
+            "channels": 2,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 2,
+                        "length": 0.5,
+                        "threshold": -20,
+                        "minGap": 0.8,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "casing_leaves",
+            "kind": "sonniss-sound",
+            "bundle": "2016",
+            "part": 6,
+            "member": "Stuart Duffield - Bullet SFX/Bullet_Drop_Leaves_03.wav",
+            "output": "weapons/casing_soft",
+            "clipName": "leaves",
+            "usedFor": "rifle: spent case landing on leaves and grass",
+            "clips": [
+                {
+                    "auto": {
+                        "count": 3,
+                        "length": 0.25,
+                        "threshold": -24,
+                        "minGap": 0.2,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "casing_wood",
+            "kind": "sonniss-sound",
+            "bundle": "2016",
+            "part": 6,
+            "member": "Stuart Duffield - Bullet SFX/Bullet_Drop_Wood_04.wav",
+            "output": "weapons/casing_wood",
+            "clipName": "wood",
+            "usedFor": "rifle: spent case landing on wood",
+            "clips": [
+                {
+                    "auto": {
+                        "count": 2,
+                        "length": 0.28,
+                        "threshold": -24,
+                        "minGap": 0.2,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "casing_dirt",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 8,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 8of8/Watson Wu - Battle Rifles & Pistols/Casing 50BMG Dirt.wav",
+            "output": "weapons/casing_hard",
+            "clipName": "dirt",
+            "usedFor": "rifle: spent case landing on dirt and stone",
+            "clips": [
+                {
+                    "auto": {
+                        "count": 6,
+                        "length": 0.8,
+                        "threshold": -20,
+                        "minGap": 3.0,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "impact_dirt",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 5,
+            "member": "PMSFX - Bullet Bys &Impacts/PM_BBI_Bullet_Impact_Dirt_3.wav",
+            "output": "impacts/dirt",
+            "clipName": "pm",
+            "usedFor": "bullet impact: dirt and ground",
+            "fadeOut": 0.4,
+            "clips": [
+                {
+                    "start": 0.05,
+                    "length": 1.6
+                }
+            ]
+        },
+        {
+            "name": "impact_rock",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 5,
+            "member": "Olivier Girardot - Hand Guns Sound Effects Pack/Bullet rock Impact 4.wav",
+            "output": "impacts/rock",
+            "clipName": "rock",
+            "usedFor": "bullet impact: rock",
+            "fadeOut": 0.3,
+            "clips": [
+                {
+                    "start": 0.27,
+                    "length": 0.95
+                }
+            ]
+        },
+        {
+            "name": "impact_concrete",
+            "kind": "sonniss-sound",
+            "bundle": "2017",
+            "part": 4,
+            "member": "Sonniss.com - GDC 2017 - Game Audio Bundle Part 4of9/Gamemaster Audio -  Bullet Impact Sounds/bullet_impact_concrete_brick_01.wav",
+            "output": "impacts/rock",
+            "clipName": "brick",
+            "usedFor": "bullet impact: rock, brick and stone",
+            "clips": [
+                {
+                    "start": 0.0
+                }
+            ]
+        },
+        {
+            "name": "impact_metal",
+            "kind": "sonniss-sound",
+            "bundle": "2017",
+            "part": 4,
+            "member": "Sonniss.com - GDC 2017 - Game Audio Bundle Part 4of9/Gamemaster Audio -  Bullet Impact Sounds/bullet_impact_metal_heavy_08.wav",
+            "output": "impacts/metal",
+            "clipName": "heavy",
+            "usedFor": "bullet impact: metal",
+            "clips": [
+                {
+                    "start": 0.0
+                }
+            ]
+        },
+        {
+            "name": "impact_flesh",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 5,
+            "member": "PMSFX - Bullet Bys &Impacts/PM_BBI_Bullet_Impact_Hit_Body_Flesh_25.wav",
+            "output": "impacts/flesh",
+            "clipName": "pm",
+            "usedFor": "bullet impact: body",
+            "fadeOut": 0.2,
+            "clips": [
+                {
+                    "start": 0.14,
+                    "length": 0.75
+                }
+            ]
+        },
+        {
+            "name": "impact_body",
+            "kind": "sonniss-sound",
+            "bundle": "2017",
+            "part": 4,
+            "member": "Sonniss.com - GDC 2017 - Game Audio Bundle Part 4of9/Gamemaster Audio -  Bullet Impact Sounds/bullet_impact_body_thump_02.wav",
+            "output": "impacts/flesh",
+            "clipName": "thump",
+            "usedFor": "bullet impact: body",
+            "clips": [
+                {
+                    "start": 0.0
+                }
+            ]
+        },
+        {
+            "name": "impact_wood",
+            "kind": "kenney-sound",
+            "url": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip",
+            "output": "impacts/wood",
+            "clipName": "kenney",
+            "usedFor": "bullet impact: wood (trees, buildings, crates)",
+            "clips": [
+                {
+                    "file": "Audio/impactWood_heavy_000.ogg"
+                },
+                {
+                    "file": "Audio/impactWood_heavy_001.ogg"
+                },
+                {
+                    "file": "Audio/impactWood_heavy_002.ogg"
+                },
+                {
+                    "file": "Audio/impactWood_heavy_003.ogg"
+                },
+                {
+                    "file": "Audio/impactWood_heavy_004.ogg"
+                }
+            ]
+        },
+        {
+            "name": "impact_metal_kenney",
+            "kind": "kenney-sound",
+            "url": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip",
+            "output": "impacts/metal",
+            "clipName": "kenney",
+            "usedFor": "bullet impact: metal",
+            "clips": [
+                {
+                    "file": "Audio/impactMetal_medium_000.ogg"
+                },
+                {
+                    "file": "Audio/impactMetal_medium_001.ogg"
+                },
+                {
+                    "file": "Audio/impactMetal_medium_002.ogg"
+                },
+                {
+                    "file": "Audio/impactMetal_medium_003.ogg"
+                },
+                {
+                    "file": "Audio/impactMetal_medium_004.ogg"
+                }
+            ]
+        },
+        {
+            "name": "steps_leaves",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 6,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 6of8/Sounds Visual - Footsteps on Leaves/FX3280 Walking Faster Leaves Foley Foosteps.wav",
+            "output": "footsteps/forest",
+            "clipName": "leaves",
+            "usedFor": "footsteps: forest floor (leaves)",
+            "fadeOut": 0.12,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 10,
+                        "length": 0.42,
+                        "threshold": -14,
+                        "minGap": 0.4,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "steps_needles_1",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 5,
+            "member": "PMSFX - STEPS Dry Grass & Shrubs/PM_SDGS_113 Footstep Step Dry Grass Shrubs Pine Needles Meadow .wav",
+            "output": "footsteps/forest",
+            "clipName": "needles_a",
+            "usedFor": "footsteps: forest floor (pine needles)",
+            "fadeOut": 0.1,
+            "clips": [
+                {
+                    "start": 0.0,
+                    "length": 0.53
+                }
+            ]
+        },
+        {
+            "name": "steps_needles_2",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 5,
+            "member": "PMSFX - STEPS Dry Grass & Shrubs/PM_SDGS_14 Footstep Step Dry Grass Shrubs Pine Needles Meadow .wav",
+            "output": "footsteps/forest",
+            "clipName": "needles_b",
+            "usedFor": "footsteps: forest floor (pine needles)",
+            "fadeOut": 0.15,
+            "clips": [
+                {
+                    "start": 0.0,
+                    "length": 0.8
+                }
+            ]
+        },
+        {
+            "name": "steps_needles_3",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 5,
+            "member": "PMSFX - STEPS Dry Grass & Shrubs/PM_SDGS_186 Footstep Step Dry Grass Shrubs Pine Needles Meadow .wav",
+            "output": "footsteps/forest",
+            "clipName": "needles_c",
+            "usedFor": "footsteps: forest floor (pine needles)",
+            "fadeOut": 0.08,
+            "clips": [
+                {
+                    "start": 0.0,
+                    "length": 0.31
+                }
+            ]
+        },
+        {
+            "name": "steps_grass",
+            "kind": "sonniss-sound",
+            "bundle": "2017",
+            "part": 8,
+            "member": "Sonniss.com - GDC 2017 - Game Audio Bundle Part 8of9/Tovusound - Edward – Foleyart Collection Add-On Extended Footsteps/169_Foley_Footsteps_Grass_Sneaker_Walk_Fast_Run_Jog_Close.wav",
+            "output": "footsteps/grass",
+            "clipName": "tovusound",
+            "usedFor": "footsteps: grass",
+            "fadeOut": 0.08,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 10,
+                        "length": 0.3,
+                        "threshold": -12,
+                        "minGap": 0.3,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "steps_grass_ryk",
+            "kind": "sonniss-sound",
+            "bundle": "2023",
+            "part": 8,
+            "member": "RYK-Sounds - Footstep/grass 3 single step 3.wav",
+            "output": "footsteps/grass",
+            "clipName": "ryk",
+            "usedFor": "footsteps: grass",
+            "clips": [
+                {
+                    "start": 0.0
+                }
+            ]
+        },
+        {
+            "name": "steps_grass_kenney",
+            "kind": "kenney-sound",
+            "url": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip",
+            "output": "footsteps/grass",
+            "clipName": "kenney",
+            "usedFor": "footsteps: grass",
+            "clips": [
+                {
+                    "file": "Audio/footstep_grass_000.ogg"
+                },
+                {
+                    "file": "Audio/footstep_grass_001.ogg"
+                },
+                {
+                    "file": "Audio/footstep_grass_002.ogg"
+                },
+                {
+                    "file": "Audio/footstep_grass_003.ogg"
+                },
+                {
+                    "file": "Audio/footstep_grass_004.ogg"
+                }
+            ]
+        },
+        {
+            "name": "steps_mud",
+            "kind": "sonniss-sound",
+            "bundle": "2023",
+            "part": 8,
+            "member": "RYK-Sounds - Footstep/mud 1 loop.wav",
+            "output": "footsteps/mud",
+            "clipName": "ryk",
+            "usedFor": "footsteps: mud and dirt roads",
+            "fadeOut": 0.12,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 8,
+                        "length": 0.45,
+                        "threshold": -16,
+                        "minGap": 0.35,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "steps_ground_1",
+            "kind": "sonniss-sound",
+            "bundle": "2016",
+            "part": 2,
+            "member": "Levan Nadashvili - Civilian Footsteps/FS Ground Civilian Walk N03.wav",
+            "output": "footsteps/mud",
+            "clipName": "ground_a",
+            "usedFor": "footsteps: mud and dirt roads",
+            "fadeOut": 0.1,
+            "clips": [
+                {
+                    "start": 0.0,
+                    "length": 0.48
+                }
+            ]
+        },
+        {
+            "name": "steps_ground_2",
+            "kind": "sonniss-sound",
+            "bundle": "2016",
+            "part": 2,
+            "member": "Levan Nadashvili - Civilian Footsteps/FS Ground Civilian Walk N05.wav",
+            "output": "footsteps/mud",
+            "clipName": "ground_b",
+            "usedFor": "footsteps: mud and dirt roads",
+            "fadeOut": 0.1,
+            "clips": [
+                {
+                    "start": 0.0,
+                    "length": 0.4
+                }
+            ]
+        },
+        {
+            "name": "steps_rock_kenney",
+            "kind": "kenney-sound",
+            "url": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip",
+            "output": "footsteps/rock",
+            "clipName": "kenney",
+            "usedFor": "footsteps: rock",
+            "clips": [
+                {
+                    "file": "Audio/footstep_concrete_000.ogg"
+                },
+                {
+                    "file": "Audio/footstep_concrete_001.ogg"
+                },
+                {
+                    "file": "Audio/footstep_concrete_002.ogg"
+                },
+                {
+                    "file": "Audio/footstep_concrete_003.ogg"
+                },
+                {
+                    "file": "Audio/footstep_concrete_004.ogg"
+                }
+            ]
+        },
+        {
+            "name": "steps_rock",
+            "kind": "sonniss-sound",
+            "bundle": "2017",
+            "part": 8,
+            "member": "Sonniss.com - GDC 2017 - Game Audio Bundle Part 8of9/Tovusound - Edward – Foleyart Collection Add-On Extended Footsteps/289_Foley_Footsteps_Rocks_Sneaker_Jump_Land_On_Two_Feet_Close.wav",
+            "output": "footsteps/rock",
+            "clipName": "tovusound",
+            "usedFor": "footsteps: rock",
+            "fadeOut": 0.08,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 5,
+                        "length": 0.3,
+                        "threshold": -10,
+                        "minGap": 0.8,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "steps_wood_kenney",
+            "kind": "kenney-sound",
+            "url": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip",
+            "output": "footsteps/wood",
+            "clipName": "kenney",
+            "usedFor": "footsteps: wooden floors and porches",
+            "clips": [
+                {
+                    "file": "Audio/footstep_wood_000.ogg"
+                },
+                {
+                    "file": "Audio/footstep_wood_001.ogg"
+                },
+                {
+                    "file": "Audio/footstep_wood_002.ogg"
+                },
+                {
+                    "file": "Audio/footstep_wood_003.ogg"
+                },
+                {
+                    "file": "Audio/footstep_wood_004.ogg"
+                }
+            ]
+        },
+        {
+            "name": "steps_wood_1",
+            "kind": "sonniss-sound",
+            "bundle": "2016",
+            "part": 2,
+            "member": "Levan Nadashvili - Civilian Footsteps/FS Wood Civilian Crouch N03.wav",
+            "output": "footsteps/wood",
+            "clipName": "civilian_a",
+            "usedFor": "footsteps: wooden floors and porches",
+            "fadeOut": 0.1,
+            "clips": [
+                {
+                    "start": 0.0,
+                    "length": 0.46
+                }
+            ]
+        },
+        {
+            "name": "steps_wood_2",
+            "kind": "sonniss-sound",
+            "bundle": "2016",
+            "part": 2,
+            "member": "Levan Nadashvili - Civilian Footsteps/FS Wood Civilian Crouch N05.wav",
+            "output": "footsteps/wood",
+            "clipName": "civilian_b",
+            "usedFor": "footsteps: wooden floors and porches",
+            "fadeOut": 0.1,
+            "clips": [
+                {
+                    "start": 0.0,
+                    "length": 0.52
+                }
+            ]
+        },
+        {
+            "name": "steps_wood_ryk",
+            "kind": "sonniss-sound",
+            "bundle": "2023",
+            "part": 8,
+            "member": "RYK-Sounds - Footstep/wooden floor 1 loop.wav",
+            "output": "footsteps/wood",
+            "clipName": "ryk",
+            "usedFor": "footsteps: wooden floors and porches",
+            "fadeOut": 0.1,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 6,
+                        "length": 0.35,
+                        "threshold": -16,
+                        "minGap": 0.3,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "door_open",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 9,
+            "member": "SculpTunes - HHDoors - Household Doors and furnitures/HHDoors -  80s wooden door - 80s city apartment door - Opening and closing - close perspective XY.wav",
+            "output": "doors/open",
+            "clipName": "wood",
+            "usedFor": "doors: opening (handle and swing)",
+            "fadeOut": 0.4,
+            "clips": [
+                {
+                    "start": 0.3,
+                    "length": 2.4
+                },
+                {
+                    "start": 12.08,
+                    "length": 1.9
+                },
+                {
+                    "start": 22.25,
+                    "length": 1.5
+                },
+                {
+                    "start": 37.25,
+                    "length": 1.4
+                }
+            ]
+        },
+        {
+            "name": "door_close",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 9,
+            "member": "SculpTunes - HHDoors - Household Doors and furnitures/HHDoors -  80s wooden door - 80s city apartment door - Opening and closing - close perspective XY.wav",
+            "output": "doors/close",
+            "clipName": "wood",
+            "usedFor": "doors: closing (latch)",
+            "fadeOut": 0.5,
+            "clips": [
+                {
+                    "start": 5.33,
+                    "length": 1.8
+                },
+                {
+                    "start": 16.46,
+                    "length": 1.6
+                },
+                {
+                    "start": 25.92,
+                    "length": 1.3
+                },
+                {
+                    "start": 34.53,
+                    "length": 1.25
+                },
+                {
+                    "start": 40.24,
+                    "length": 1.55
+                }
+            ]
+        },
+        {
+            "name": "creaks",
+            "kind": "sonniss-sound",
+            "bundle": "2017",
+            "part": 7,
+            "member": "Sonniss.com - GDC 2017 - Game Audio Bundle Part 7of9/Russell Gorsky - Squeaks and Creaks Two/SQUEAKS AND CREAKS TWO 136 Wood Door 03 Creaks 01 D100 XY.wav",
+            "output": "doors/creak",
+            "clipName": "wood",
+            "usedFor": "doors and container lids: hinge creaks",
+            "fadeOut": 0.4,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 5,
+                        "length": 1.4,
+                        "threshold": -14,
+                        "minGap": 2.0,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "lid_close",
+            "kind": "kenney-sound",
+            "url": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip",
+            "output": "containers/lid_close",
+            "clipName": "kenney",
+            "usedFor": "containers: lid shutting",
+            "clips": [
+                {
+                    "file": "Audio/impactWood_medium_000.ogg"
+                },
+                {
+                    "file": "Audio/impactWood_medium_001.ogg"
+                },
+                {
+                    "file": "Audio/impactWood_medium_002.ogg"
+                },
+                {
+                    "file": "Audio/impactWood_medium_003.ogg"
+                },
+                {
+                    "file": "Audio/impactWood_medium_004.ogg"
+                }
+            ]
+        },
+        {
+            "name": "forest_wind",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 4,
+            "member": "HERZ - Baltic quad surroundings/Calm wind in pine tree forest_2.0.wav",
+            "output": "ambience/forest_wind",
+            "clipName": "pines",
+            "usedFor": "ambience: faint wind in the pines under the birdsong (loop)",
+            "filter": "highpass=f=250:p=2",
+            "channels": 2,
+            "peak": -9.0,
+            "quality": 4,
+            "clips": [
+                {
+                    "start": 30.0,
+                    "length": 120.0,
+                    "loop": true
+                }
+            ]
+        },
+        {
+            "name": "forest_birds",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 6,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 6of8/Soundreorganized - Ambisonic Forest - Summer/Forest_Summer_LightWind_Cuckoo_Bees_BirdsCloseBy_Willowwarbler_Stereo.wav",
+            "output": "ambience/forest_birds",
+            "clipName": "summer",
+            "usedFor": "ambience: forest birdsong (loop)",
+            "filter": "highpass=f=250:p=2,highpass=f=250:p=2",
+            "channels": 2,
+            "peak": -9.0,
+            "quality": 4,
+            "clips": [
+                {
+                    "start": 30.0,
+                    "length": 170.0,
+                    "loop": true
+                }
+            ]
+        },
+        {
+            "name": "bird_calls_near",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 6,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 6of8/Soundreorganized - Ambisonic Forest - Summer/Forest_Summer_LightWind_Cuckoo_Bees_BirdsCloseBy_Willowwarbler_Stereo.wav",
+            "output": "ambience/bird_calls_near",
+            "clipName": "summer",
+            "usedFor": "ambience: a bird singing in a nearby tree, with a little echo off the forest",
+            "filter": "highpass=f=1000:p=2,highpass=f=1000:p=2,aecho=0.9:0.5:43|79|127|181|251|337:0.30|0.24|0.18|0.13|0.09|0.06",
+            "channels": 1,
+            "fadeIn": 0.4,
+            "fadeOut": 1.0,
+            "clips": [
+                {
+                    "start": 40.75,
+                    "length": 3.65
+                },
+                {
+                    "start": 54.5,
+                    "length": 5.95
+                },
+                {
+                    "start": 69.75,
+                    "length": 4.65
+                },
+                {
+                    "start": 83.35,
+                    "length": 4.7
+                },
+                {
+                    "start": 93.95,
+                    "length": 3.9
+                },
+                {
+                    "start": 106.9,
+                    "length": 5.0
+                },
+                {
+                    "start": 121.75,
+                    "length": 4.6
+                },
+                {
+                    "start": 139.55,
+                    "length": 5.55
+                },
+                {
+                    "start": 161.75,
+                    "length": 5.4
+                },
+                {
+                    "start": 178.6,
+                    "length": 4.7
+                },
+                {
+                    "start": 191.1,
+                    "length": 5.8
+                },
+                {
+                    "start": 359.1,
+                    "length": 4.55
+                },
+                {
+                    "start": 368.0,
+                    "length": 4.55
+                },
+                {
+                    "start": 383.6,
+                    "length": 5.55
+                },
+                {
+                    "start": 404.65,
+                    "length": 4.85
+                }
+            ]
+        },
+        {
+            "name": "bird_calls_far",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 6,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 6of8/Soundreorganized - Ambisonic Forest - Summer/Forest_Summer_LightWind_Cuckoo_Bees_BirdsCloseBy_Willowwarbler_Stereo.wav",
+            "output": "ambience/bird_calls_far",
+            "clipName": "summer",
+            "usedFor": "ambience: a bird singing far off in the forest, dulled by distance, mostly echo",
+            "filter": "highpass=f=1000:p=2,highpass=f=1000:p=2,lowpass=f=3800:p=2,aecho=0.6:0.8:51|97|149|211|283|367|461:0.45|0.38|0.31|0.24|0.18|0.12|0.08",
+            "channels": 1,
+            "fadeIn": 0.4,
+            "fadeOut": 1.0,
+            "clips": [
+                {
+                    "start": 40.75,
+                    "length": 3.65
+                },
+                {
+                    "start": 54.5,
+                    "length": 5.95
+                },
+                {
+                    "start": 69.75,
+                    "length": 4.65
+                },
+                {
+                    "start": 83.35,
+                    "length": 4.7
+                },
+                {
+                    "start": 93.95,
+                    "length": 3.9
+                },
+                {
+                    "start": 106.9,
+                    "length": 5.0
+                },
+                {
+                    "start": 121.75,
+                    "length": 4.6
+                },
+                {
+                    "start": 139.55,
+                    "length": 5.55
+                },
+                {
+                    "start": 161.75,
+                    "length": 5.4
+                },
+                {
+                    "start": 178.6,
+                    "length": 4.7
+                },
+                {
+                    "start": 191.1,
+                    "length": 5.8
+                },
+                {
+                    "start": 359.1,
+                    "length": 4.55
+                },
+                {
+                    "start": 368.0,
+                    "length": 4.55
+                },
+                {
+                    "start": 383.6,
+                    "length": 5.55
+                },
+                {
+                    "start": 404.65,
+                    "length": 4.85
+                }
+            ]
+        },
+        {
+            "name": "wind_gusts",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 4,
+            "member": "HERZ - Baltic quad surroundings/Calm wind in pine tree forest_2.0.wav",
+            "output": "ambience/wind_gusts",
+            "clipName": "pines",
+            "usedFor": "ambience: a gust of wind through the pines, now and then",
+            "filter": "highpass=f=250:p=2",
+            "channels": 2,
+            "peak": -9.0,
+            "quality": 4,
+            "fadeIn": 3.0,
+            "fadeOut": 4.0,
+            "clips": [
+                {
+                    "start": 96.0,
+                    "length": 22.0
+                },
+                {
+                    "start": 134.0,
+                    "length": 20.0
+                },
+                {
+                    "start": 198.0,
+                    "length": 30.0
+                },
+                {
+                    "start": 400.0,
+                    "length": 26.0
+                },
+                {
+                    "start": 440.0,
+                    "length": 18.0
+                },
+                {
+                    "start": 478.0,
+                    "length": 24.0
+                }
+            ]
+        },
+        {
+            "name": "wood027",
+            "kind": "ambientcg-texture",
+            "id": "Wood027",
+            "resolution": "2K-JPG",
+            "sourceOnly": true,
+            "usedFor": "rifle: walnut grain (baked into the stock and handguard)"
+        },
+        {
+            "name": "k98k",
+            "kind": "built-model",
+            "script": "build_rifle.py",
+            "textures": [
+                "wood027"
+            ],
+            "usedFor": "the player's rifle in first person, with its bolt and the bolt's sleeve as separate models",
+            "outputs": [
+                {
+                    "name": "k98k",
+                    "exclude": [
+                        "bolt_*",
+                        "sleeve_*"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                },
+                {
+                    "name": "k98k_bolt",
+                    "objects": [
+                        "bolt_*"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                },
+                {
+                    "name": "k98k_sleeve",
+                    "objects": [
+                        "sleeve_*"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "case_792x57",
+            "kind": "built-model",
+            "script": "build_case.py",
+            "usedFor": "the spent 7.92x57 mm case the rifle throws out",
+            "outputs": [
+                {
+                    "name": "case_792x57",
+                    "objects": [
+                        "case_*"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.3
+                        }
+                    ]
+                }
+            ]
         }
     ]
 }

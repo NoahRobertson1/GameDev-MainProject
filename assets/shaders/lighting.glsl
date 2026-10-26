@@ -95,9 +95,26 @@ float SunVisibility(vec3 position, vec3 geometryNormal)
     return mix(1.0, lit / 9.0, edgeFade);
 }
 
-// Sun (Cook-Torrance GGX for a dielectric, F0 = 0.04) plus hemispheric
-// ambient, before fog, with `sun` = how much sunlight reaches the point.
-vec3 ShadeSurfaceLit(vec3 position, vec3 albedo, vec3 N, float roughness, float occlusion, float sun)
+// How much of the light reflected from the surroundings a surface sends to
+// the eye, given its specular colour (the split-sum approximation, after
+// Karis 2014).
+vec3 EnvironmentSpecular(vec3 F0, float roughness, float NdotV)
+{
+    const vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
+    const vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
+    vec4 r = roughness * c0 + c1;
+    float a004 = min(r.x * r.x, exp2(-9.28 * NdotV)) * r.x + r.y;
+    vec2 AB = vec2(-1.04, 1.04) * a004 + r.zw;
+    return F0 * AB.x + AB.y;
+}
+
+// Sun (Cook-Torrance GGX) plus hemispheric ambient, before fog, with `sun` =
+// how much sunlight reaches the point. Metals (metalness 1) tint their
+// reflections with `albedo` and have no diffuse light; dielectrics reflect
+// 4 percent head-on. `reflections` (0-1) adds the sky and ground mirrored in
+// the surface, blurred by its roughness.
+vec3 ShadeSurfacePbr(vec3 position, vec3 albedo, vec3 N, float roughness, float metalness, float occlusion, float sun,
+                     float reflections)
 {
     vec3 V = normalize(viewPos - position);
     vec3 L = normalize(sunDirection);
@@ -112,12 +129,27 @@ vec3 ShadeSurfaceLit(vec3 position, vec3 albedo, vec3 N, float roughness, float 
     float D = a2 / (PI * d * d);
     float k = (roughness + 1.0) * (roughness + 1.0) / 8.0;
     float G = (NdotV / (NdotV * (1.0 - k) + k)) * (NdotL / (NdotL * (1.0 - k) + k));
-    float F = 0.04 + 0.96 * pow(1.0 - max(dot(H, V), 0.0), 5.0);
-    float specular = (D * G * F) / max(4.0 * NdotV * NdotL, 1e-3);
+    vec3 F0 = mix(vec3(0.04), albedo, metalness);
+    vec3 F = F0 + (1.0 - F0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
+    vec3 specular = (D * G * F) / max(4.0 * NdotV * NdotL, 1e-3);
 
-    vec3 direct = ((1.0 - F) * albedo / PI + specular) * sunColor * NdotL * sun;
-    vec3 ambient = mix(groundAmbient, skyAmbient, N.y * 0.5 + 0.5) * albedo * occlusion;
-    return (direct + ambient) * exposure;
+    vec3 diffuse = albedo * (1.0 - metalness);
+    vec3 direct = ((1.0 - F) * diffuse / PI + specular) * sunColor * NdotL * sun;
+    vec3 ambient = mix(groundAmbient, skyAmbient, N.y * 0.5 + 0.5) * diffuse * occlusion;
+
+    // Above the horizon the sky is seen as the fog colour (what it is drawn
+    // in), usually brighter than the light it sheds; below, the ground.
+    vec3 R = reflect(-V, N);
+    float blur = 0.15 + roughness;
+    vec3 surroundings = mix(groundAmbient, max(fogColor, skyAmbient), smoothstep(-blur, blur, R.y));
+    vec3 reflection = surroundings * EnvironmentSpecular(F0, roughness, NdotV) * occlusion * reflections;
+    return (direct + ambient + reflection) * exposure;
+}
+
+// A dielectric lit by sun and ambient only (nothing mirrored in it).
+vec3 ShadeSurfaceLit(vec3 position, vec3 albedo, vec3 N, float roughness, float occlusion, float sun)
+{
+    return ShadeSurfacePbr(position, albedo, N, roughness, 0.0, occlusion, sun, 0.0);
 }
 
 // As above, with shadows looked up at the point. N is the shading normal
@@ -125,6 +157,17 @@ vec3 ShadeSurfaceLit(vec3 position, vec3 albedo, vec3 N, float roughness, float 
 vec3 ShadeSurface(vec3 position, vec3 albedo, vec3 N, vec3 geometryNormal, float roughness, float occlusion)
 {
     return ShadeSurfaceLit(position, albedo, N, roughness, occlusion, SunVisibility(position, geometryNormal));
+}
+
+// Any surface, metal or not, with the surroundings mirrored in it. Rough
+// dielectrics barely show them (their share is already in the tuned ambient
+// light); smooth ones and metals fully.
+vec3 ShadeSurfaceMetal(vec3 position, vec3 albedo, vec3 N, vec3 geometryNormal, float roughness, float metalness,
+                       float occlusion)
+{
+    float reflections = mix((1.0 - roughness) * (1.0 - roughness), 1.0, metalness);
+    return ShadeSurfacePbr(position, albedo, N, roughness, metalness, occlusion, SunVisibility(position, geometryNormal),
+                           reflections);
 }
 
 // How much of the view to a point is hidden by fog: the overall haze (using

@@ -219,6 +219,7 @@ namespace game
         {
             speed *= settings.backwardSpeedScale;
         }
+        speed *= std::clamp(command.speedScale, 0.0f, 1.0f);
 
         const Vector3 forward = ForwardFromYaw(controller->yaw);
         const Vector3 right = RightFromYaw(controller->yaw);

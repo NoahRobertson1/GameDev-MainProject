@@ -10,12 +10,16 @@ Assets are listed in assets.json next to this script. Downloads are checked
 against the size or checksum the source publishes, and their SHA-256 is
 recorded in assets.lock.json on first download so later downloads can be
 compared with it. Uses only the Python standard library; model processing
-runs Blender in the background (see blender/).
+runs Blender in the background (see blender/) and sound processing runs
+ffmpeg.
 """
 
 import argparse
+import array
 import hashlib
+import io
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -230,10 +234,297 @@ def is_fetched_built(asset):
     return True
 
 
+# ------------------------------------------------------------- Sonniss sounds
+#
+# One recording from a Sonniss GDC Game Audio Bundle (free; licence in
+# ATTRIBUTION.md). The bundles are tens of gigabytes of zips, so only the
+# recording itself is read out of its zip, using HTTP range requests; zipfile
+# checks it against the CRC-32 stored in the zip. Clips are then cut from it
+# (see "Sound clips" below).
+
+SONNISS_BUNDLES = {
+    "2016": (6, "Sonniss.com%20-%20GDC%202016-%20Game%20Audio%20Bundle%20Part%20{part}of{parts}.zip"),
+    "2017": (9, "Sonniss.com%20-%20GDC%202017%20-%20Game%20Audio%20Bundle%20Part%20{part}of{parts}.zip"),
+    "2018": (8, "Sonniss.com%20-%20GDC%202018%20-%20Game%20Audio%20Bundle%20Part%20{part}of{parts}.zip"),
+    "2020": (14, "Sonniss.com%20-%20GDC%202020%20-%20Game%20Audio%20Bundle%20Part{part}of{parts}.zip"),
+    "2023": (14, "Sonniss.com-GDC2023-GameAudioBundle{part}of{parts}.zip"),
+    "2024": (9, "Sonniss.com-GDC2024-GameAudioBundle{part}of{parts}.zip"),
+}
+
+
+class RangeReader(io.RawIOBase):
+    """A remote file read with HTTP range requests, so zipfile can seek in it."""
+
+    def __init__(self, url):
+        self.url = url
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": USER_AGENT}, method="HEAD"),
+                                    timeout=60) as response:
+            self.size = int(response.headers["Content-Length"])
+        self.position = 0
+        self.buffer_start = 0
+        self.buffer = b""
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.position
+
+    def seek(self, offset, whence=io.SEEK_SET):
+        base = {io.SEEK_SET: 0, io.SEEK_CUR: self.position, io.SEEK_END: self.size}[whence]
+        self.position = base + offset
+        return self.position
+
+    def read(self, count=-1):
+        if count is None or count < 0:
+            count = self.size - self.position
+        count = min(count, self.size - self.position)
+        if count <= 0:
+            return b""
+        offset = self.position - self.buffer_start
+        if not (0 <= offset and offset + count <= len(self.buffer)):
+            end = min(self.size, self.position + max(count, 4 << 20)) - 1
+            headers = {"User-Agent": USER_AGENT, "Range": f"bytes={self.position}-{end}"}
+            with urllib.request.urlopen(urllib.request.Request(self.url, headers=headers), timeout=120) as response:
+                # A server ignoring Range would send the whole (multi-gigabyte) file.
+                if response.status != 206:
+                    raise RuntimeError(f"{self.url}: range request refused (HTTP {response.status})")
+                self.buffer = response.read(end - self.position + 1)
+            self.buffer_start = self.position
+            offset = 0
+        data = self.buffer[offset:offset + count]
+        self.position += len(data)
+        return data
+
+    def readinto(self, target):
+        data = self.read(len(target))
+        target[:len(data)] = data
+        return len(data)
+
+
+def sonniss_source(asset):
+    # The 2017 and 2018 zips wrap everything in a folder named after the zip; it is dropped here.
+    parts = asset["member"].split("/")
+    if parts[0].startswith("Sonniss.com"):
+        parts = parts[1:]
+    return SOURCES / "sonniss" / asset["bundle"] / Path(*parts)
+
+
+def fetch_sonniss(asset, lock):
+    target = sonniss_source(asset)
+    key = f"sonniss/{asset['bundle']}/{target.name}"
+    if target.exists():
+        print(f"  {asset['name']}: already downloaded")
+        check_lock(lock, key, target)
+        return
+    parts, pattern = SONNISS_BUNDLES[asset["bundle"]]
+    url = "https://downloads.sonniss.com/" + pattern.format(part=asset["part"], parts=parts)
+    archive = zipfile.ZipFile(RangeReader(url))
+    info = archive.getinfo(asset["member"])
+    print(f"  {asset['name']}: reading {target.name} ({info.file_size / 1e6:.1f} MB) from GDC {asset['bundle']} part {asset['part']}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    partial = target.with_name(target.name + ".partial")
+    with archive.open(info) as source, open(partial, "wb") as file:
+        shutil.copyfileobj(source, file, 4 << 20)  # zipfile raises if the CRC-32 does not match
+    partial.replace(target)
+    print("    CRC-32 matches the bundle's zip")
+    check_lock(lock, key, target)
+
+
+def build_sonniss(asset):
+    source = sonniss_source(asset)
+    if not source.exists():
+        raise RuntimeError(f"{asset['name']}: {source.name} is missing (run fetch first)")
+    build_sound(asset, lambda clip: source)
+
+
+def is_fetched_sonniss(asset):
+    return sonniss_source(asset).exists()
+
+
+# ------------------------------------------------------------- Kenney sound packs
+#
+# A CC0 audio pack from kenney.nl (a zip of OGG files). Each clip names its
+# file in the pack with "file".
+
+def kenney_zip(asset):
+    return SOURCES / "kenney" / Path(asset["url"]).name
+
+
+def fetch_kenney(asset, lock):
+    archive = kenney_zip(asset)
+    if not archive.exists():
+        print(f"  {asset['name']}: downloading {archive.name}")
+        download(asset["url"], archive)
+    else:
+        print(f"  {asset['name']}: already downloaded")
+    check_lock(lock, f"kenney/{archive.name}", archive)
+    with zipfile.ZipFile(archive) as files:
+        files.extractall(archive.with_suffix(""))
+
+
+def build_kenney(asset):
+    folder = kenney_zip(asset).with_suffix("")
+    if not folder.exists():
+        raise RuntimeError(f"{asset['name']}: {folder.name} is missing (run fetch first)")
+    build_sound(asset, lambda clip: folder / clip["file"])
+
+
+def is_fetched_kenney(asset):
+    return kenney_zip(asset).exists()
+
+
+# ------------------------------------------------------------- Sound clips
+#
+# ffmpeg cuts clips out of a recording and writes them to
+# assets/sounds/<output>/<clipName>_NN.ogg (Ogg Vorbis, 48 kHz). Per asset
+# (each clip may override): "channels" (1 = mono, for sounds placed in the
+# world), "peak" (dBFS each clip is normalised to; -6 by default, leaving
+# headroom for the encoder's overshoot), "fadeIn"/"fadeOut"
+# (seconds). A clip is either explicit, {"start", "length"} (seconds), or
+# {"auto": {"from", "to", "count", "length", "threshold", "minGap"}}: up to
+# `count` clips starting at the sharpest onsets (envelope rising past
+# `threshold` dB below the range's loudest moment, at least `minGap` seconds
+# apart), so footstep or impact takes split themselves. {"loop": true} on an
+# explicit clip crossfades its end into its start so it repeats seamlessly.
+
+SOUND_RATE = 48000
+ANALYSIS_RATE = 8000
+
+
+def find_ffmpeg():
+    candidates = [shutil.which("ffmpeg"), str(Path.home() / "AppData/Local/Microsoft/WinGet/Links/ffmpeg.exe")]
+    for candidate in candidates:
+        if candidate and Path(candidate).exists():
+            return candidate
+    raise RuntimeError("ffmpeg not found: install it (winget install Gyan.FFmpeg) or add it to PATH")
+
+
+def run_ffmpeg(arguments, capture_stdout=False):
+    command = [find_ffmpeg(), "-hide_banner", "-nostdin", "-loglevel", "info"] + arguments
+    result = subprocess.run(command, capture_output=True)
+    if result.returncode != 0:
+        print(result.stderr.decode("utf-8", "replace")[-3000:], file=sys.stderr)
+        raise RuntimeError("ffmpeg failed")
+    return result.stdout if capture_stdout else result.stderr.decode("utf-8", "replace")
+
+
+def detect_onsets(source, settings):
+    """Clip start times (seconds) at the clearest onsets in [from, to)."""
+    start, end = settings.get("from", 0.0), settings.get("to")
+    arguments = ["-ss", str(start)] + (["-t", str(end - start)] if end is not None else [])
+    raw = run_ffmpeg(arguments + ["-i", str(source), "-ac", "1", "-ar", str(ANALYSIS_RATE), "-f", "s16le", "-"],
+                     capture_stdout=True)
+    samples = array.array("h")
+    samples.frombytes(raw[:len(raw) // 2 * 2])
+    hop = ANALYSIS_RATE // 200  # 5 ms
+    envelope = [max(1, max(abs(v) for v in samples[i:i + hop])) for i in range(0, len(samples) - hop, hop)]
+    decibels = [20.0 * math.log10(v / 32768.0) for v in envelope]
+    threshold = max(decibels) + settings.get("threshold", -30.0)
+    min_gap = settings.get("minGap", 0.3)
+    length = settings["length"]
+    onsets = []
+    for i in range(1, len(decibels)):
+        time = i * 0.005
+        if decibels[i] > threshold >= decibels[i - 1] and (not onsets or time - onsets[-1][0] >= min_gap):
+            onsets.append((time, max(decibels[i:i + 40])))
+    # Keep clips whole inside the range, then the loudest `count` of them, in time order.
+    usable = [o for o in onsets if o[0] + length <= len(decibels) * 0.005]
+    best = sorted(sorted(usable, key=lambda o: -o[1])[:settings.get("count", len(usable))])
+    return [start + time for time, _ in best]
+
+
+def duration(source):
+    log = run_ffmpeg(["-i", str(source), "-f", "null", "-"])
+    hours, minutes, seconds = re.search(r"Duration: (\d+):(\d+):([\d.]+)", log).groups()
+    return int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+
+
+def peak_level(source, start, length):
+    # In floating point (volumedetect works in 16 bits and stops at 0 dB) and at
+    # the output rate, since resampling can raise peaks between the original samples.
+    log = run_ffmpeg(["-ss", f"{start:.4f}", "-t", f"{length:.4f}", "-i", str(source), "-af",
+                      f"aresample={SOUND_RATE},aformat=sample_fmts=flt,astats=measure_perchannel=none:measure_overall=Peak_level",
+                      "-f", "null", "-"])
+    match = re.search(r"Peak level dB:\s*(-?[\d.]+|-inf)", log)
+    return float(match.group(1)) if match and match.group(1) != "-inf" else 0.0
+
+
+def write_clip(source, target, start, length, options):
+    if options.get("filter"):
+        # Shape the sound first (EQ, compression), then cut and normalise the
+        # result, so the peak is measured after the filter has changed it.
+        span = length + (options.get("loopBlend", 2.0) if options.get("loop") else 0.0)
+        shaped = target.with_suffix(".shaped.wav")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        run_ffmpeg(["-y", "-ss", f"{start:.4f}", "-t", f"{span:.4f}", "-i", str(source), "-af", options["filter"],
+                    "-ar", str(SOUND_RATE), "-c:a", "pcm_f32le", str(shaped)])
+        try:
+            write_clip(shaped, target, 0.0, length, {key: value for key, value in options.items() if key != "filter"})
+        finally:
+            shaped.unlink()
+        return
+    channels = options.get("channels", 1)
+    fade_in = options.get("fadeIn", 0.004)
+    fade_out = min(options.get("fadeOut", 0.05), length * 0.5)
+    gain = options.get("peak", -6.0) - peak_level(source, start, length)
+    if options.get("loop"):
+        # The recording continues past the clip: blend that continuation over the
+        # clip's opening so its end leads straight back into its start.
+        blend = options.get("loopBlend", 2.0)
+        graph = (f"[0:a]asplit=2[main][next];"
+                 f"[main]atrim=0:{length},asetpts=PTS-STARTPTS,asplit=2[m1][m2];"
+                 f"[m1]atrim=0:{blend},afade=t=in:d={blend}[head];"
+                 f"[m2]atrim={blend},asetpts=PTS-STARTPTS[rest];"
+                 f"[next]atrim={length}:{length + blend},asetpts=PTS-STARTPTS,afade=t=out:d={blend}[tail];"
+                 f"[head][tail]amix=inputs=2:normalize=0[joined];"
+                 f"[joined][rest]concat=n=2:v=0:a=1,volume={gain:.2f}dB[out]")
+        span = length + blend
+    else:
+        fades = (f"afade=t=in:d={fade_in}," if fade_in > 0 else "")
+        fades += f"afade=t=out:st={length - fade_out:.4f}:d={fade_out}," if fade_out > 0 else ""
+        graph = f"[0:a]atrim=0:{length},asetpts=PTS-STARTPTS,{fades}volume={gain:.2f}dB[out]"
+        span = length
+    target.parent.mkdir(parents=True, exist_ok=True)
+    run_ffmpeg(["-y", "-ss", f"{start:.4f}", "-t", f"{span:.4f}", "-i", str(source), "-filter_complex", graph,
+                "-map", "[out]", "-ac", str(channels), "-ar", str(SOUND_RATE), "-c:a", "libvorbis", "-q:a",
+                str(options.get("quality", 5)), str(target)])
+
+
+def build_sound(asset, source_for_clip):
+    target = OUTPUT / "sounds" / asset.get("output", asset["name"])
+    prefix = asset.get("clipName", asset["name"])
+    defaults = {key: asset[key] for key in ("channels", "peak", "fadeIn", "fadeOut", "quality", "filter") if key in asset}
+    count = 0
+    if target.exists():
+        for old in target.glob(f"{prefix}_*.ogg"):
+            old.unlink()  # Only ever pipeline output
+    for clip in asset["clips"]:
+        options = defaults | {key: value for key, value in clip.items() if key not in ("auto", "start", "length", "file")}
+        source = source_for_clip(clip)
+        if "auto" in clip:
+            settings = clip["auto"]
+            preroll = settings.get("preroll", 0.01)
+            starts = [max(0.0, onset - preroll) for onset in detect_onsets(source, settings)]
+            length = settings["length"]
+        else:
+            starts = [clip.get("start", 0.0)]
+            length = clip["length"] if "length" in clip else duration(source) - starts[0]
+        for start in starts:
+            count += 1
+            write_clip(source, target / f"{prefix}_{count:02d}.ogg", start, length, options)
+    print(f"  {asset['name']}: {count} clip{'s' if count != 1 else ''} -> {target.relative_to(ROOT)}")
+
+
 KINDS = {
     "ambientcg-texture": (fetch_ambientcg, build_ambientcg, is_fetched_ambientcg),
     "polyhaven-model": (fetch_polyhaven, build_polyhaven, is_fetched_polyhaven),
     "built-model": (fetch_built, build_built, is_fetched_built),
+    "sonniss-sound": (fetch_sonniss, build_sonniss, is_fetched_sonniss),
+    "kenney-sound": (fetch_kenney, build_kenney, is_fetched_kenney),
 }
 
 

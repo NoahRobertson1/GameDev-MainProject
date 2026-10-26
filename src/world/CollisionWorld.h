@@ -1,9 +1,11 @@
 #pragma once
 
 #include "world/Entity.h"
+#include "world/HitMesh.h"
 #include "world/WorldQuery.h"
 
 #include <cstdint>
+#include <memory>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -13,7 +15,9 @@ namespace game
     class World;
 
     // WorldQuery over the ground (flat at y = 0 unless a height function is
-    // set) plus the upright box and cylinder Colliders in the World.
+    // set) plus the upright box and cylinder Colliders in the World. Rays also
+    // test the triangles of models whose colliders carry a HitMesh, in place
+    // of those colliders' simple shapes.
     //
     // Static shapes (buildings, trees, rocks) are built once and sorted into
     // a grid of square cells, so a query only tests the shapes near it, not
@@ -30,15 +34,29 @@ namespace game
         void UpdateMovable(const World& world);
         void Clear();
 
+        // How a shape behaves for rays and footsteps.
+        struct ShapeProperties
+        {
+            SurfaceMaterial material = SurfaceMaterial::Wood;
+            bool playerOnly = false;
+        };
+
         // Static box centred at `centre`, `size` full extents, rotated by yaw about Y.
-        void AddBox(EntityID entity, Vector3 centre, Vector3 size, float yaw);
+        void AddBox(EntityID entity, Vector3 centre, Vector3 size, float yaw, ShapeProperties properties = {});
         // Static upright cylinder centred at `centre`.
-        void AddCylinder(EntityID entity, Vector3 centre, float radius, float height);
+        void AddCylinder(EntityID entity, Vector3 centre, float radius, float height, ShapeProperties properties = {});
+        // Static triangles for rays only, placed by `transform` (model to world:
+        // scale, then rotation, then translation, as the renderer draws it).
+        void AddMesh(EntityID entity, std::shared_ptr<const HitMesh> mesh, Matrix transform, ShapeProperties properties = {});
 
         // Uneven ground; an empty function means flat ground at y = 0.
         void SetGround(GroundHeightFunction function) { ground = std::move(function); }
+        // What the ground is made of; an empty function means dirt everywhere.
+        void SetGroundMaterial(GroundMaterialFunction function) { groundMaterial = std::move(function); }
+        SurfaceMaterial GroundMaterial(float x, float z) const;
 
         std::size_t ShapeCount() const { return boxes.size() + cylinders.size() + MovableShapeCount(); }
+        std::size_t MeshCount() const { return meshes.size(); }
         std::size_t MovableShapeCount() const { return movableBoxes.size() + movableCylinders.size(); }
         float CellSize() const { return cellSize; }
 
@@ -57,6 +75,7 @@ namespace game
             Vector3 half;   // Half extents in the box's own axes
             float cosYaw;
             float sinYaw;
+            ShapeProperties properties;
         };
 
         struct Cylinder
@@ -65,11 +84,24 @@ namespace game
             Vector3 centre;
             float radius;
             float halfHeight;
+            ShapeProperties properties;
         };
 
-        // Grid cells hold static shape indices; cylinders are marked by the top bit.
+        struct Mesh
+        {
+            EntityID entity;
+            std::shared_ptr<const HitMesh> mesh;
+            Matrix toLocal;   // World to model space
+            BoundingBox bounds; // In world space
+            ShapeProperties properties;
+        };
+
+        // Grid cells hold static shape indices; cylinders and meshes are
+        // marked by the top two bits.
         using ShapeRef = std::uint32_t;
         static constexpr ShapeRef CylinderBit = 0x80000000u;
+        static constexpr ShapeRef MeshBit = 0x40000000u;
+        static constexpr ShapeRef IndexMask = ~(CylinderBit | MeshBit);
 
         void AddCollider(const World& world, EntityID entity, bool movableOnly);
         void Insert(ShapeRef shape, float minX, float minZ, float maxX, float maxZ);
@@ -84,9 +116,11 @@ namespace game
         std::optional<RayHit> RaycastGround(Vector3 origin, Vector3 direction, float maxDistance) const;
 
         GroundHeightFunction ground;
+        GroundMaterialFunction groundMaterial;
         float cellSize;
         std::vector<Box> boxes;          // Static
         std::vector<Cylinder> cylinders; // Static
+        std::vector<Mesh> meshes;        // Static, rays only
         std::unordered_map<std::int64_t, std::vector<ShapeRef>> cells;
         std::vector<Box> movableBoxes;   // Tested by every query
         std::vector<Cylinder> movableCylinders;
@@ -95,6 +129,7 @@ namespace game
         // can sit in several cells.
         mutable std::vector<std::uint32_t> boxStamps;
         mutable std::vector<std::uint32_t> cylinderStamps;
+        mutable std::vector<std::uint32_t> meshStamps;
         mutable std::uint32_t queryStamp = 0;
     };
 }

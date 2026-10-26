@@ -2,6 +2,7 @@
 
 #include "data/RegionData.h"
 #include "data/TerrainGeneratorData.h"
+#include "core/LoadMessages.h"
 
 #include <filesystem>
 #include <optional>
@@ -16,14 +17,7 @@ namespace game
     // Angles in the files are in degrees (easier to write by hand) and are
     // converted to radians. Missing optional values keep the structs'
     // defaults. Wrong types, missing required values and unknown names are
-    // errors: the loader returns nothing and `error` says what and where, e.g.
-    // "locations/farmhouse.json: objects[3].size: expected 3 numbers".
-    // Unrecognised keys (usually typos) are reported in `warnings`.
-    struct LoadMessages
-    {
-        std::string error;
-        std::vector<std::string> warnings;
-    };
+    // errors (see LoadMessages).
 
     std::optional<AssetCatalogue> ParseAssetCatalogue(std::string_view json, std::string_view fileName, LoadMessages& messages);
     std::optional<LocationDefinition> ParseLocation(std::string_view json, std::string_view fileName, LoadMessages& messages);

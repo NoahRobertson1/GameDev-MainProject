@@ -10,6 +10,12 @@ Single-player first-person survival horror / exploration shooter built with C++2
 
 **Milestone 3 — World Foundation: complete.** The world is now built from data files instead of code: a 640 × 640 m sample region (500 × 500 m of it playable) with heightmap terrain (rolling hills, a rocky ridgeline, two wetlands with standing water, a dirt road), four ground materials blended by a splatmap, a farmstead location, and about 20,000 scattered trees, saplings, rocks, fallen logs, stumps and ferns placed from a fixed seed. Everything solid has collision, kept in a spatial grid so queries stay fast. Rendering draws only what is in view (frustum culling) out to 400 m, with distant trees drawn as impostors (baked pictures on flat cards). On an RTX 5060 Ti (Release, 1280x720, `--uncapped`) it runs at about 210–300 fps at ground level depending on the view; loading the region takes about 4 s. Grass grows over the ground near the player (short, tall, dry and flowering tufts, swaying in the wind), and a low ground mist collects in valleys and over the wetlands. The forest mixes firs, tall pines, young firs and saplings. See [data/README.md](data/README.md) for the data files and the terrain tool, and [tools/asset_pipeline/README.md](tools/asset_pipeline/README.md) for the asset pipeline that downloads and prepares every third-party asset. The farmstead is the region's handcrafted location. Its farmhouse is an abandoned house modelled in code (`tools/asset_pipeline/blender/build_farmhouse.py`): weathered siding, a rusty corrugated roof, a stone foundation, boarded-up windows, a porch and a plank door. Around it are a chest and a supply crate whose lids open, a car left under a tarp, and some clutter in the yard.
 
+**Milestone 4 — Combat: complete.** The player carries a Karabiner 98k bolt-action rifle (modelled in code part by part from the real rifle's dimensions, with textures baked in Blender: worn blued steel, a polished bolt, oiled walnut; `tools/asset_pipeline/blender/build_rifle.py`), held in first person with its own lighting and shadows. Shoot with the left mouse button and raise the sights with the right: the front post lines up in the rear notch, the view narrows slightly, and the sights drift with breathing. After every shot the bolt is worked by hand, flipping the spent 7.92×57 mm case out of the port: it tumbles off to the right, bounces (more on rock and wood than on grass or mud), is heard on whatever it lands on, and stays lying where it stops (the last 40 are kept), and **R** loads rounds into the magazine one at a time (firing stops the loading after the current round). Five in the magazine plus one in the chamber, 15 spare rounds, shown at the bottom right. Bullets are simulated in flight at 760 m/s, slowing and dropping with distance, and strike terrain, trees, rocks, buildings and vehicles with dust, splinters or sparks, a hole, and a sound matching the material. Damage goes through hitboxes (a head hit counts 2.5 times). A practice range 20 m from the spawn point has a shooting bench and three straw training dummies at 10, 25 and 50 m: two body hits or one head hit knock one down, and it stands back up after 8 seconds.
+
+Bullets strike what is drawn: rocks, trees (trunks and branches, not needles), logs, stumps and the car are tested against the models' own triangles, while the player still collides with their simple shapes.
+
+The game now has **sound**: the rifle (layered recordings that change with distance: the crack, weight and boom up close, the echo off open ground at tens of metres, a dull report far away, arriving after the time sound takes to travel; the forest goes quiet for a moment after your own shot), bullet impacts by material, footsteps by surface (forest floor, grass, mud, rock, wood) and speed, doors, container lids, and a forest around you: quiet birdsong, and now and then a gust of wind through the pines. Sounds are placed left and right and fade with distance. Everything loud (shots, impacts, footsteps, doors) is also recorded as a *noise* with how far it carries, ready for the enemies' hearing in Milestone 5. The sounds come from Sonniss's free GDC game audio bundles and Kenney's CC0 impact sounds (see [ATTRIBUTION.md](ATTRIBUTION.md)); the asset pipeline downloads only the recordings needed and cuts them into clips with ffmpeg.
+
 The game starts on a **main menu**; choose *Play Game* to enter the world.
 
 **Asset test (complete, before Milestone 2):** the test scene used 200 Poly Haven fir trees (with distance-based levels of detail) on an AmbientCG forest-floor texture, drawn with a lit PBR shader, instancing, sun shadows (4096 px shadow map following the camera, soft-filtered) and height fog. On an RTX 5060 Ti (Release build, 1280x720, `--uncapped`) it ran at about 150 fps with shadows (about 290 fps without), and 135 fps in the worst case: the whole forest in view at full detail with shadows (31.6 M triangles).
@@ -19,7 +25,7 @@ The game starts on a **main menu**; choose *Play Game* to enter the world.
 * CMake 3.25 or newer. Configure and build with the same CMake: if a build fails with "CMake … or higher is required", Visual Studio's bundled CMake tried to reconfigure, and running `cmake --preset default` again fixes it
 * A C++20 compiler (developed with Visual Studio 2022 / MSVC 14.44 on Windows)
 * An internet connection for the first configure, which downloads raylib 6.0 and nlohmann/json into `build/_deps`
-* Only to rebuild assets: Python 3 and Blender 4.2 or newer (see [tools/asset_pipeline/README.md](tools/asset_pipeline/README.md))
+* Only to rebuild assets: Python 3, Blender 4.2 or newer (models) and ffmpeg (sounds) (see [tools/asset_pipeline/README.md](tools/asset_pipeline/README.md))
 
 ## Building and running
 
@@ -47,6 +53,8 @@ Command-line options:
 * `--region FILE` — the region to play, relative to `data/` (default `regions/sample_region/region.json`)
 * `--view X,Y,Z,YAW,PITCH` — development: start with the fly camera at this spot (degrees; yaw 0 looks north, −Z), e.g. to compare performance from the same place
 * `--screenshot FILE` — development: with `--quit-after-frames`, save the last frame as a PNG in the working directory
+* `--player X,Z,YAW,PITCH` — development: start the player at this spot (degrees) instead of the spawn point, e.g. `--player 3.9,50,-92,-1` behind the practice range's bench
+* `--aim`, `--fire-at F1,F2,...`, `--reload-at F1,F2,...` — development: keep the sights raised, and fire or reload on those frames, to check the rifle in a recorded run
 * `--help` — show usage
 
 ## Testing
@@ -75,6 +83,9 @@ ctest --preset unit    # unit tests only (no window or GPU needed)
 | Run (forwards only) | Hold Left Shift |
 | Crouch | Hold Left Ctrl or C |
 | Interact (doors, containers) | E |
+| Fire | Left mouse button |
+| Aim down the sights | Hold right mouse button |
+| Reload (one round at a time) | R |
 | Fly camera on / off (debug) | F2 — then W A S D, E / Q up / down, Shift faster |
 | Debug overlay | F3 (shown by default in Debug builds) |
 | Level of detail: auto / highest / lowest | F4 |
@@ -84,21 +95,25 @@ ctest --preset unit    # unit tests only (no window or GPU needed)
 
 ## Project layout
 
-The source tree follows the module plan in the design document (section 12.3). Only the modules needed so far exist; the rest (combat, AI, audio, save/load, narrative) will be added as their milestones begin.
+The source tree follows the module plan in the design document (section 12.3). Only the modules needed so far exist; the rest (AI, save/load, narrative) will be added as their milestones begin.
 
 ```text
 src/
 ├── main.cpp           Entry point: argument parsing, logging setup
 ├── core/              Application / main loop, logging, input
 ├── world/             Entities, components, World, collision, terrain, region loading, scattering
-├── player/            First-person controller: movement, crouching, look, camera
+├── player/            First-person controller: movement, crouching, look, camera, footsteps
 ├── interaction/       Finding what the player is looking at; doors and containers
-├── render/            Shaders, models, terrain, impostors, culling; draws the world (never changes it)
-├── ui/                Main menu and in-game HUD (crosshair, prompts, messages)
+├── combat/            Firearms (bolt, loading, recoil, spread), bullets in flight, damage, practice targets
+├── audio/             Sound definitions, distance and stereo placement, playback and ambience
+├── render/            Shaders, models, terrain, impostors, culling, impact effects, the rifle in first
+│                      person; draws the world (never changes it)
+├── ui/                Main menu and in-game HUD (crosshair, prompts, ammunition, messages)
 └── debug/             Fly camera and on-screen diagnostics
 data/                  Game data, no behaviour: tuning structs, the asset catalogue, regions
-                       (terrain images, roads, wetlands, scatter rules) and locations (JSON)
-assets/                Game-ready models, textures and shaders (committed)
+                       (terrain images, roads, wetlands, scatter rules), locations, weapons and
+                       sounds (JSON)
+assets/                Game-ready models, textures, sounds and shaders (committed)
 assets_src/            Raw downloaded source assets (git-ignored; see ATTRIBUTION.md)
 tools/                 region_tool (terrain generator) and the asset pipeline (Python + Blender)
 tests/                 Unit tests (small in-repo test framework)

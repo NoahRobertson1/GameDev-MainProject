@@ -1,5 +1,6 @@
 #pragma once
 
+#include "data/CombatData.h"
 #include "data/RegionData.h"
 #include "world/Terrain.h"
 
@@ -23,7 +24,7 @@ namespace game
     // area, and the player at the spawn point.
     //
     // Models get the collider listed for them in the asset catalogue, scaled
-    // with the object.
+    // with the object. Practice targets use `target`.
     RegionBuildStats BuildRegion(World& world, const RegionDefinition& region, const AssetCatalogue& catalogue,
-                                 const Terrain& terrain);
+                                 const Terrain& terrain, const PracticeTargetDefinition& target = {});
 }

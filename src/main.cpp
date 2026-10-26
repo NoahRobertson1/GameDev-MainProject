@@ -9,6 +9,7 @@
 #include <iostream>
 #include <optional>
 #include <string_view>
+#include <vector>
 
 namespace
 {
@@ -21,6 +22,10 @@ namespace
                      "  --region FILE           Region to play, relative to data/ (default regions/sample_region/region.json)\n"
                      "  --view X,Y,Z,YAW,PITCH  Development: start with the fly camera here (degrees; yaw 0 looks north, -Z)\n"
                      "  --screenshot FILE       Development: save the last frame (with --quit-after-frames) as a PNG\n"
+                     "  --player X,Z,YAW,PITCH  Development: start the player here (degrees) instead of the spawn point\n"
+                     "  --aim                   Development: keep the sights raised\n"
+                     "  --fire-at F1,F2,...     Development: fire on these frames\n"
+                     "  --reload-at F1,F2,...   Development: reload on these frames\n"
                      "  --uncapped              Benchmark: no V-Sync or frame cap; log frame times while playing\n"
                      "  --quit-after-frames N   Exit automatically after N frames (used by the smoke tests)\n"
                      "  --help                  Show this message\n";
@@ -56,6 +61,24 @@ namespace
         return values;
     }
 
+    // Comma-separated frame numbers, e.g. "60,140,220".
+    std::optional<std::vector<std::uint64_t>> ParseFrames(std::string_view text)
+    {
+        std::vector<std::uint64_t> frames;
+        while (!text.empty())
+        {
+            const std::size_t comma = text.find(',');
+            const std::optional<std::uint64_t> frame = ParseCount(text.substr(0, comma));
+            if (!frame)
+            {
+                return std::nullopt;
+            }
+            frames.push_back(*frame);
+            text = comma == std::string_view::npos ? std::string_view{} : text.substr(comma + 1);
+        }
+        return frames;
+    }
+
     // Returns std::nullopt if the arguments are invalid or --help was requested.
     std::optional<game::ApplicationConfig> ParseArguments(int argc, char** argv)
     {
@@ -86,6 +109,31 @@ namespace
                 config.startViewPosition = Vector3{ (*values)[0], (*values)[1], (*values)[2] };
                 config.startViewYaw = (*values)[3];
                 config.startViewPitch = (*values)[4];
+            }
+            else if (argument == "--player" && i + 1 < argc)
+            {
+                const std::optional<std::array<float, 4>> values = ParseNumbers<4>(argv[++i]);
+                if (!values)
+                {
+                    std::cerr << "--player expects X,Z,YAW,PITCH\n";
+                    return std::nullopt;
+                }
+                config.startPlayer = Vector3{ (*values)[0], (*values)[1], (*values)[2] };
+                config.startPlayerPitch = (*values)[3];
+            }
+            else if (argument == "--aim")
+            {
+                config.scriptedAim = true;
+            }
+            else if ((argument == "--fire-at" || argument == "--reload-at") && i + 1 < argc)
+            {
+                const std::optional<std::vector<std::uint64_t>> frames = ParseFrames(argv[++i]);
+                if (!frames)
+                {
+                    std::cerr << argument << " expects frame numbers, e.g. 60,140\n";
+                    return std::nullopt;
+                }
+                (argument == "--fire-at" ? config.scriptedFireFrames : config.scriptedReloadFrames) = *frames;
             }
             else if (argument == "--screenshot" && i + 1 < argc)
             {

@@ -49,7 +49,9 @@ namespace game
         int useNormalMapLoc = -1;
         int useRoughnessMapLoc = -1;
         int useOcclusionMapLoc = -1;
+        int useMetalnessMapLoc = -1;
         int roughnessFactorLoc = -1;
+        int metalnessFactorLoc = -1;
         int alphaCutoffLoc = -1;
     };
 }

@@ -162,4 +162,35 @@ namespace game
         Simulate(world, 2.0f);
         CHECK(Near(world.Transforms().Get(lid)->rotation.x, -world.Containers().Get(crate)->openAngle));
     }
+
+    TEST_CASE(InteractionDoorsAndLidsAreHeard)
+    {
+        World world;
+        const EntityID door = AddDoor(world, 0.0f, -1.0f);
+        const SoundId opened = SoundIdFromName("door_open");
+        const SoundId shut = SoundIdFromName("door_close");
+
+        Interact(world, door);
+        CHECK(world.PendingSoundCues().size() == 1 && world.PendingSoundCues().front().sound == opened);
+        CHECK(world.Noises().size() == 1 && world.Noises().front().kind == NoiseKind::Door);
+        world.TakeSoundCues();
+
+        Simulate(world, 2.0f);
+        CHECK(world.PendingSoundCues().empty()); // Nothing while it swings or stands open
+
+        // Shutting is heard when the door reaches its frame, not when it starts to move.
+        Interact(world, door);
+        CHECK(world.PendingSoundCues().empty());
+        Simulate(world, 2.0f);
+        CHECK(world.PendingSoundCues().size() == 1 && world.PendingSoundCues().front().sound == shut);
+        world.TakeSoundCues();
+
+        const EntityID crate = AddCrate(world, { 3.0f, 0.5f, -1.0f }, {});
+        Interact(world, crate);
+        CHECK(world.TakeSoundCues().front().sound == SoundIdFromName("lid_open"));
+        Simulate(world, 2.0f);
+        Interact(world, crate);
+        Simulate(world, 2.0f);
+        CHECK(world.PendingSoundCues().size() == 1 && world.PendingSoundCues().front().sound == SoundIdFromName("lid_close"));
+    }
 }

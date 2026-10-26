@@ -6,7 +6,9 @@ Everything the world is built from, as plain data: no behaviour lives here.
 * **`assets.json`**: the asset catalogue. Every model and terrain material the game can use, with levels of detail, draw distances and colliders. Region and location files refer to these by name.
 * **`regions/<name>/region.json`**: a playable region. It sets the terrain (heightmap, splatmap, layer materials), the playable area, the spawn point, placed locations, roads, wetlands and scatter rules, plus a `generator` section used only by `region_tool`.
 * **`regions/<name>/height.png`, `splat.png`**: the terrain images the game loads. `preview.png` is a top-down picture for reference only.
-* **`locations/*.json`**: handcrafted places (the farmhouse) as lists of objects, placed into regions by `region.json`.
+* **`locations/*.json`**: handcrafted places (the farmhouse, the practice range) as lists of objects, placed into regions by `region.json`.
+* **`weapons.json`**: the player's rifle (ammunition, ballistics, accuracy, recoil, handling times, the spent case it throws out) and the practice targets. The fields are explained in `CombatData.h`.
+* **`sounds.json`**: every sound the game plays, by name, the looping ambience and the occasional ambient sounds. See [Sounds](#sounds) below.
 
 The JSON files allow `//` comments. Distances are in metres. Angles are in degrees, and yaw 0 faces north (−Z). Positions in a region are `[x, z]`; positions inside a location are `[x, y, z]` relative to the location's origin, which sits on the ground. Unknown keys are reported as warnings in `logs/game.log`, which catches typos. Missing or mistyped values stop the region from loading, and the error names the file and the field, e.g. `locations/farmhouse.json: objects[3].size: expected 3 numbers`.
 
@@ -63,9 +65,39 @@ A location is a list of objects:
 
 | `type` | `position` is | Other fields |
 | --- | --- | --- |
-| `box` | the centre | `size`, `rotation` or `yaw`, `color`, `solid` (tilted boxes are never solid), `visible` (`false` = collision only, e.g. the walls of a modelled building) |
-| `model` | the model's origin | `model` (from `assets.json`), `yaw`, `scale`, `solid` |
+| `box` | the centre | `size`, `rotation` or `yaw`, `color`, `solid` (tilted boxes are never solid), `visible` (`false` = collision only, e.g. the walls of a modelled building), `material` |
+| `model` | the model's origin | `model` (from `assets.json`), `yaw`, `scale`, `solid`, `material` (overrides the catalogue's) |
 | `door` | the bottom of the hinge edge | `size` (the panel extends along +X), `yaw`, `color`, `openAngle`, `model` (drawn with this model, whose origin is the middle of its hinge edge, instead of a box) |
 | `container` | the centre of the bottom face | `size` (the body, without its lid), `yaw`, `color`, `contents` as `[item, quantity]` pairs, `model` (the body is drawn with this model and the lid with `<model>_lid`, whose origin is its hinge), `hinge` (where the lid turns, relative to `position`; by default the middle of the body's top back edge. Put it on the lid's own back bottom edge, or the open lid floats away from the body) |
 
+| `target` | where it stands | `yaw`. A straw training dummy on a post (its front faces +Z): two rifle hits to the body or one to the head knock it down, and it stands back up a few seconds later (set in `weapons.json`) |
+
+Every object can also have:
+
+* `onGround`: `true` stands it on the terrain directly under it, with `position.y` as the height above that, rather than at the location's ground height. Use it in long locations where the ground rises and falls; targets always do this.
+* `material`: what its collider is made of, which picks the sound and look of bullet impacts and footsteps: `dirt`, `forest`, `grass`, `mud`, `rock`, `wood`, `metal` or `flesh`. Boxes, doors and containers are `wood` unless they say otherwise. In `assets.json`, a model's `collider` can have a `material` too (trees, logs and buildings are wood, rocks are rock, the car is metal). The terrain's material comes from its layers: forest floor, grass, mud, rock.
+
+A model's `collider` only stops characters. Bullets (and other rays) hit the model itself: the opaque triangles of its most detailed level, so they strike a rock's real surface and a tree's trunk and branches but pass through needles and leaves (alpha-blended or alpha-masked materials). Movable things (doors, lids, targets) use their simple shapes for both.
+
 `flattenRadius` and `flattenBlend` tell the terrain generator how much ground to level for the location, and `clearRadius` keeps scattered objects away.
+
+## Sounds
+
+`sounds.json` names every sound gameplay can ask for. Each one either plays a clip from its `folder` (every `.ogg` there is a variation, picked at random but never the same twice in a row), or is a group of `layers` played together. The rifle shot is three layers that take over from one another with distance: the crack close up, the shot rolling over open ground, and the dull report from far away.
+
+* `volume`, `pitch` and `volumeVariation`: the volume, and random ranges per play.
+* `minDistance`, `maxDistance`, `rolloff`: full volume within `minDistance`, then falling off as in open air (-6 dB per doubling of distance with `rolloff` 1), fading to silence before `maxDistance`.
+* `fade`: four distances for a layer: silent before the first, full volume from the second, fading out from the third and silent beyond the fourth.
+* `delayed`: distant sounds arrive after the time sound takes to travel (`speedOfSound`, 343 m/s), so a shot 350 m away is heard a second after the muzzle flash. Switch it off for sounds that should always feel immediate.
+* `voices`: how many copies of each clip can play at once.
+* `duckAmbience`: how far (0–1) the ambience dips when the sound is heard at full volume, as ears do after a gunshot. It comes back over `duckRecovery` seconds (set once, at the top of the file). Quieter, more distant plays dip it less.
+
+`ambience` lists looping background sounds (`file`, `volume`): at the moment the summer birdsong, kept low. `ambientEvents` lists sounds that happen now and then (at the moment only the gusts of wind):
+
+* `sound`: one of the sounds above.
+* `interval`: seconds from one to the next, picked at random in this range.
+* `distance` and `height`: where it is heard from, in a random direction around the player (a bird in the trees). Without a distance it is heard all around, like the wind.
+* `repeat`, `repeatGap` and `pitch`: a singer sings this many phrases (a random number in the range) from the same place at the same pitch, this many seconds apart, before the next one starts somewhere else.
+* `hush`: seconds it stays silent after a loud sound (one that dips the ambience by 30% or more, such as the player's own shot): the birds go quiet after a gunshot.
+
+Gameplay builds some names from surface materials: `footstep_<material>`, `impact_<material>` and `casing_<material>`, so every material needs one of each. The player's own sounds (footsteps, the rifle) are heard centred at full volume; everything else is placed left or right, fades with distance and is slightly quieter behind the listener. The clips themselves are made by the asset pipeline (`tools/asset_pipeline`). A test checks that every sound has clips on disk.

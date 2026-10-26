@@ -26,11 +26,14 @@ namespace game
             return { a.x + b.x, a.y + b.y, a.z + b.z };
         }
 
-        void SetModelCollider(World& world, EntityID entity, const AssetCatalogue& catalogue, const std::string& model)
+        void SetModelCollider(World& world, EntityID entity, const AssetCatalogue& catalogue, const std::string& model,
+                              std::optional<SurfaceMaterial> material = std::nullopt)
         {
             if (const ModelDefinition* definition = FindModel(catalogue, model); definition != nullptr && definition->collider)
             {
-                world.Colliders().Set(entity, *definition->collider);
+                Collider collider = *definition->collider;
+                collider.material = material.value_or(collider.material);
+                world.Colliders().Set(entity, collider);
             }
         }
 
@@ -49,7 +52,7 @@ namespace game
         // origin is its hinge. The hinge is at `hinge` (relative to the base),
         // by default the middle of the body's top back edge.
         void AddContainer(World& world, Vector3 base, Vector3 size, float yaw, Color color, std::vector<ItemStack> contents,
-                          const std::string& model, std::optional<Vector3> hingeOffset)
+                          const std::string& model, std::optional<Vector3> hingeOffset, SurfaceMaterial material)
         {
             const EntityID body = world.CreateEntity();
             const Vector3 half{ 0.0f, size.y * 0.5f, 0.0f };
@@ -57,13 +60,13 @@ namespace game
             {
                 world.Transforms().Set(body, Transform{ Add(base, half), { 0.0f, yaw, 0.0f } });
                 world.Renderables().Set(body, ShapeRenderable{ ShapeKind::Box, size, color });
-                world.Colliders().Set(body, Collider{ ColliderShape::Box, size });
+                world.Colliders().Set(body, Collider{ ColliderShape::Box, size, {}, material });
             }
             else
             {
                 world.Transforms().Set(body, Transform{ base, { 0.0f, yaw, 0.0f } });
                 world.ModelRenderables().Set(body, ModelRenderable{ ModelIdFromName(model) });
-                world.Colliders().Set(body, Collider{ ColliderShape::Box, size, half });
+                world.Colliders().Set(body, Collider{ ColliderShape::Box, size, half, material });
             }
             world.Interactables().Set(body, Interactable{ InteractionKind::Container, DefaultInteractionTuning.containerReach });
 
@@ -93,7 +96,8 @@ namespace game
         // A door hinged at `hinge` (the bottom of its hinge edge); the panel
         // extends along +X before yaw is applied. Drawn as a box, or with
         // `model`, whose origin is the middle of its hinge edge.
-        void AddDoor(World& world, Vector3 hinge, Vector3 size, float yaw, Color color, float openAngle, const std::string& model)
+        void AddDoor(World& world, Vector3 hinge, Vector3 size, float yaw, Color color, float openAngle, const std::string& model,
+                     SurfaceMaterial material)
         {
             const Vector3 panelOffset{ size.x * 0.5f, 0.0f, 0.0f };
             const EntityID door = world.CreateEntity();
@@ -106,7 +110,7 @@ namespace game
             {
                 world.ModelRenderables().Set(door, ModelRenderable{ ModelIdFromName(model) });
             }
-            Collider collider{ ColliderShape::Box, size, panelOffset };
+            Collider collider{ ColliderShape::Box, size, panelOffset, material };
             collider.movable = true;
             world.Colliders().Set(door, collider);
             world.Interactables().Set(door, Interactable{ InteractionKind::Door, DefaultInteractionTuning.doorReach });
@@ -121,15 +125,20 @@ namespace game
         }
 
         std::size_t BuildLocation(World& world, const LocationPlacement& placement, const AssetCatalogue& catalogue,
-                                  const Terrain& terrain)
+                                  const Terrain& terrain, const PracticeTargetDefinition& targetDefinition)
         {
             const Vector3 origin{ placement.position.x, terrain.Height(placement.position.x, placement.position.y), placement.position.y };
             const float yaw = placement.yaw;
 
             for (const LocationObject& object : placement.location.objects)
             {
-                const Vector3 position = Add(origin, RotateYaw(object.position, yaw));
+                Vector3 position = Add(origin, RotateYaw(object.position, yaw));
+                if (object.onGround)
+                {
+                    position.y = terrain.Height(position.x, position.z) + object.position.y;
+                }
                 const Vector3 rotation{ object.rotation.x, object.rotation.y + yaw, object.rotation.z };
+                const SurfaceMaterial material = object.material.value_or(SurfaceMaterial::Wood);
 
                 switch (object.type)
                 {
@@ -143,7 +152,7 @@ namespace game
                     }
                     if (object.solid)
                     {
-                        world.Colliders().Set(entity, Collider{ ColliderShape::Box, object.size });
+                        world.Colliders().Set(entity, Collider{ ColliderShape::Box, object.size, {}, material });
                     }
                     break;
                 }
@@ -152,16 +161,19 @@ namespace game
                     const EntityID entity = AddModel(world, object.model, position, rotation, object.scale);
                     if (object.solid)
                     {
-                        SetModelCollider(world, entity, catalogue, object.model);
+                        SetModelCollider(world, entity, catalogue, object.model, object.material);
                     }
                     break;
                 }
                 case LocationObjectType::Door:
-                    AddDoor(world, position, object.size, rotation.y, object.color, object.openAngle, object.model);
+                    AddDoor(world, position, object.size, rotation.y, object.color, object.openAngle, object.model, material);
                     break;
                 case LocationObjectType::Container:
                     AddContainer(world, position, object.size, rotation.y, object.color, object.contents, object.model,
-                                 object.hinge);
+                                 object.hinge, material);
+                    break;
+                case LocationObjectType::Target:
+                    CreatePracticeTarget(world, position, rotation.y, targetDefinition);
                     break;
                 }
             }
@@ -172,7 +184,9 @@ namespace game
         {
             const EntityID entity = world.CreateEntity();
             world.Transforms().Set(entity, Transform{ centre });
-            world.Colliders().Set(entity, Collider{ ColliderShape::Box, size });
+            Collider collider{ ColliderShape::Box, size };
+            collider.playerOnly = true; // Bullets and sight lines pass through the edge of the map
+            world.Colliders().Set(entity, collider);
         }
 
         void AddPlayableAreaWalls(World& world, const RegionDefinition& region, const Terrain& terrain)
@@ -196,12 +210,12 @@ namespace game
     }
 
     RegionBuildStats BuildRegion(World& world, const RegionDefinition& region, const AssetCatalogue& catalogue,
-                                 const Terrain& terrain)
+                                 const Terrain& terrain, const PracticeTargetDefinition& target)
     {
         RegionBuildStats stats;
         for (const LocationPlacement& placement : region.locations)
         {
-            stats.locationObjects += BuildLocation(world, placement, catalogue, terrain);
+            stats.locationObjects += BuildLocation(world, placement, catalogue, terrain, target);
         }
 
         stats.scatteredPerRule.assign(region.scatter.rules.size(), 0);
