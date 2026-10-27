@@ -15,6 +15,7 @@ namespace game
         bool fire = false;   // Pressed since the last step
         bool reload = false; // Pressed since the last step
         bool aim = false;    // Held: sights raised to the eye
+        bool lower = false;  // Running: the rifle is carried low, and can't be aimed or fired until it is back up
     };
 
     // Where the holder is and how it is moving, for this step.
@@ -27,6 +28,7 @@ namespace game
         Vector3 velocity{ 0.0f, 0.0f, 0.0f };  // Metres per second (a thrown-out case carries it)
         Vector3 caseExit{ 0.05f, 1.58f, -0.30f }; // Where a spent case leaves the rifle: its ejection port, with the bolt open
         float movement = 0.0f;                 // Speed relative to walking (0 = still, 1 = walking, 2 = running)
+        bool attached = true;                  // Its sounds are heard from the listener's own place (the player's); false: from `eye`
     };
 
     // What the step did to the holder's view: the muzzle climbs when a shot
@@ -51,7 +53,8 @@ namespace game
     //   Ready -reload-> OpeningBolt -> Loading (one round each, repeated) -> ClosingBolt -> Ready
     //
     // Firing while loading stops after the current round. Firing with an
-    // empty chamber only clicks.
+    // empty chamber only clicks. Carried low to run, it neither aims nor
+    // fires until it is most of the way back up.
     FirearmStep UpdateFirearm(World& world, EntityID holder, const FirearmCommand& command, const FirearmHolder& pose,
                               float deltaSeconds);
 

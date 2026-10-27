@@ -82,17 +82,17 @@ namespace game
             EjectCase(world, spent);
         }
 
-        void StartAction(World& world, Firearm& firearm, FirearmAction action, Vector3 soundPosition)
+        void StartAction(World& world, Firearm& firearm, FirearmAction action, Vector3 soundPosition, bool attached)
         {
             firearm.action = action;
             firearm.actionTime = ActionDuration(firearm);
             switch (action)
             {
             case FirearmAction::OpeningBolt:
-                world.EmitSound("rifle_bolt_open", soundPosition, 1.0f, true);
+                world.EmitSound("rifle_bolt_open", soundPosition, 1.0f, attached);
                 break;
             case FirearmAction::ClosingBolt:
-                world.EmitSound("rifle_bolt_close", soundPosition, 1.0f, true);
+                world.EmitSound("rifle_bolt_close", soundPosition, 1.0f, attached);
                 break;
             default:
                 break;
@@ -108,7 +108,7 @@ namespace game
                 break;
 
             case FirearmAction::Recovering:
-                StartAction(world, firearm, FirearmAction::OpeningBolt, pose.eye);
+                StartAction(world, firearm, FirearmAction::OpeningBolt, pose.eye, pose.attached);
                 break;
 
             case FirearmAction::OpeningBolt:
@@ -119,25 +119,25 @@ namespace game
                 }
                 if (firearm.reloading && RoomInMagazine(firearm) > 0 && firearm.reserve > 0 && !firearm.stopLoading)
                 {
-                    StartAction(world, firearm, FirearmAction::Loading, pose.eye);
+                    StartAction(world, firearm, FirearmAction::Loading, pose.eye, pose.attached);
                 }
                 else
                 {
-                    StartAction(world, firearm, FirearmAction::ClosingBolt, pose.eye);
+                    StartAction(world, firearm, FirearmAction::ClosingBolt, pose.eye, pose.attached);
                 }
                 break;
 
             case FirearmAction::Loading:
                 ++firearm.magazine;
                 --firearm.reserve;
-                world.EmitSound("rifle_load_round", pose.eye, 1.0f, true);
+                world.EmitSound("rifle_load_round", pose.eye, 1.0f, pose.attached);
                 if (RoomInMagazine(firearm) > 0 && firearm.reserve > 0 && !firearm.stopLoading)
                 {
-                    StartAction(world, firearm, FirearmAction::Loading, pose.eye);
+                    StartAction(world, firearm, FirearmAction::Loading, pose.eye, pose.attached);
                 }
                 else
                 {
-                    StartAction(world, firearm, FirearmAction::ClosingBolt, pose.eye);
+                    StartAction(world, firearm, FirearmAction::ClosingBolt, pose.eye, pose.attached);
                 }
                 break;
 
@@ -172,7 +172,7 @@ namespace game
             const Vector3 direction = Deflect(aimed, pose.right, angle * std::sin(around), angle * std::cos(around));
 
             FireProjectile(world, holder, pose.eye, direction, definition);
-            world.EmitSound("rifle_shot", pose.eye, 1.0f, true);
+            world.EmitSound("rifle_shot", pose.eye, 1.0f, pose.attached);
             world.EmitNoise(NoiseKind::Gunshot, pose.eye, definition.shotNoiseRadius, holder);
 
             const float kick = definition.recoilPitch;
@@ -182,7 +182,7 @@ namespace game
             step.fired = true;
 
             firearm.action = FirearmAction::Recovering;
-            firearm.actionTime = definition.fireRecovery;
+            firearm.actionTime = ActionDuration(firearm);
         }
     }
 
@@ -199,18 +199,19 @@ namespace game
     float ActionDuration(const Firearm& firearm)
     {
         const FirearmDefinition& definition = firearm.definition;
+        const float scale = std::max(firearm.handlingScale, 0.1f); // Slower with injured arms
         switch (firearm.action)
         {
         case FirearmAction::Ready:
             return 0.0f;
         case FirearmAction::Recovering:
-            return definition.fireRecovery;
+            return definition.fireRecovery * scale;
         case FirearmAction::OpeningBolt:
-            return definition.boltOpenTime;
+            return definition.boltOpenTime * scale;
         case FirearmAction::Loading:
-            return definition.loadRoundTime;
+            return definition.loadRoundTime * scale;
         case FirearmAction::ClosingBolt:
-            return definition.boltCloseTime;
+            return definition.boltCloseTime * scale;
         }
         return 0.0f;
     }
@@ -238,7 +239,7 @@ namespace game
     {
         const FirearmDefinition& definition = firearm.definition;
         const float t = firearm.swayTime * definition.swayRate * TwoPi;
-        const float amount = definition.swayAmplitude * SmoothStep(firearm.aimBlend);
+        const float amount = definition.swayAmplitude * firearm.swayScale * SmoothStep(firearm.aimBlend);
         // Two unrelated frequencies, so the drift never repeats exactly: a slow figure of eight.
         return { amount * std::sin(t), amount * 0.8f * std::sin(t * 0.53f + 1.3f) };
     }
@@ -256,8 +257,13 @@ namespace game
 
         // Raise or lower the sights. They come down while loading: the rifle
         // is turned to reach the magazine.
-        const bool canAim = command.aim && firearm->action != FirearmAction::Loading;
-        const float aimRate = deltaSeconds / std::max(definition.aimTime, 1e-3f);
+        // Down to run with it, or back up.
+        const float lowerRate = deltaSeconds / std::max(definition.lowerTime * firearm->handlingScale, 1e-3f);
+        firearm->lowered = std::clamp(firearm->lowered + (command.lower ? lowerRate : -lowerRate), 0.0f, 1.0f);
+        const bool ready = firearm->lowered < 0.2f;
+
+        const bool canAim = command.aim && !command.lower && firearm->action != FirearmAction::Loading;
+        const float aimRate = deltaSeconds / std::max(definition.aimTime * firearm->handlingScale, 1e-3f);
         firearm->aimBlend = std::clamp(firearm->aimBlend + (canAim ? aimRate : -aimRate), 0.0f, 1.0f);
         firearm->swayTime += deltaSeconds;
 
@@ -281,7 +287,7 @@ namespace game
             }
         }
 
-        if (command.fire)
+        if (command.fire && ready)
         {
             if (firearm->action == FirearmAction::Ready)
             {
@@ -291,7 +297,7 @@ namespace game
                 }
                 else
                 {
-                    world.EmitSound("rifle_dry_fire", pose.eye, 1.0f, true);
+                    world.EmitSound("rifle_dry_fire", pose.eye, 1.0f, pose.attached);
                 }
             }
             else if (firearm->action == FirearmAction::Loading || firearm->action == FirearmAction::OpeningBolt)
@@ -304,7 +310,7 @@ namespace game
         {
             firearm->reloading = true;
             firearm->stopLoading = false;
-            StartAction(world, *firearm, FirearmAction::OpeningBolt, pose.eye);
+            StartAction(world, *firearm, FirearmAction::OpeningBolt, pose.eye, pose.attached);
         }
         return step;
     }

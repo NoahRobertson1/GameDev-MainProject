@@ -14,9 +14,11 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(raylib)
 
-# raylib leaves JPEG loading off by default; our textures are JPEGs.
-# config.h only sets flags that are not already defined, so this overrides it.
-target_compile_definitions(raylib PRIVATE SUPPORT_FILEFORMAT_JPG=1)
+# raylib leaves JPEG loading and GPU skinning off by default; our textures
+# are JPEGs, and characters are skinned on the GPU (their bone weights must be
+# uploaded with the mesh). config.h only sets flags that are not already
+# defined, so this overrides it.
+target_compile_definitions(raylib PRIVATE SUPPORT_FILEFORMAT_JPG=1 SUPPORT_GPU_SKINNING=1)
 
 # nlohmann/json — reads the region, location and model data files (MIT license).
 # Header-only; the release's json.tar.xz holds just the headers and CMake files.

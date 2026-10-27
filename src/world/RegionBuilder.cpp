@@ -175,6 +175,57 @@ namespace game
                 case LocationObjectType::Target:
                     CreatePracticeTarget(world, position, rotation.y, targetDefinition);
                     break;
+                case LocationObjectType::Character:
+                {
+                    const EntityID entity = world.CreateEntity();
+                    world.Transforms().Set(entity, Transform{ position });
+                    CharacterBody body;
+                    body.character = ModelIdFromName(object.model);
+                    body.yaw = rotation.y;
+                    body.previousYaw = rotation.y;
+                    body.previousPosition = position;
+                    body.crouch = object.crouched ? 1.0f : 0.0f;
+                    body.animator.armed = object.armed; // Given its rifle once the weapons are loaded
+                    world.Characters().Set(entity, body);
+                    if (!object.patrol.empty() || object.enemy)
+                    {
+                        // Its own way round the patrol, from where it stands.
+                        NavAgent agent;
+                        agent.running = object.run;
+                        agent.crouched = object.crouched;
+                        agent.route.push_back(position);
+                        for (const Vector2 point : object.patrol)
+                        {
+                            Vector3 at = Add(origin, RotateYaw({ point.x, 0.0f, point.y }, yaw));
+                            at.y = terrain.Height(at.x, at.z);
+                            agent.route.push_back(at);
+                        }
+                        agent.routeIndex = 1;
+                        if (object.patrol.empty())
+                        {
+                            agent.route.clear(); // Wanders instead
+                        }
+                        world.NavAgents().Set(entity, agent);
+                        if (object.enemy)
+                        {
+                            // A scavenger: given its definition (and rifle) once enemies.json is loaded.
+                            Brain brain;
+                            brain.home = position;
+                            brain.route = agent.route;
+                            brain.randomState = (0x6C8E9CF5u ^ (static_cast<std::uint32_t>(entity) * 2654435761u)) | 1u;
+                            world.Brains().Set(entity, brain);
+                        }
+                    }
+                    else if (object.walkRadius > 0.0f && object.walkSpeed > 0.0f)
+                    {
+                        // The circle passes through where it is placed, centred to its left.
+                        const Vector3 left{ std::cos(rotation.y), 0.0f, -std::sin(rotation.y) };
+                        world.WalkCircles().Set(entity, WalkCircle{ Add(position, { left.x * object.walkRadius, 0.0f, left.z * object.walkRadius }),
+                                                                    object.walkRadius, object.walkSpeed,
+                                                                    std::atan2(-left.x, -left.z) });
+                    }
+                    break;
+                }
                 }
             }
             return placement.location.objects.size();

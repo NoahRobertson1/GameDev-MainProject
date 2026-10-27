@@ -30,6 +30,8 @@ namespace game
         float stridePhase = 0.0f;      // From the camera feel: a footstep lands every pi
         float bobStrength = 0.0f;
         Vector2 turnRate{ 0.0f, 0.0f }; // Smoothed view turning (yaw left, pitch up; radians per second): the rifle lags behind
+        float handOnBolt = 0.0f;       // How far the right hand has gone from the grip to the bolt (0..1): aiming, the rifle comes off the eye
+        float lowered = 0.0f;          // Carried low to run with (0..1), as seen from the eye (outside, the body's run carries it)
     };
 
     struct ViewModelPose
@@ -56,6 +58,10 @@ namespace game
     // Places the rifle and its bolt for this frame. At aim = 1, with no
     // sway, recoil or motion, the sights sit on the view's centre line.
     ViewModelPose ComputeViewModelPose(const ViewModelInput& input);
+
+    // Puts the rifle at `rifle` (model to world), its bolt, sleeve, muzzle
+    // and case exit moving with it (e.g. to where the body carries it running).
+    void MoveViewModel(ViewModelPose& pose, const Matrix& rifle);
 
     // Where the rear sight sits relative to the eye (camera space: x right,
     // y up, -z ahead) when aiming, and when held lower at the hip. The K98k's

@@ -2,11 +2,68 @@
 
 #include "core/JsonReader.h"
 
+#include <array>
+#include <cmath>
+#include <initializer_list>
+#include <utility>
+
 namespace game
 {
     namespace
     {
         using namespace datafile;
+
+        std::array<float, 3> ReadAngles(ObjectReader& reader, std::string_view key, std::array<float, 3> fallback)
+        {
+            std::array<float, 3> angles = reader.Numbers<3>(key, { fallback[0] / DegreesToRadians, fallback[1] / DegreesToRadians,
+                                                                   fallback[2] / DegreesToRadians });
+            for (float& angle : angles)
+            {
+                angle *= DegreesToRadians;
+            }
+            return angles;
+        }
+
+        HandGrip ReadGrip(const Json& value, const std::string& path, Context& context)
+        {
+            ObjectReader reader(value, path, context);
+            HandGrip grip;
+            grip.wrist = reader.Vec3("wrist", grip.wrist, true);
+            grip.fingers = reader.Vec3("fingers", grip.fingers, true);
+            grip.palm = reader.Vec3("palm", grip.palm, true);
+            grip.elbow = reader.Vec3("elbow", grip.elbow);
+            grip.curl = ReadAngles(reader, "curl", grip.curl);
+            grip.index = ReadAngles(reader, "index", grip.curl);
+            grip.ring = ReadAngles(reader, "ring", grip.curl);
+            grip.pinky = ReadAngles(reader, "pinky", grip.ring);
+            grip.thumb = ReadAngles(reader, "thumb", grip.thumb);
+            const auto length = [](Vector3 v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); };
+            if (!context.Failed() && (length(grip.fingers) < 1e-4f || length(grip.palm) < 1e-4f || length(grip.elbow) < 1e-4f))
+            {
+                context.Fail(path, "fingers, palm and elbow must be directions (not zero)");
+            }
+            return grip;
+        }
+
+        FirearmHands ReadHands(const Json& value, const std::string& path, Context& context)
+        {
+            ObjectReader reader(value, path, context);
+            FirearmHands hands;
+            for (const auto& [key, grip] : { std::pair{ "right", &hands.right }, std::pair{ "left", &hands.left },
+                                             std::pair{ "bolt", &hands.bolt }, std::pair{ "loading", &hands.loading } })
+            {
+                if (const Json* field = reader.Find(key, true))
+                {
+                    *grip = ReadGrip(*field, Join(path, key), context);
+                }
+            }
+            hands.moveTime = reader.Number("moveTime", hands.moveTime);
+            if (!context.Failed() && hands.moveTime <= 0.0f)
+            {
+                context.Fail(Join(path, "moveTime"), "must be positive");
+            }
+            return hands;
+        }
 
         FirearmDefinition ReadFirearm(const Json& value, const std::string& path, Context& context)
         {
@@ -17,6 +74,21 @@ namespace game
             firearm.caseModel = reader.String("caseModel");
             firearm.magazineCapacity = reader.Integer("magazineCapacity", firearm.magazineCapacity);
             firearm.damage = reader.Number("damage", firearm.damage);
+            if (const Json* wounds = reader.Find("wounds"))
+            {
+                ObjectReader chances(*wounds, Join(path, "wounds"), context);
+                WoundChances& w = firearm.wounds;
+                w.lightBleeding = chances.Number("lightBleeding", w.lightBleeding);
+                w.heavyBleeding = chances.Number("heavyBleeding", w.heavyBleeding);
+                w.fracture = chances.Number("fracture", w.fracture);
+                for (const float chance : { w.lightBleeding, w.heavyBleeding, w.fracture })
+                {
+                    if (!context.Failed() && (chance < 0.0f || chance > 1.0f))
+                    {
+                        context.Fail(Join(path, "wounds"), "chances must be between 0 and 1");
+                    }
+                }
+            }
             firearm.muzzleVelocity = reader.Number("muzzleVelocity", firearm.muzzleVelocity);
             firearm.velocityDecay = reader.Number("velocityDecay", firearm.velocityDecay);
             firearm.maxRange = reader.Number("maxRange", firearm.maxRange);
@@ -35,9 +107,14 @@ namespace game
             firearm.loadRoundTime = reader.Number("loadRoundTime", firearm.loadRoundTime);
             firearm.caseEjectSpeed = reader.Number("caseEjectSpeed", firearm.caseEjectSpeed);
             firearm.aimTime = reader.Number("aimTime", firearm.aimTime);
+            firearm.lowerTime = reader.Number("lowerTime", firearm.lowerTime);
             firearm.aimFieldOfView = reader.Number("aimFieldOfView", firearm.aimFieldOfView);
             firearm.aimMoveSpeedScale = reader.Number("aimMoveSpeedScale", firearm.aimMoveSpeedScale);
             firearm.shotNoiseRadius = reader.Number("shotNoiseRadius", firearm.shotNoiseRadius);
+            if (const Json* hands = reader.Find("hands"))
+            {
+                firearm.hands = ReadHands(*hands, Join(path, "hands"), context);
+            }
 
             if (!context.Failed())
             {

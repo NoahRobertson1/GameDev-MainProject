@@ -38,5 +38,6 @@ namespace game
                                                                    LoadMessages& messages);
 
     const ModelDefinition* FindModel(const AssetCatalogue& catalogue, std::string_view name);
+    const CharacterDefinition* FindCharacter(const AssetCatalogue& catalogue, std::string_view name);
     const TerrainMaterialDefinition* FindTerrainMaterial(const AssetCatalogue& catalogue, std::string_view name);
 }

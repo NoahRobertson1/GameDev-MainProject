@@ -56,9 +56,13 @@ namespace game
             {
                 object.type = LocationObjectType::Target;
             }
+            else if (type == "character")
+            {
+                object.type = LocationObjectType::Character;
+            }
             else if (!context.Failed())
             {
-                context.Fail(Join(path, "type"), "expected \"box\", \"model\", \"door\", \"container\" or \"target\"");
+                context.Fail(Join(path, "type"), "expected \"box\", \"model\", \"door\", \"container\", \"target\" or \"character\"");
                 return;
             }
 
@@ -66,19 +70,28 @@ namespace game
             const Vector3 degrees = reader.Vec3("rotation", { 0.0f, 0.0f, 0.0f });
             object.rotation = { degrees.x * DegreesToRadians, degrees.y * DegreesToRadians, degrees.z * DegreesToRadians };
             object.rotation.y = reader.Angle("yaw", object.rotation.y); // Shorthand for rotation [0, yaw, 0]
-            const bool needsSize = object.type != LocationObjectType::Model && object.type != LocationObjectType::Target;
+            const bool needsSize = object.type != LocationObjectType::Model && object.type != LocationObjectType::Target &&
+                                   object.type != LocationObjectType::Character;
             object.size = reader.Vec3("size", object.size, needsSize);
             object.scale = reader.Number("scale", object.scale);
             object.color = reader.Colour("color", object.color);
             object.solid = reader.Boolean("solid", object.solid);
             object.visible = reader.Boolean("visible", object.visible);
-            object.model = reader.String("model", {}, object.type == LocationObjectType::Model);
+            object.model = reader.String("model", {}, object.type == LocationObjectType::Model || object.type == LocationObjectType::Character);
             object.openAngle = reader.Angle("openAngle", object.openAngle);
             if (reader.Find("hinge") != nullptr)
             {
                 object.hinge = reader.Vec3("hinge", {});
             }
-            object.onGround = reader.Boolean("onGround", object.type == LocationObjectType::Target);
+            object.onGround = reader.Boolean("onGround", object.type == LocationObjectType::Target || object.type == LocationObjectType::Character);
+            object.walkRadius = reader.Number("walkRadius", object.walkRadius);
+            object.walkSpeed = reader.Number("walkSpeed", object.walkSpeed);
+            object.crouched = reader.Boolean("crouched", object.crouched);
+            object.armed = reader.Boolean("armed", object.armed);
+            object.patrol = reader.Points("patrol");
+            object.run = reader.Boolean("run", object.run);
+            object.enemy = reader.Boolean("enemy", object.enemy);
+            object.armed = object.armed || object.enemy;
             if (reader.Find("material") != nullptr)
             {
                 object.material = reader.Material("material", SurfaceMaterial::Wood);
@@ -149,6 +162,32 @@ namespace game
                     context.Fail(Join(path, "switchDistances"), "needs one distance fewer than there are levels");
                 }
                 catalogue.models.push_back(std::move(model));
+            });
+            root.ForEach("characters", [&](const Json& value, const std::string& path) {
+                ObjectReader reader(value, path, context);
+                CharacterDefinition character;
+                character.name = reader.String("name", {}, true);
+                character.file = reader.String("file", {}, true);
+                character.leftAnkle = reader.String("leftAnkle", {}, true);
+                character.leftToe = reader.String("leftToe", {}, true);
+                character.rightAnkle = reader.String("rightAnkle", {}, true);
+                character.rightToe = reader.String("rightToe", {}, true);
+                character.castsShadows = reader.Boolean("castsShadows", character.castsShadows);
+                character.spine = reader.Strings("spine");
+                character.neck = reader.String("neck");
+                character.head = reader.String("head");
+                character.leftArm = reader.Strings("leftArm");
+                character.rightArm = reader.Strings("rightArm");
+                character.eye = reader.Vec3("eye", character.eye);
+                for (const auto* arm : { &character.leftArm, &character.rightArm })
+                {
+                    if (!arm->empty() && arm->size() != 4)
+                    {
+                        context.Fail(Join(path, arm == &character.leftArm ? "leftArm" : "rightArm"),
+                                     "expected 4 bones: collarbone, upper arm, forearm, hand");
+                    }
+                }
+                catalogue.characters.push_back(std::move(character));
             });
         }
         if (context.Failed())
@@ -468,6 +507,18 @@ namespace game
             if (model.name == name)
             {
                 return &model;
+            }
+        }
+        return nullptr;
+    }
+
+    const CharacterDefinition* FindCharacter(const AssetCatalogue& catalogue, std::string_view name)
+    {
+        for (const CharacterDefinition& character : catalogue.characters)
+        {
+            if (character.name == name)
+            {
+                return &character;
             }
         }
         return nullptr;

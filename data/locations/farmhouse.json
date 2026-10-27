@@ -55,6 +55,12 @@
         // house, a spade leaning by the porch
         { "type": "model", "model": "old_tyre", "position": [ -6.3, 0.08, 8.2 ], "rotation": [ 90, 30, 0 ] },
         { "type": "model", "model": "rusted_wheel_rim_01", "position": [ -4.15, 0.0, -1.5 ], "rotation": [ -12, 90, 0 ] },
-        { "type": "model", "model": "rusted_spade_01", "position": [ 2.3, 0.0, 4.3 ], "rotation": [ 0, 0, -16 ] }
+        { "type": "model", "model": "rusted_spade_01", "position": [ 2.3, 0.0, 4.3 ], "rotation": [ 0, 0, -16 ] },
+
+        // Scavengers (data/enemies.json): one keeping watch round the house,
+        // one wandering the yard
+        { "type": "character", "model": "scavenger_c", "position": [ 6.5, 0.0, 8.0 ], "yaw": 180, "enemy": true,
+          "patrol": [ [ 6.5, -6.0 ], [ -6.5, -6.0 ], [ -6.5, 9.0 ] ] },
+        { "type": "character", "model": "scavenger_a", "position": [ -4.0, 0.0, 10.0 ], "yaw": 30, "enemy": true }
     ]
 }

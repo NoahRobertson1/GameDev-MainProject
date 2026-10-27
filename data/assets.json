@@ -1,6 +1,6 @@
-// The asset catalogue: every model and terrain material the game can use,
-// referred to by name from region and location files. Paths are relative to
-// assets/. Loaded into AssetCatalogue (data/RegionData.h).
+// The asset catalogue: every model, character and terrain material the game
+// can use, referred to by name from region and location files. Paths are
+// relative to assets/. Loaded into AssetCatalogue (data/RegionData.h).
 {
     "terrainMaterials": [
         {
@@ -303,6 +303,75 @@
             "levels": [ "models/rusted_spade_01/rusted_spade_01_lod0.gltf" ],
             "switchDistances": [],
             "drawDistance": 50
+        }
+    ],
+
+    // Animated people: one glTF file each with the mesh, skeleton and
+    // animation clips (made by the asset pipeline's export_character.py).
+    // The ankle and toe bones are what the walking clips' speeds are
+    // measured by, so steps match the ground covered.
+    "characters": [
+        {
+            // Stand-in until the real people are made (Milestone 5)
+            "name": "mannequin",
+            "file": "models/mannequin/mannequin.gltf",
+            "leftAnkle": "DEF-foot.L", "leftToe": "DEF-toe.L",
+            "rightAnkle": "DEF-foot.R", "rightToe": "DEF-toe.R",
+            "spine": [ "DEF-spine.001", "DEF-spine.002", "DEF-spine.003" ],
+            "neck": "DEF-neck", "head": "DEF-head",
+            "leftArm": [ "DEF-shoulder.L", "DEF-upper_arm.L", "DEF-forearm.L", "DEF-hand.L" ],
+            "rightArm": [ "DEF-shoulder.R", "DEF-upper_arm.R", "DEF-forearm.R", "DEF-hand.R" ],
+            "eye": [ -0.032, 0.13, 0.085 ]
+        },
+        // The scavengers: MakeHuman men (CC0) on MakeHuman's game-engine
+        // skeleton, with the same animations as the mannequin.
+        {
+            // A militia man: sweater, tactical vest, cargo pants, camo patrol cap, bearded
+            "name": "scavenger_a",
+            "file": "models/scavenger_a/scavenger_a.gltf",
+            "leftAnkle": "foot_l", "leftToe": "ball_l",
+            "rightAnkle": "foot_r", "rightToe": "ball_r",
+            "spine": [ "spine_01", "spine_02", "spine_03" ],
+            "neck": "neck_01", "head": "head",
+            "leftArm": [ "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l" ],
+            "rightArm": [ "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r" ],
+            "eye": [ -0.030, 0.039, 0.101 ]
+        },
+        {
+            // A younger man in a dark hooded jacket, knitted hat, gloves and cargo pants
+            "name": "scavenger_b",
+            "file": "models/scavenger_b/scavenger_b.gltf",
+            "leftAnkle": "foot_l", "leftToe": "ball_l",
+            "rightAnkle": "foot_r", "rightToe": "ball_r",
+            "spine": [ "spine_01", "spine_02", "spine_03" ],
+            "neck": "neck_01", "head": "head",
+            "leftArm": [ "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l" ],
+            "rightArm": [ "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r" ],
+            "eye": [ -0.032, 0.039, 0.106 ]
+        },
+        {
+            // An older militia man: dark sweater, worn tactical vest, brown cargo pants, grey patrol cap, moustache
+            "name": "scavenger_c",
+            "file": "models/scavenger_c/scavenger_c.gltf",
+            "leftAnkle": "foot_l", "leftToe": "ball_l",
+            "rightAnkle": "foot_r", "rightToe": "ball_r",
+            "spine": [ "spine_01", "spine_02", "spine_03" ],
+            "neck": "neck_01", "head": "head",
+            "leftArm": [ "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l" ],
+            "rightArm": [ "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r" ],
+            "eye": [ -0.030, 0.040, 0.100 ]
+        },
+        {
+            // The player's own body: another MakeHuman man, in an olive sweater and cargo pants
+            "name": "player_body",
+            "file": "models/player_body/player_body.gltf",
+            "leftAnkle": "foot_l", "leftToe": "ball_l",
+            "rightAnkle": "foot_r", "rightToe": "ball_r",
+            "spine": [ "spine_01", "spine_02", "spine_03" ],
+            "neck": "neck_01", "head": "head",
+            "leftArm": [ "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l" ],
+            "rightArm": [ "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r" ],
+            "eye": [ -0.031, 0.038, 0.102 ]
         }
     ]
 }

@@ -1884,6 +1884,243 @@
             ]
         },
         {
+            "name": "universal_animation_library",
+            "kind": "archive",
+            "url": "https://opengameart.org/sites/default/files/universal_animation_librarystandard.zip",
+            "usedFor": "characters: the animations (Quaternius' Universal Animation Library, standard edition) and the stand-in mannequin"
+        },
+        {
+            "name": "mpfb",
+            "kind": "archive",
+            "url": "https://extensions.blender.org/download/sha256:c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad/add-on-mpfb-v2.0.18.zip?repository=%2Fapi%2Fv1%2Fextensions%2F&blender_version_min=4.2.0",
+            "usedFor": "characters: MakeHuman's Blender extension (MPFB 2.0.18, GPL-3 code, not shipped), which makes the people; installed into the pipeline's own Blender user folder"
+        },
+        {
+            "name": "makehuman_system_assets",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+            "usedFor": "characters: MakeHuman's CC0 system assets (skins, eyes, eyebrows, hair, clothes) for MPFB",
+            "makehumanPack": true
+        },
+        {
+            "name": "makehuman_beards",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/bodyparts05/bodyparts05_cc0.zip",
+            "usedFor": "characters: MakeHuman's CC0 beards and moustaches (the scavengers' stubble and beards)",
+            "makehumanPack": true
+        },
+        {
+            "name": "makehuman_pants",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/pants01/pants01_cc0.zip",
+            "usedFor": "characters: MakeHuman's CC0 trousers (cargo pants) for the scavengers",
+            "makehumanPack": true
+        },
+        {
+            "name": "makehuman_shirts",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/shirts01/shirts01_cc0.zip",
+            "usedFor": "characters: MakeHuman's CC0 shirts and sweaters for the scavengers",
+            "makehumanPack": true
+        },
+        {
+            "name": "makehuman_gloves",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/gloves01/gloves01_cc0.zip",
+            "usedFor": "characters: MakeHuman's CC0 gloves for the scavengers",
+            "makehumanPack": true
+        },
+        {
+            "name": "makehuman_shoes",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/shoes01/shoes01_cc0.zip",
+            "usedFor": "characters: MakeHuman's CC0 boots for the scavengers",
+            "makehumanPack": true
+        },
+        {
+            "name": "makehuman_hats_ccby",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/hats03/hats03_cc-by.zip",
+            "usedFor": "characters: MakeHuman's CC-BY hats (beanies, a patrol cap) for the scavengers",
+            "makehumanPack": true
+        },
+        {
+            "name": "makehuman_equipment",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/equipment03/equipment03_cc-by.zip",
+            "usedFor": "characters: MakeHuman's CC-BY equipment (a tactical vest) for the scavengers",
+            "makehumanPack": true
+        },
+        {
+            "name": "makehuman_shirts_ccby",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/shirts02/shirts02_ccby.zip",
+            "usedFor": "characters: MakeHuman's CC-BY shirts (a hooded sweat jacket, knitted sweaters) for the scavengers",
+            "makehumanPack": true
+        },
+        {
+            "name": "mannequin",
+            "kind": "built-character",
+            "script": "build_mannequin.py",
+            "usedFor": "a stand-in character with the animation library's own mannequin",
+            "clips": {
+                "idle": "Idle_Loop",
+                "walk": "Walk_Loop",
+                "jog": "Jog_Fwd_Loop",
+                "sprint": "Sprint_Loop",
+                "crouch_idle": "Crouch_Idle_Loop",
+                "crouch_walk": "Crouch_Fwd_Loop",
+                "jump_start": "Jump_Start",
+                "jump_loop": "Jump_Loop",
+                "jump_land": "Jump_Land",
+                "hit_chest": "Hit_Chest",
+                "hit_head": "Hit_Head",
+                "death": "Death01",
+                "aim_pistol": "Pistol_Aim_Neutral"
+            }
+        },
+        {
+            "name": "scavenger_a",
+            "kind": "built-character",
+            "script": "build_person.py",
+            "makehuman": true,
+            "usedFor": "a scavenger: a militia man in a sweater, tactical vest, cargo pants and camo patrol cap, bearded",
+            "options": {
+                "macro": { "gender": 1.0, "age": 0.68, "muscle": 0.6, "weight": 0.45, "height": 0.55, "proportions": 0.55,
+                           "race": { "caucasian": 0.85, "asian": 0.1, "african": 0.05 } },
+                "skin": "middleage_caucasian_male",
+                "eyebrows": "eyebrow006",
+                "hair": "",
+                "clothes": [ "mindfront_knitted_sweater_02", "cortu_cargo_pants", "toigo_ankle_boots_male",
+                             "mindfront_tactical_vest_male", "mindfront_patrol_cap", "rehmanpolanski_beard_viking" ],
+                "dye": { "Knitted_Sweater_02": [ 0.24, 0.22, 0.19 ], "cargo_pants_diff": [ 0.31, 0.31, 0.22 ],
+                         "BootsAnkleM": [ 0.17, 0.14, 0.11 ] },
+                "wear": { "Tactical_Vest": [ 0.8, 0.78, 0.72 ], "Patrol_Cap": [ 0.8, 0.8, 0.75 ] }
+            },
+            "clips": {
+                "idle": "Idle_Loop",
+                "walk": "Walk_Loop",
+                "jog": "Jog_Fwd_Loop",
+                "sprint": "Sprint_Loop",
+                "crouch_idle": "Crouch_Idle_Loop",
+                "crouch_walk": "Crouch_Fwd_Loop",
+                "hit_chest": "Hit_Chest",
+                "hit_head": "Hit_Head",
+                "death": "Death01",
+                "rifle_idle": "mixamo:Rifle Idle",
+                "rifle_aim": "mixamo:Rifle Aiming Idle",
+                "rifle_walk": "mixamo:Rifle Walk",
+                "rifle_run": "mixamo:Rifle Run",
+                "rifle_crouch_idle": "mixamo:Idle Crouching Aiming",
+                "rifle_crouch_walk": "mixamo:Rifle Crouch Walk"
+            }
+        },
+        {
+            "name": "scavenger_b",
+            "kind": "built-character",
+            "script": "build_person.py",
+            "makehuman": true,
+            "usedFor": "a scavenger: a younger man in a dark hooded jacket, knitted hat, gloves and cargo pants",
+            "options": {
+                "macro": { "gender": 1.0, "age": 0.55, "muscle": 0.55, "weight": 0.4, "height": 0.6, "proportions": 0.6,
+                           "race": { "caucasian": 0.8, "asian": 0.1, "african": 0.1 } },
+                "skin": "young_caucasian_male",
+                "eyebrows": "eyebrow002",
+                "hair": "",
+                "clothes": [ "elvs_crude_t-shirt_male", "elvs_hooded_sweat_jacket1", "cortu_cargo_pants", "toigo_ankle_boots_male",
+                             "mindfront_knitted_hat_01", "toigo_gloves_short" ],
+                "dye": { "crude_male_tex": [ 0.16, 0.16, 0.15 ], "hoodietex1": [ 0.2, 0.2, 0.21 ], "cargo_pants_diff": [ 0.23, 0.23, 0.21 ], "BootsAnkleM": [ 0.09, 0.08, 0.08 ],
+                         "Knitted_Hat_01": [ 0.13, 0.13, 0.12 ], "Gloves03UV": [ 0.08, 0.08, 0.08 ] }
+            },
+            "clips": {
+                "idle": "Idle_Loop",
+                "walk": "Walk_Loop",
+                "jog": "Jog_Fwd_Loop",
+                "sprint": "Sprint_Loop",
+                "crouch_idle": "Crouch_Idle_Loop",
+                "crouch_walk": "Crouch_Fwd_Loop",
+                "hit_chest": "Hit_Chest",
+                "hit_head": "Hit_Head",
+                "death": "Death01",
+                "rifle_idle": "mixamo:Rifle Idle",
+                "rifle_aim": "mixamo:Rifle Aiming Idle",
+                "rifle_walk": "mixamo:Rifle Walk",
+                "rifle_run": "mixamo:Rifle Run",
+                "rifle_crouch_idle": "mixamo:Idle Crouching Aiming",
+                "rifle_crouch_walk": "mixamo:Rifle Crouch Walk"
+            }
+        },
+        {
+            "name": "scavenger_c",
+            "kind": "built-character",
+            "script": "build_person.py",
+            "makehuman": true,
+            "usedFor": "a scavenger: an older militia man in a dark sweater, worn tactical vest, brown cargo pants and a grey patrol cap, with a moustache",
+            "options": {
+                "macro": { "gender": 1.0, "age": 0.84, "muscle": 0.5, "weight": 0.42, "height": 0.5, "proportions": 0.5,
+                           "race": { "caucasian": 0.9, "asian": 0.05, "african": 0.05 } },
+                "skin": "old_caucasian_male",
+                "eyebrows": "eyebrow010",
+                "hair": "",
+                "clothes": [ "mindfront_knitted_sweater_02", "cortu_cargo_pants", "toigo_ankle_boots_male",
+                             "mindfront_tactical_vest_male", "mindfront_patrol_cap", "rehmanpolanski_moustache_viking" ],
+                "dye": { "Knitted_Sweater_02": [ 0.17, 0.18, 0.2 ], "cargo_pants_diff": [ 0.33, 0.3, 0.24 ],
+                         "BootsAnkleM": [ 0.2, 0.16, 0.12 ], "Patrol_Cap": [ 0.25, 0.25, 0.22 ] },
+                "wear": { "Tactical_Vest": [ 0.62, 0.6, 0.55 ] }
+            },
+            "clips": {
+                "idle": "Idle_Loop",
+                "walk": "Walk_Loop",
+                "jog": "Jog_Fwd_Loop",
+                "sprint": "Sprint_Loop",
+                "crouch_idle": "Crouch_Idle_Loop",
+                "crouch_walk": "Crouch_Fwd_Loop",
+                "hit_chest": "Hit_Chest",
+                "hit_head": "Hit_Head",
+                "death": "Death01",
+                "rifle_idle": "mixamo:Rifle Idle",
+                "rifle_aim": "mixamo:Rifle Aiming Idle",
+                "rifle_walk": "mixamo:Rifle Walk",
+                "rifle_run": "mixamo:Rifle Run",
+                "rifle_crouch_idle": "mixamo:Idle Crouching Aiming",
+                "rifle_crouch_walk": "mixamo:Rifle Crouch Walk"
+            }
+        },
+        {
+            "name": "player_body",
+            "kind": "built-character",
+            "script": "build_person.py",
+            "makehuman": true,
+            "usedFor": "the player's own body, seen in first person: a MakeHuman man in an olive sweater, cargo pants and boots",
+            "options": {
+                "macro": { "gender": 1.0, "age": 0.55, "muscle": 0.6, "weight": 0.5, "height": 0.55, "proportions": 0.6,
+                           "race": { "caucasian": 0.8, "asian": 0.1, "african": 0.1 } },
+                "skin": "young_caucasian_male",
+                "eyebrows": "eyebrow001",
+                "hair": "short04",
+                "clothes": [ "mindfront_knitted_sweater_01", "cortu_cargo_pants", "toigo_ankle_boots_male" ],
+                "dye": { "Knitted_Sweater_01": [ 0.25, 0.26, 0.2 ], "cargo_pants_diff": [ 0.22, 0.21, 0.18 ],
+                         "BootsAnkleM": [ 0.15, 0.12, 0.1 ] }
+            },
+            "clips": {
+                "idle": "Idle_Loop",
+                "walk": "Walk_Loop",
+                "jog": "Jog_Fwd_Loop",
+                "sprint": "Sprint_Loop",
+                "crouch_idle": "Crouch_Idle_Loop",
+                "crouch_walk": "Crouch_Fwd_Loop",
+                "hit_chest": "Hit_Chest",
+                "hit_head": "Hit_Head",
+                "death": "Death01",
+                "rifle_idle": "mixamo:Rifle Idle",
+                "rifle_aim": "mixamo:Rifle Aiming Idle",
+                "rifle_walk": "mixamo:Rifle Walk",
+                "rifle_run": "mixamo:Rifle Run",
+                "rifle_crouch_idle": "mixamo:Idle Crouching Aiming",
+                "rifle_crouch_walk": "mixamo:Rifle Crouch Walk"
+            }
+        },
+        {
             "name": "case_792x57",
             "kind": "built-model",
             "script": "build_case.py",
@@ -1903,6 +2140,392 @@
                             "decimate": 0.3
                         }
                     ]
+                }
+            ]
+        },
+        {
+            "name": "voice_a_hurt",
+            "kind": "zip-sound",
+            "source": "opengameart",
+            "url": "https://opengameart.org/sites/default/files/yelling%20sounds.zip",
+            "output": "voices/a/hurt",
+            "clipName": "haeldb",
+            "usedFor": "scavenger voice a: cries of pain when hit",
+            "fadeOut": 0.12,
+            "clips": [
+                {
+                    "file": "yelling sounds/yell12.wav",
+                    "start": 0.2,
+                    "length": 0.77
+                },
+                {
+                    "file": "yelling sounds/yell13.wav",
+                    "start": 0.29,
+                    "length": 0.71
+                },
+                {
+                    "file": "yelling sounds/yell3.wav",
+                    "start": 0.4,
+                    "length": 0.98
+                },
+                {
+                    "file": "yelling sounds/yell4.wav",
+                    "start": 0.44,
+                    "length": 1.06
+                },
+                {
+                    "file": "yelling sounds/yell7.wav",
+                    "start": 0.16,
+                    "length": 0.84
+                },
+                {
+                    "file": "yelling sounds/yell8.wav",
+                    "start": 0.35,
+                    "length": 1.02
+                }
+            ]
+        },
+        {
+            "name": "voice_a_dying",
+            "kind": "zip-sound",
+            "source": "opengameart",
+            "url": "https://opengameart.org/sites/default/files/yelling%20sounds.zip",
+            "output": "voices/a/dying",
+            "clipName": "haeldb",
+            "usedFor": "scavenger voice a: a last cry when killed",
+            "fadeOut": 0.12,
+            "clips": [
+                {
+                    "file": "yelling sounds/yell1.wav",
+                    "start": 1.45,
+                    "length": 1.46
+                },
+                {
+                    "file": "yelling sounds/yell10.wav",
+                    "start": 0.27,
+                    "length": 1.73
+                },
+                {
+                    "file": "yelling sounds/yell11.wav",
+                    "start": 0.44,
+                    "length": 1.95
+                },
+                {
+                    "file": "yelling sounds/yell2.wav",
+                    "start": 0.31,
+                    "length": 1.6
+                },
+                {
+                    "file": "yelling sounds/yell5.wav",
+                    "start": 0.41,
+                    "length": 1.48
+                }
+            ]
+        },
+        {
+            "name": "voice_b_hurt",
+            "kind": "zip-sound",
+            "source": "opengameart",
+            "url": "https://opengameart.org/sites/default/files/yelling%20sounds.zip",
+            "output": "voices/b/hurt",
+            "clipName": "haeldb",
+            "usedFor": "scavenger voice b: cries of pain when hit",
+            "fadeOut": 0.12,
+            "clips": [
+                {
+                    "file": "yelling sounds/1yell1.wav",
+                    "start": 0.28,
+                    "length": 0.63
+                },
+                {
+                    "file": "yelling sounds/1yell10.wav",
+                    "start": 0.06,
+                    "length": 0.82
+                },
+                {
+                    "file": "yelling sounds/1yell12.wav",
+                    "start": 0.31,
+                    "length": 0.79
+                },
+                {
+                    "file": "yelling sounds/1yell13.wav",
+                    "start": 0.0,
+                    "length": 0.8
+                },
+                {
+                    "file": "yelling sounds/1yell14.wav",
+                    "start": 0.06,
+                    "length": 0.75
+                },
+                {
+                    "file": "yelling sounds/1yell15.wav",
+                    "start": 0.23,
+                    "length": 0.53
+                },
+                {
+                    "file": "yelling sounds/1yell16.wav",
+                    "start": 0.55,
+                    "length": 0.58
+                },
+                {
+                    "file": "yelling sounds/1yell2.wav",
+                    "start": 0.12,
+                    "length": 0.75
+                },
+                {
+                    "file": "yelling sounds/1yell5.wav",
+                    "start": 0.36,
+                    "length": 0.86
+                },
+                {
+                    "file": "yelling sounds/1yell6.wav",
+                    "start": 0.46,
+                    "length": 0.54
+                },
+                {
+                    "file": "yelling sounds/1yell7.wav",
+                    "start": 0.5,
+                    "length": 0.65
+                },
+                {
+                    "file": "yelling sounds/1yell8.wav",
+                    "start": 0.21,
+                    "length": 0.79
+                },
+                {
+                    "file": "yelling sounds/1yell9.wav",
+                    "start": 0.22,
+                    "length": 0.53
+                }
+            ]
+        },
+        {
+            "name": "voice_b_dying",
+            "kind": "zip-sound",
+            "source": "opengameart",
+            "url": "https://opengameart.org/sites/default/files/yelling%20sounds.zip",
+            "output": "voices/b/dying",
+            "clipName": "haeldb",
+            "usedFor": "scavenger voice b: a last cry when killed",
+            "fadeOut": 0.12,
+            "clips": [
+                {
+                    "file": "yelling sounds/1yell11.wav",
+                    "start": 0.7,
+                    "length": 0.89
+                },
+                {
+                    "file": "yelling sounds/1yell3.wav",
+                    "start": 0.73,
+                    "length": 0.99
+                },
+                {
+                    "file": "yelling sounds/1yell4.wav",
+                    "start": 0.09,
+                    "length": 0.87
+                }
+            ]
+        },
+        {
+            "name": "voice_c_hurt",
+            "kind": "zip-sound",
+            "source": "opengameart",
+            "url": "https://opengameart.org/sites/default/files/yelling%20sounds.zip",
+            "output": "voices/c/hurt",
+            "clipName": "haeldb",
+            "usedFor": "scavenger voice c: cries of pain when hit",
+            "fadeOut": 0.12,
+            "clips": [
+                {
+                    "file": "yelling sounds/2yell1.wav",
+                    "start": 0.38,
+                    "length": 0.62
+                },
+                {
+                    "file": "yelling sounds/2yell10.wav",
+                    "start": 0.06,
+                    "length": 0.9
+                },
+                {
+                    "file": "yelling sounds/2yell11.wav",
+                    "start": 0.3,
+                    "length": 1.01
+                },
+                {
+                    "file": "yelling sounds/2yell2.wav",
+                    "start": 0.34,
+                    "length": 0.97
+                },
+                {
+                    "file": "yelling sounds/2yell3.wav",
+                    "start": 0.01,
+                    "length": 0.99
+                },
+                {
+                    "file": "yelling sounds/2yell7.wav",
+                    "start": 0.59,
+                    "length": 0.87
+                },
+                {
+                    "file": "yelling sounds/2yell9.wav",
+                    "start": 0.33,
+                    "length": 0.91
+                }
+            ]
+        },
+        {
+            "name": "voice_c_dying",
+            "kind": "zip-sound",
+            "source": "opengameart",
+            "url": "https://opengameart.org/sites/default/files/yelling%20sounds.zip",
+            "output": "voices/c/dying",
+            "clipName": "haeldb",
+            "usedFor": "scavenger voice c: a last cry when killed",
+            "fadeOut": 0.12,
+            "clips": [
+                {
+                    "file": "yelling sounds/2yell4.wav",
+                    "start": 0.63,
+                    "length": 1.37
+                },
+                {
+                    "file": "yelling sounds/2yell5.wav",
+                    "start": 0.29,
+                    "length": 1.54
+                },
+                {
+                    "file": "yelling sounds/2yell8.wav",
+                    "start": 0.14,
+                    "length": 1.36
+                }
+            ]
+        },
+        {
+            "name": "voice_d_hurt",
+            "kind": "zip-sound",
+            "source": "opengameart",
+            "url": "https://opengameart.org/sites/default/files/yelling%20sounds.zip",
+            "output": "voices/d/hurt",
+            "clipName": "haeldb",
+            "usedFor": "scavenger voice d: cries of pain when hit",
+            "fadeOut": 0.12,
+            "clips": [
+                {
+                    "file": "yelling sounds/3grunt1.wav",
+                    "start": 0.5,
+                    "length": 0.5
+                },
+                {
+                    "file": "yelling sounds/3grunt2.wav",
+                    "start": 0.36,
+                    "length": 0.64
+                },
+                {
+                    "file": "yelling sounds/3grunt3.wav",
+                    "start": 0.0,
+                    "length": 0.5
+                },
+                {
+                    "file": "yelling sounds/3grunt4.wav",
+                    "start": 0.23,
+                    "length": 0.27
+                },
+                {
+                    "file": "yelling sounds/3grunt5.wav",
+                    "start": 0.11,
+                    "length": 0.39
+                },
+                {
+                    "file": "yelling sounds/3grunt6.wav",
+                    "start": 0.39,
+                    "length": 1.11
+                },
+                {
+                    "file": "yelling sounds/3yell10.wav",
+                    "start": 0.18,
+                    "length": 1.32
+                },
+                {
+                    "file": "yelling sounds/3yell11.wav",
+                    "start": 0.46,
+                    "length": 1.04
+                },
+                {
+                    "file": "yelling sounds/3yell12.wav",
+                    "start": 0.07,
+                    "length": 0.93
+                },
+                {
+                    "file": "yelling sounds/3yell14.wav",
+                    "start": 0.21,
+                    "length": 1.18
+                },
+                {
+                    "file": "yelling sounds/3yell15.wav",
+                    "start": 0.05,
+                    "length": 0.95
+                },
+                {
+                    "file": "yelling sounds/3yell3.wav",
+                    "start": 0.22,
+                    "length": 0.61
+                },
+                {
+                    "file": "yelling sounds/3yell4.wav",
+                    "start": 0.21,
+                    "length": 0.68
+                },
+                {
+                    "file": "yelling sounds/3yell5.wav",
+                    "start": 0.52,
+                    "length": 0.97
+                },
+                {
+                    "file": "yelling sounds/3yell7.wav",
+                    "start": 0.12,
+                    "length": 0.88
+                },
+                {
+                    "file": "yelling sounds/3yell8.wav",
+                    "start": 0.15,
+                    "length": 0.85
+                }
+            ]
+        },
+        {
+            "name": "voice_d_dying",
+            "kind": "zip-sound",
+            "source": "opengameart",
+            "url": "https://opengameart.org/sites/default/files/yelling%20sounds.zip",
+            "output": "voices/d/dying",
+            "clipName": "haeldb",
+            "usedFor": "scavenger voice d: a last cry when killed",
+            "fadeOut": 0.12,
+            "clips": [
+                {
+                    "file": "yelling sounds/3yell1.wav",
+                    "start": 0.35,
+                    "length": 1.78
+                },
+                {
+                    "file": "yelling sounds/3yell16.wav",
+                    "start": 0.22,
+                    "length": 3.24
+                },
+                {
+                    "file": "yelling sounds/3yell2.wav",
+                    "start": 0.22,
+                    "length": 1.28
+                },
+                {
+                    "file": "yelling sounds/3yell6.wav",
+                    "start": 0.36,
+                    "length": 2.14
+                },
+                {
+                    "file": "yelling sounds/3yell9.wav",
+                    "start": 0.34,
+                    "length": 1.66
                 }
             ]
         }

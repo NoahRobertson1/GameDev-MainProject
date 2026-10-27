@@ -1,6 +1,7 @@
 #include "combat/Ballistics.h"
 
 #include "core/Log.h"
+#include "health/BodyHealth.h"
 #include "world/World.h"
 #include "world/WorldQuery.h"
 
@@ -46,6 +47,34 @@ namespace game
                 ApplyBulletDamage(world, hit.entity, bullet.damage, Normalised(bullet.velocity));
             }
         }
+
+        void HandleCharacterHit(World& world, const Projectile& bullet, const CharacterHit& hit)
+        {
+            ImpactEvent impact;
+            impact.point = hit.point;
+            impact.normal = hit.normal;
+            impact.material = SurfaceMaterial::Flesh;
+            impact.entity = hit.entity;
+            impact.movable = true; // No bullet hole is left on a person
+            impact.blood = true;
+            impact.time = world.GetSimulationTime();
+            world.EmitImpact(impact);
+
+            world.EmitSound("impact_flesh", hit.point);
+            world.EmitNoise(NoiseKind::BulletImpact, hit.point, ImpactNoiseRadius, bullet.shooter);
+
+            BodyHealth* health = world.BodyHealths().Get(hit.entity);
+            if (health == nullptr || health->dead)
+            {
+                return;
+            }
+            const WoundResult wound = Wound(*health, hit.part, bullet.damage, bullet.wounds, DamageKind::Bullet,
+                                            Normalised(bullet.velocity), bullet.shooter);
+            Log::Info("Bullet hit entity {} in the {}: {:.0f} health lost ({:.0f} of {:.0f} left in all){}{}{}", hit.entity,
+                      DisplayName(hit.part), wound.damage, TotalHealth(*health), TotalMaximumHealth(*health),
+                      wound.bleeding == Bleeding::Heavy ? ", heavy bleeding" : (wound.bleeding == Bleeding::Light ? ", bleeding" : ""),
+                      wound.fracture ? ", bone broken" : "", wound.killed ? " - killed" : "");
+        }
     }
 
     void FireProjectile(World& world, EntityID shooter, Vector3 origin, Vector3 direction, const FirearmDefinition& firearm)
@@ -55,13 +84,14 @@ namespace game
         bullet.position = origin;
         bullet.velocity = { unit.x * firearm.muzzleVelocity, unit.y * firearm.muzzleVelocity, unit.z * firearm.muzzleVelocity };
         bullet.damage = firearm.damage;
+        bullet.wounds = firearm.wounds;
         bullet.decay = firearm.velocityDecay;
         bullet.rangeLeft = firearm.maxRange;
         bullet.shooter = shooter;
         world.Projectiles().push_back(bullet);
     }
 
-    void UpdateProjectiles(World& world, const WorldQuery& query, float deltaSeconds)
+    void UpdateProjectiles(World& world, const WorldQuery& query, float deltaSeconds, const CharacterRaycast& characters)
     {
         std::vector<Projectile>& bullets = world.Projectiles();
         for (std::size_t i = 0; i < bullets.size();)
@@ -78,7 +108,19 @@ namespace game
             const float length = std::sqrt(step.x * step.x + step.y * step.y + step.z * step.z);
 
             bool finished = false;
-            if (const auto hit = query.Raycast(bullet.position, step, length))
+            const std::optional<RayHit> hit = query.Raycast(bullet.position, step, length);
+            std::optional<CharacterHit> person;
+            if (characters && length > 1e-6f)
+            {
+                const Vector3 direction{ step.x / length, step.y / length, step.z / length };
+                person = characters(bullet.position, direction, hit ? hit->distance : length, bullet.shooter);
+            }
+            if (person)
+            {
+                HandleCharacterHit(world, bullet, *person);
+                finished = true;
+            }
+            else if (hit)
             {
                 HandleHit(world, bullet, *hit);
                 finished = true;

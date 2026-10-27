@@ -34,6 +34,7 @@ namespace game
 
         Shader InstancedDepthShader() const { return instancedDepthShader; }
         Shader BatchDepthShader() const { return batchDepthShader; }
+        Shader SkinnedDepthShader() const { return skinnedDepthShader; }
 
         Matrix LightViewProjection() const { return lightViewProjection; }
         unsigned int DepthTextureId() const { return depthTexture; }
@@ -52,6 +53,7 @@ namespace game
 
         Shader instancedDepthShader{};
         Shader batchDepthShader{};
+        Shader skinnedDepthShader{};
 
         Matrix lightViewProjection{};
         double savedNearPlane = 0.0;

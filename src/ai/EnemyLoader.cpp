@@ -1,0 +1,195 @@
+#include "ai/EnemyLoader.h"
+
+#include "core/JsonReader.h"
+
+#include <initializer_list>
+
+namespace game
+{
+    namespace
+    {
+        using namespace datafile;
+
+        BehaviourDefinition ReadBehaviour(const Json& value, const std::string& path, Context& context)
+        {
+            ObjectReader reader(value, path, context);
+            BehaviourDefinition b;
+            b.wanderRadius = reader.Number("wanderRadius", b.wanderRadius);
+            b.wanderPause = reader.Number("wanderPause", b.wanderPause);
+            b.investigateLook = reader.Number("investigateLook", b.investigateLook);
+            b.engageRange = reader.Number("engageRange", b.engageRange);
+            b.reactionTime = reader.Number("reactionTime", b.reactionTime);
+            b.aimTime = reader.Number("aimTime", b.aimTime);
+            b.aimErrorStart = reader.Angle("aimErrorStart", b.aimErrorStart);
+            b.aimErrorEnd = reader.Angle("aimErrorEnd", b.aimErrorEnd);
+            b.trackingLag = reader.Number("trackingLag", b.trackingLag);
+            b.shotsBeforeCover = reader.Integer("shotsBeforeCover", b.shotsBeforeCover);
+            b.underFireTime = reader.Number("underFireTime", b.underFireTime);
+            b.coverRadius = reader.Number("coverRadius", b.coverRadius);
+            b.coverMinDistance = reader.Number("coverMinDistance", b.coverMinDistance);
+            b.hideTime = reader.Number("hideTime", b.hideTime);
+            b.peekTime = reader.Number("peekTime", b.peekTime);
+            b.peeksBeforeMoving = reader.Integer("peeksBeforeMoving", b.peeksBeforeMoving);
+            b.lostSightTime = reader.Number("lostSightTime", b.lostSightTime);
+            b.searchRadius = reader.Number("searchRadius", b.searchRadius);
+            b.searchPoints = reader.Integer("searchPoints", b.searchPoints);
+            b.searchLook = reader.Number("searchLook", b.searchLook);
+            b.retreatHealth = reader.Number("retreatHealth", b.retreatHealth);
+            b.reserveRounds = reader.Integer("reserveRounds", b.reserveRounds);
+            if (!context.Failed())
+            {
+                for (const float positive : { b.aimTime, b.hideTime, b.peekTime, b.lostSightTime, b.coverRadius, b.engageRange })
+                {
+                    if (positive <= 0.0f)
+                    {
+                        context.Fail(path, "aimTime, hideTime, peekTime, lostSightTime, coverRadius and engageRange must be positive");
+                        break;
+                    }
+                }
+            }
+            if (!context.Failed() && (b.shotsBeforeCover < 1 || b.peeksBeforeMoving < 1 || b.searchPoints < 0 || b.reserveRounds < 0))
+            {
+                context.Fail(path, "shotsBeforeCover and peeksBeforeMoving must be at least 1; searchPoints and reserveRounds not negative");
+            }
+            if (!context.Failed() && (b.retreatHealth < 0.0f || b.retreatHealth > 1.0f))
+            {
+                context.Fail(Join(path, "retreatHealth"), "must be between 0 and 1");
+            }
+            return b;
+        }
+
+        VoiceDefinition ReadVoice(const Json& value, const std::string& path, Context& context)
+        {
+            ObjectReader reader(value, path, context);
+            VoiceDefinition v;
+            if (const Json* voices = reader.Find("voices"))
+            {
+                if (!voices->is_array())
+                {
+                    context.Fail(Join(path, "voices"), "expected a list of names");
+                }
+                else
+                {
+                    for (std::size_t i = 0; i < voices->size(); ++i)
+                    {
+                        if (!(*voices)[i].is_string() || (*voices)[i].get<std::string>().empty())
+                        {
+                            context.Fail(Index(Join(path, "voices"), i), "expected a name");
+                            break;
+                        }
+                        v.voices.push_back((*voices)[i].get<std::string>());
+                    }
+                }
+            }
+            v.quietTime = reader.Number("quietTime", v.quietTime);
+            if (const Json* chances = reader.Find("chance"))
+            {
+                ObjectReader lines(*chances, Join(path, "chance"), context);
+                for (std::size_t line = 0; line < VoiceLineCount; ++line)
+                {
+                    v.chance[line] = lines.Number(VoiceLineNames[line], v.chance[line]);
+                    if (v.chance[line] < 0.0f || v.chance[line] > 1.0f)
+                    {
+                        context.Fail(Join(Join(path, "chance"), VoiceLineNames[line]), "must be between 0 and 1");
+                    }
+                }
+            }
+            if (!context.Failed() && v.quietTime < 0.0f)
+            {
+                context.Fail(Join(path, "quietTime"), "must not be negative");
+            }
+            return v;
+        }
+
+        PerceptionDefinition ReadPerception(const Json& value, const std::string& path, Context& context)
+        {
+            ObjectReader reader(value, path, context);
+            PerceptionDefinition p;
+            p.eyeHeight = reader.Number("eyeHeight", p.eyeHeight);
+            p.crouchedEyeHeight = reader.Number("crouchedEyeHeight", p.crouchedEyeHeight);
+            p.viewAngle = reader.Angle("viewAngle", p.viewAngle);
+            p.peripheralAngle = reader.Angle("peripheralAngle", p.peripheralAngle);
+            p.peripheralRate = reader.Number("peripheralRate", p.peripheralRate);
+            p.sightRange = reader.Number("sightRange", p.sightRange);
+            p.haze = reader.Number("haze", p.haze);
+            p.spotTime = reader.Number("spotTime", p.spotTime);
+            p.spotTimePerMetre = reader.Number("spotTimePerMetre", p.spotTimePerMetre);
+            p.stillRate = reader.Number("stillRate", p.stillRate);
+            p.runningRate = reader.Number("runningRate", p.runningRate);
+            p.crouchedRate = reader.Number("crouchedRate", p.crouchedRate);
+            p.suspiciousAt = reader.Number("suspiciousAt", p.suspiciousAt);
+            p.forgetRate = reader.Number("forgetRate", p.forgetRate);
+            p.hearingScale = reader.Number("hearingScale", p.hearingScale);
+            p.footstepSuspicion = reader.Number("footstepSuspicion", p.footstepSuspicion);
+            p.doorSuspicion = reader.Number("doorSuspicion", p.doorSuspicion);
+            p.heardError = reader.Number("heardError", p.heardError);
+            p.callRadius = reader.Number("callRadius", p.callRadius);
+            p.memory = reader.Number("memory", p.memory);
+            p.updateInterval = reader.Number("updateInterval", p.updateInterval);
+            p.turnSpeed = reader.Angle("turnSpeed", p.turnSpeed);
+            if (!context.Failed())
+            {
+                for (const float positive : { p.sightRange, p.spotTime, p.memory, p.updateInterval, p.turnSpeed })
+                {
+                    if (positive <= 0.0f)
+                    {
+                        context.Fail(path, "sightRange, spotTime, memory, updateInterval and turnSpeed must be positive");
+                        break;
+                    }
+                }
+            }
+            if (!context.Failed() && (p.viewAngle <= 0.0f || p.peripheralAngle < p.viewAngle))
+            {
+                context.Fail(path, "viewAngle must be positive and peripheralAngle at least as wide");
+            }
+            if (!context.Failed() && (p.suspiciousAt <= 0.0f || p.suspiciousAt >= 1.0f))
+            {
+                context.Fail(Join(path, "suspiciousAt"), "must be between 0 and 1");
+            }
+            return p;
+        }
+    }
+
+    std::optional<EnemyDefinitions> ParseEnemyDefinitions(std::string_view json, std::string_view fileName, LoadMessages& messages)
+    {
+        Context context{ messages, std::string(fileName) };
+        const std::optional<Json> document = Parse(json, context);
+        if (!document)
+        {
+            return std::nullopt;
+        }
+        EnemyDefinitions definitions;
+        {
+            ObjectReader reader(*document, "", context);
+            if (const Json* perception = reader.Find("perception", true))
+            {
+                definitions.perception = ReadPerception(*perception, "perception", context);
+            }
+            if (const Json* behaviour = reader.Find("behaviour", true))
+            {
+                definitions.behaviour = ReadBehaviour(*behaviour, "behaviour", context);
+            }
+            if (const Json* voice = reader.Find("voice"))
+            {
+                definitions.behaviour.voice = ReadVoice(*voice, "voice", context);
+            }
+        }
+        if (context.Failed())
+        {
+            return std::nullopt;
+        }
+        return definitions;
+    }
+
+    std::optional<EnemyDefinitions> LoadEnemyDefinitions(const std::filesystem::path& dataRoot, std::string_view file,
+                                                         LoadMessages& messages)
+    {
+        const std::optional<std::string> text = ReadFile(dataRoot / file);
+        if (!text)
+        {
+            messages.error = std::string(file) + ": could not be read";
+            return std::nullopt;
+        }
+        return ParseEnemyDefinitions(*text, file, messages);
+    }
+}

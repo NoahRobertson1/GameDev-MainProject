@@ -34,7 +34,7 @@ namespace game
         const std::initializer_list<IComponentStore*> stores{
             &transforms, &renderables, &modelRenderables, &spins, &itemPickups, &safeLocations,
             &colliders, &players, &interactables, &doors, &containers, &healths, &hitboxes, &practiceTargets,
-            &firearms,
+            &firearms, &characters, &walkCircles, &bodyHealths, &revivals, &ragdolls, &navAgents, &perceptions, &brains,
         };
         for (IComponentStore* store : stores)
         {

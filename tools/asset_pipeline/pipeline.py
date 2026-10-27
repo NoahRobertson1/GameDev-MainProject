@@ -20,10 +20,12 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -234,6 +236,112 @@ def is_fetched_built(asset):
     return True
 
 
+# ------------------------------------------------------------- built characters
+#
+# An animated character made by a Blender script in blender/ (`script`), with
+# the animations listed in `clips` (game name -> action name), exported by
+# blender/export_character.py as one glTF file with its skeleton.
+
+def build_character(asset):
+    script = PIPELINE / "blender" / asset["script"]
+    if not script.exists():
+        raise RuntimeError(f"{asset['name']}: {script} not found")
+    target = OUTPUT / "models" / asset["name"]
+    settings = {
+        "source": str(script),
+        "sources_root": str(SOURCES),
+        "textures_root": str(SOURCES / "ambientcg"),
+        "output_dir": str(target),
+        "name": asset["name"],
+        "clips": asset["clips"],
+        "options": asset.get("options", {}),
+        "max_vertices": asset.get("maxVertices", 55000),
+        "jpeg_quality": asset.get("jpegQuality", 92),
+    }
+    settings_file = PIPELINE / "build" / f"{asset['name']}.json"
+    settings_file.parent.mkdir(exist_ok=True)
+    settings_file.write_text(json.dumps(settings, indent=2), encoding="utf-8")
+    user_folder = ensure_mpfb() if asset.get("makehuman") else None
+    if target.exists():
+        shutil.rmtree(target)  # Only ever pipeline output
+    log = run_blender(PIPELINE / "blender" / "export_character.py", [str(settings_file)], user_folder)
+    for line in log.splitlines():
+        if line.startswith("[export]"):
+            print("   ", line[len("[export] "):])
+
+
+# MakeHuman people (`"makehuman": true`) are made with MPFB, MakeHuman's
+# Blender extension, installed with the CC0 asset packs (archive entries
+# marked `"makehumanPack": true`) into a Blender user folder of the
+# pipeline's own (build/blender_user), so the Blender you work in is left alone.
+
+def ensure_mpfb():
+    user_folder = PIPELINE / "build" / "blender_user"
+    extension = user_folder / "extensions" / "user_default" / "mpfb"
+    data = user_folder / "extensions" / ".user" / "user_default" / "mpfb" / "data"
+    package = SOURCES / "archives" / "mpfb.zip"
+    packs = [asset["name"] for asset in load_json_with_comments(MANIFEST)["assets"] if asset.get("makehumanPack")]
+    missing = [name for name in ["mpfb"] + packs if not archive_folder({"name": name}).exists()]
+    if missing:
+        raise RuntimeError(f"MakeHuman characters need these entries fetched first: {', '.join(missing)}")
+    if not extension.exists():
+        print("    installing MPFB into build/blender_user")
+        user_folder.mkdir(parents=True, exist_ok=True)
+        command = [find_blender(), "--background", "--factory-startup", "--command", "extension", "install-file",
+                   "-r", "user_default", "--enable", str(package)]
+        result = subprocess.run(command, capture_output=True, text=True, env=blender_environment(user_folder))
+        if result.returncode != 0 or not extension.exists():
+            print(result.stdout[-4000:])
+            raise RuntimeError("could not install MPFB")
+    for name in packs:
+        marker = data / f".installed_{name}"
+        if not marker.exists():
+            print(f"    installing the MakeHuman asset pack {name}")
+            shutil.copytree(archive_folder({"name": name}), data, dirs_exist_ok=True)
+            marker.touch()
+    return user_folder
+
+
+def blender_environment(user_folder):
+    environment = dict(os.environ)
+    if user_folder is not None:
+        environment["BLENDER_USER_RESOURCES"] = str(user_folder)
+    return environment
+
+
+# ------------------------------------------------------------- archives
+#
+# A zip of source files from `url` (e.g. a CC0 pack on OpenGameArt), unpacked
+# into assets_src/archives/<name>/ for other entries (such as built
+# characters) to use. Builds nothing by itself.
+
+def archive_folder(asset):
+    return SOURCES / "archives" / asset["name"]
+
+
+def fetch_archive(asset, lock):
+    folder = archive_folder(asset)
+    archive = folder.with_suffix(".zip")
+    if not archive.exists():
+        print(f"  {asset['name']}: downloading {Path(asset['url']).name}")
+        download(asset["url"], archive)
+    else:
+        print(f"  {asset['name']}: already downloaded")
+    check_lock(lock, f"archives/{archive.name}", archive)
+    if not folder.exists():
+        with zipfile.ZipFile(archive) as files:
+            files.extractall(folder)
+
+
+def build_archive(asset):
+    if not archive_folder(asset).exists():
+        raise RuntimeError(f"{asset['name']}: not downloaded (run fetch first)")
+
+
+def is_fetched_archive(asset):
+    return archive_folder(asset).exists()
+
+
 # ------------------------------------------------------------- Sonniss sounds
 #
 # One recording from a Sonniss GDC Game Audio Bundle (free; licence in
@@ -345,13 +453,16 @@ def is_fetched_sonniss(asset):
     return sonniss_source(asset).exists()
 
 
-# ------------------------------------------------------------- Kenney sound packs
+# ------------------------------------------------------------- Zipped sound packs
 #
-# A CC0 audio pack from kenney.nl (a zip of OGG files). Each clip names its
-# file in the pack with "file".
+# A CC0 audio pack from kenney.nl (a zip of OGG files), or any other zip of
+# sounds ("zip-sound": its "source" names the folder under assets_src/ it is
+# kept in, e.g. "opengameart"). Each clip names its file in the pack with
+# "file".
 
 def kenney_zip(asset):
-    return SOURCES / "kenney" / Path(asset["url"]).name
+    name = urllib.parse.unquote(Path(urllib.parse.urlparse(asset["url"]).path).name)
+    return SOURCES / asset.get("source", "kenney") / name
 
 
 def fetch_kenney(asset, lock):
@@ -361,7 +472,7 @@ def fetch_kenney(asset, lock):
         download(asset["url"], archive)
     else:
         print(f"  {asset['name']}: already downloaded")
-    check_lock(lock, f"kenney/{archive.name}", archive)
+    check_lock(lock, f"{archive.parent.name}/{archive.name}", archive)
     with zipfile.ZipFile(archive) as files:
         files.extractall(archive.with_suffix(""))
 
@@ -523,8 +634,11 @@ KINDS = {
     "ambientcg-texture": (fetch_ambientcg, build_ambientcg, is_fetched_ambientcg),
     "polyhaven-model": (fetch_polyhaven, build_polyhaven, is_fetched_polyhaven),
     "built-model": (fetch_built, build_built, is_fetched_built),
+    "built-character": (fetch_built, build_character, is_fetched_built),
+    "archive": (fetch_archive, build_archive, is_fetched_archive),
     "sonniss-sound": (fetch_sonniss, build_sonniss, is_fetched_sonniss),
     "kenney-sound": (fetch_kenney, build_kenney, is_fetched_kenney),
+    "zip-sound": (fetch_kenney, build_kenney, is_fetched_kenney),
 }
 
 
@@ -538,10 +652,11 @@ def find_blender():
     raise RuntimeError("Blender not found: add it to PATH or install it under C:/Program Files/Blender Foundation")
 
 
-def run_blender(script, arguments):
+def run_blender(script, arguments, user_folder=None):
     # --python-exit-code: a Python error must fail the run (Blender's exit code is 0 otherwise).
+    # `user_folder`: a Blender user folder of the pipeline's own (with MPFB installed).
     command = [find_blender(), "--background", "--factory-startup", "--python-exit-code", "1", "--python", str(script), "--"] + arguments
-    result = subprocess.run(command, capture_output=True, text=True)
+    result = subprocess.run(command, capture_output=True, text=True, env=blender_environment(user_folder))
     if result.returncode != 0:
         print(result.stdout[-4000:])
         print(result.stderr[-4000:], file=sys.stderr)

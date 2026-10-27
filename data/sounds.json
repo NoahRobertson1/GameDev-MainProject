@@ -70,6 +70,29 @@
         "footstep_metal":  { "folder": "sounds/footsteps/rock", "volume": 0.5, "pitch": [1.05, 1.2], "volumeVariation": [0.8, 1.0], "maxDistance": 35, "delayed": false },
         "footstep_flesh":  { "folder": "sounds/footsteps/forest", "volume": 0.4, "pitch": [0.8, 0.9], "maxDistance": 20, "delayed": false },
 
+        // ---- A body falling dead (the footsteps' clips, low and heavy), and a dropped rifle
+        "bodyfall_forest": { "folder": "sounds/footsteps/forest", "volume": 1.0, "pitch": [0.55, 0.65], "minDistance": 2, "maxDistance": 40 },
+        "bodyfall_grass":  { "folder": "sounds/footsteps/grass", "volume": 1.0, "pitch": [0.55, 0.65], "minDistance": 2, "maxDistance": 40 },
+        "bodyfall_mud":    { "folder": "sounds/footsteps/mud", "volume": 1.0, "pitch": [0.5, 0.6], "minDistance": 2, "maxDistance": 40 },
+        "bodyfall_dirt":   { "folder": "sounds/footsteps/mud", "volume": 0.9, "pitch": [0.55, 0.65], "minDistance": 2, "maxDistance": 40 },
+        "bodyfall_rock":   { "folder": "sounds/footsteps/rock", "volume": 0.9, "pitch": [0.55, 0.65], "minDistance": 2, "maxDistance": 45 },
+        "bodyfall_wood":   { "folder": "sounds/footsteps/wood", "volume": 1.0, "pitch": [0.5, 0.6], "minDistance": 2, "maxDistance": 50 },
+        "bodyfall_metal":  { "folder": "sounds/footsteps/rock", "volume": 0.9, "pitch": [0.65, 0.75], "minDistance": 2, "maxDistance": 45 },
+        "bodyfall_flesh":  { "folder": "sounds/footsteps/forest", "volume": 0.7, "pitch": [0.5, 0.6], "minDistance": 2, "maxDistance": 30 },
+        "rifle_drop":      { "folder": "sounds/weapons/rifle_bolt_close", "volume": 0.55, "pitch": [0.72, 0.8], "maxDistance": 30 },
+
+        // ---- The scavengers' voices ("voice_<voice>_<line>", see enemies.json):
+        // four men (a-d), crying out when hit and when killed. A dying man's last
+        // cry is weak: it fades fast and is gone past 35 m. Spoken lines come later.
+        "voice_a_hurt":  { "folder": "sounds/voices/a/hurt", "volume": 0.85, "pitch": [0.97, 1.03], "minDistance": 2.5, "rolloff": 1.15, "maxDistance": 60 },
+        "voice_a_dying": { "folder": "sounds/voices/a/dying", "volume": 0.55, "pitch": [0.97, 1.02], "minDistance": 1.5, "rolloff": 1.4, "maxDistance": 35 },
+        "voice_b_hurt":  { "folder": "sounds/voices/b/hurt", "volume": 0.85, "pitch": [0.97, 1.03], "minDistance": 2.5, "rolloff": 1.15, "maxDistance": 60 },
+        "voice_b_dying": { "folder": "sounds/voices/b/dying", "volume": 0.55, "pitch": [0.97, 1.02], "minDistance": 1.5, "rolloff": 1.4, "maxDistance": 35 },
+        "voice_c_hurt":  { "folder": "sounds/voices/c/hurt", "volume": 0.85, "pitch": [0.97, 1.03], "minDistance": 2.5, "rolloff": 1.15, "maxDistance": 60 },
+        "voice_c_dying": { "folder": "sounds/voices/c/dying", "volume": 0.55, "pitch": [0.97, 1.02], "minDistance": 1.5, "rolloff": 1.4, "maxDistance": 35 },
+        "voice_d_hurt":  { "folder": "sounds/voices/d/hurt", "volume": 0.85, "pitch": [0.97, 1.03], "minDistance": 2.5, "rolloff": 1.15, "maxDistance": 60 },
+        "voice_d_dying": { "folder": "sounds/voices/d/dying", "volume": 0.55, "pitch": [0.97, 1.02], "minDistance": 1.5, "rolloff": 1.4, "maxDistance": 35 },
+
         // ---- Doors and containers
         "door_open": { "layers": ["door_handle", "door_creak"] },
         "door_handle": { "folder": "sounds/doors/open", "volume": 0.8, "pitch": [0.96, 1.04], "maxDistance": 40, "delayed": false },

@@ -5,14 +5,15 @@
 
 #include <raylib.h>
 
+#include <span>
 #include <string_view>
 
 namespace game
 {
     class ShadowMap;
 
-    // The lit PBR shader: assets/shaders/lit.fs with either the instanced-model
-    // vertex shader or the immediate-mode batch vertex shader.
+    // The lit PBR shader: assets/shaders/lit.fs with the instanced-model, the
+    // immediate-mode batch or the skinned (character) vertex shader.
     // Owns a GPU resource: create after the window opens, destroy before it closes.
     class LitShader
     {
@@ -20,7 +21,8 @@ namespace game
         enum class Variant
         {
             InstancedModels, // lit_instanced.vs, used with DrawMeshInstanced()
-            Batch            // lit_batch.vs, used with DrawCube() & co. inside BeginShaderMode()
+            Batch,           // lit_batch.vs, used with DrawCube() & co. inside BeginShaderMode()
+            Skinned          // lit_skinned.vs, used with DrawMesh() after SetBones()
         };
 
         explicit LitShader(Variant variant);
@@ -36,6 +38,12 @@ namespace game
 
         // Call before each draw; tells the shader which maps the material really has.
         void SetMaterial(const Material& material) const;
+
+        // Skinned only: the character's skinning matrices, before drawing its meshes.
+        void SetBones(const Matrix* bones, int count) const;
+        // Skinned only: per bone, 1 = left out (see lit_skinned.vs); empty = all drawn.
+        void SetHiddenBones(std::span<const float> hidden) const;
+        static constexpr int MaxBones = 128; // As lit_skinned.vs
 
         static constexpr int ShadowMapTextureUnit = LightingUniforms::ShadowMapTextureUnit;
 
@@ -53,5 +61,6 @@ namespace game
         int roughnessFactorLoc = -1;
         int metalnessFactorLoc = -1;
         int alphaCutoffLoc = -1;
+        int boneHiddenLoc = -1;
     };
 }

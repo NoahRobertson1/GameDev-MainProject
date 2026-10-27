@@ -49,6 +49,9 @@ namespace game
             return LookFor(SurfaceMaterial::Dirt);
         }
 
+        // A person hit: a small dark-red mist and droplets, no hole.
+        constexpr ImpactLook BloodLook{ { 120, 18, 16, 200 }, 3, 0.16f, 8, { 90, 10, 8, 255 }, 0, { 0, 0, 0, 0 }, 0.0f };
+
         Color Lit(Color color, const Lighting& lighting)
         {
             // Roughly how bright a matte surface facing up is in this light.
@@ -111,7 +114,7 @@ namespace game
 
     void ImpactEffects::Add(const ImpactEvent& impact)
     {
-        const ImpactLook look = LookFor(impact.material);
+        const ImpactLook look = impact.blood ? BloodLook : LookFor(impact.material);
         const Vector3 n = Vector3Normalize(impact.normal);
         const Vector3 at = Vector3Add(impact.point, Vector3Scale(n, 0.02f));
 

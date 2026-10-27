@@ -1,5 +1,6 @@
 #pragma once
 
+#include "animation/CharacterAnimation.h"
 #include "data/RegionData.h"
 #include "render/GrassRenderer.h"
 #include "render/ImpactEffects.h"
@@ -17,6 +18,7 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -65,11 +67,14 @@ namespace game
         bool LoadRegion(const AssetCatalogue& catalogue, const RegionDefinition& region, const Terrain& terrain);
 
         // Renders the shadow map, clears the frame and draws the terrain,
-        // models, placeholder shapes, water and bullet impacts, then the
-        // rifle held in first person (if `viewModel` is given) over
-        // everything, so it never pokes into walls. Call between
-        // BeginDrawing() and EndDrawing(). `time` (seconds) animates the water.
-        RenderStats Render(const World& world, const Camera3D& camera, float time, const ViewModelPose* viewModel = nullptr);
+        // models, characters, placeholder shapes, water and bullet impacts,
+        // then the rifle held in first person (if `viewModel` is given) and
+        // the arms holding it over everything, so they never poke into walls.
+        // With `viewModelInWorld` (seen from outside, by the fly camera) the
+        // rifle is drawn with the world instead. Call between BeginDrawing()
+        // and EndDrawing(). `time` (seconds) animates the water.
+        RenderStats Render(const World& world, const Camera3D& camera, float time, const ViewModelPose* viewModel = nullptr,
+                           std::span<const CharacterDraw> characters = {}, bool viewModelInWorld = false);
 
         // Bullet impacts to show (dust, debris, holes), and their animation.
         void AddImpacts(const std::vector<ImpactEvent>& impacts);
@@ -103,22 +108,30 @@ namespace game
         };
 
         void CollectInstances(const World& world, const Frustum& frustum, Vector3 cameraPosition, bool shadows, RenderStats& stats);
-        void DrawShadowPass(const World& world, const Camera3D& camera, RenderStats& stats);
+        void DrawShadowPass(const World& world, const Camera3D& camera, std::span<const CharacterDraw> characters,
+                            const ViewModelPose* held, RenderStats& stats);
         void DrawModels(RenderStats& stats);
+        void DrawCharacters(std::span<const CharacterDraw> characters, const Frustum& frustum, RenderStats& stats);
+        int DrawCharacter(const CharacterDraw& draw, std::span<const float> hidden); // Returns the draw calls
+        void DrawHeldRifle(const ViewModelPose& pose);
+        int DrawHeldModels(std::span<const CharacterDraw> characters, const Frustum& frustum); // What characters carry; returns the draw calls
         void DrawShapes(const World& world) const;
-        void DrawViewModel(const World& world, const Camera3D& camera, const ViewModelPose& pose, bool shadows);
+        void DrawViewModel(const World& world, const Camera3D& camera, const ViewModelPose& pose,
+                           std::span<const CharacterDraw> characters, bool shadows);
         static void DrawShape(const ShapeRenderable& renderable);
 
         // Declaration order matters: shaders and the shadow map must exist
         // before the model library, and are destroyed after it.
         LitShader modelShader{ LitShader::Variant::InstancedModels };
         LitShader shapeShader{ LitShader::Variant::Batch };
+        LitShader characterShader{ LitShader::Variant::Skinned };
         ShadowMap shadowMap;
         Impostors impostors;
         TerrainRenderer terrain;
         GrassRenderer grass;
         ImpactEffects effects;
         ModelLibrary models;
+        ModelLibrary characterModels; // Skinned: drawn with characterShader
 
         std::unordered_map<ModelId, float> impostorDistances;
         std::unordered_map<ModelId, float> drawDistances; // Only models with their own, shorter limit

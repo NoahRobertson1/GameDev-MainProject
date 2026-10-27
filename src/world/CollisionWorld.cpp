@@ -322,6 +322,28 @@ namespace game
         }
     }
 
+    std::vector<CollisionWorld::SolidShape> CollisionWorld::SolidShapes() const
+    {
+        std::vector<SolidShape> shapes;
+        shapes.reserve(ShapeCount());
+        for (const auto* list : { &boxes, &movableBoxes })
+        {
+            for (const Box& box : *list)
+            {
+                shapes.push_back({ box.entity, false, list == &movableBoxes, box.centre, box.half, box.cosYaw, box.sinYaw });
+            }
+        }
+        for (const auto* list : { &cylinders, &movableCylinders })
+        {
+            for (const Cylinder& cylinder : *list)
+            {
+                shapes.push_back({ cylinder.entity, true, list == &movableCylinders, cylinder.centre,
+                                   { cylinder.radius, cylinder.halfHeight, cylinder.radius }, 1.0f, 0.0f });
+            }
+        }
+        return shapes;
+    }
+
     float CollisionWorld::GroundHeight(float x, float z) const
     {
         return ground ? ground(x, z) : 0.0f;

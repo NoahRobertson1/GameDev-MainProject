@@ -1,0 +1,101 @@
+// The scavengers (Milestone 5). Read by src/ai/EnemyLoader into
+// data/EnemyData.h, where every field is explained. Angles in degrees,
+// distances in metres, times in seconds.
+{
+    // How they notice the player. Sight builds up awareness gradually (from
+    // nothing, through suspicious, to alerted); hearing a footstep or a door
+    // makes them suspicious; a gunshot, a bullet striking near them or being
+    // hit alerts them at once.
+    "perception": {
+        "eyeHeight": 1.6,
+        "crouchedEyeHeight": 1.0,
+        "viewAngle": 60,
+        "peripheralAngle": 100,
+        "peripheralRate": 0.3,
+        "sightRange": 140,
+        "haze": 0.011,
+
+        // Seconds to spot someone in plain view, walking, dead ahead:
+        // 0.4 + 0.08 per metre (1.2 s at 10 m, 4.4 s at 50 m, 8.4 s at 100 m,
+        // before the haze). Standing still, crouched, half hidden or at the
+        // edge of its sight all take longer; running is quicker to spot.
+        "spotTime": 0.4,
+        "spotTimePerMetre": 0.08,
+        "stillRate": 0.6,
+        "runningRate": 1.7,
+        "crouchedRate": 0.55,
+        "suspiciousAt": 0.3,
+        "forgetRate": 0.12,
+
+        "hearingScale": 1.0,
+        "footstepSuspicion": 0.6,
+        "doorSuspicion": 0.7,
+        "heardError": 0.12,
+        "callRadius": 50,
+
+        "memory": 45,
+        "updateInterval": 0.1,
+        "turnSpeed": 170
+    },
+
+    // What they do. Calm, they patrol (or wander round where they started).
+    // Suspicious, they go and look. Alerted and seeing the player, they stop,
+    // raise the rifle and aim (their aim settles from 1.5 degrees off to 0.3
+    // over 1.4 s, leading a moving target), fire and work the bolt; they keep
+    // shooting while the player does not shoot back, and once shot at, after
+    // a couple of shots, run for cover: somewhere close that hides them
+    // crouched from the player (with nowhere to hide, they fight on). In
+    // cover they hide, reload, and stand up to peek and shoot; after a few
+    // peeks (or once the player can see them there) they move to other cover.
+    // Losing sight of the player, they go looking round where they were last
+    // seen. Badly hurt, they fall back to cover further off.
+    "behaviour": {
+        "wanderRadius": 25,
+        "wanderPause": 6,
+        "investigateLook": 6,
+
+        "engageRange": 150,
+        "reactionTime": 0.6,
+        "aimTime": 1.4,
+        "aimErrorStart": 1.5,
+        "aimErrorEnd": 0.3,
+        "trackingLag": 0.25,
+        "shotsBeforeCover": 2,
+        "underFireTime": 4,
+        "coverRadius": 20,
+        "coverMinDistance": 8,
+        "hideTime": 2.5,
+        "peekTime": 3,
+        "peeksBeforeMoving": 3,
+        "lostSightTime": 8,
+        "searchRadius": 10,
+        "searchPoints": 4,
+        "searchLook": 3,
+        "retreatHealth": 0.45,
+        "reserveRounds": 20
+    },
+
+    // What they shout as they go, and their cries. Each scavenger speaks
+    // with one of the voices in turn; a line is the sound
+    // "voice_<voice>_<line>" in sounds.json. How likely each line is when it
+    // happens; at least quietTime seconds between lines, except seeing the
+    // player, pain, dying and a kill, which always come out.
+    "voice": {
+        "voices": [ "a", "b", "c", "d" ],
+        "quietTime": 3,
+        // The spoken lines are not recorded yet: 0 until they are
+        // (suggested: suspicious 0.6, spotted 0.9, reloading 0.7, moving 0.5,
+        // searching 0.7, giving_up 0.6, killed 0.8).
+        "chance": {
+            "suspicious": 0,
+            "spotted": 0,
+            "reloading": 0,
+            "moving": 0,
+            "searching": 0,
+            "giving_up": 0,
+            "hurt": 1.0,
+            "dying": 1.0,
+            "killed": 0
+        }
+    }
+}

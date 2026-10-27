@@ -64,7 +64,7 @@ namespace game
         ApplyLook(controller, { 0.0f, -100000.0f }, settings); // Far up
         CHECK(Near(controller.pitch, settings.maxPitch));
         ApplyLook(controller, { 0.0f, 100000.0f }, settings); // Far down
-        CHECK(Near(controller.pitch, -settings.maxPitch));
+        CHECK(Near(controller.pitch, -settings.maxPitchDown)); // Not as far down as up
     }
 
     TEST_CASE(PlayerWalksAtWalkingSpeed)

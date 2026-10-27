@@ -67,11 +67,15 @@ namespace game
     }
 
     Renderer::Renderer()
-        : models(modelShader.Get())
+        : models(modelShader.Get()), characterModels(characterShader.Get())
     {
         if (!modelShader.IsValid())
         {
             Log::Error("Lit shader unavailable; models will not be drawn");
+        }
+        if (!characterShader.IsValid())
+        {
+            Log::Error("Skinned lit shader unavailable; characters will not be drawn");
         }
     }
 
@@ -100,6 +104,15 @@ namespace game
             }
         }
 
+        if (characterShader.IsValid())
+        {
+            for (const CharacterDefinition& definition : catalogue.characters)
+            {
+                const std::array<std::string_view, 1> files{ definition.file };
+                characterModels.LoadGltf(definition.name, files, {}, definition.castsShadows);
+            }
+        }
+
         std::array<const TerrainMaterialDefinition*, 4> layers{};
         for (std::size_t i = 0; i < layers.size(); ++i)
         {
@@ -114,8 +127,8 @@ namespace game
         grass.SetRegion(regionTerrain, region.grass, region.wetlands, region.roads);
 
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
-        Log::Info("Renderer ready: {} models, {} impostors, terrain {} ({:.2f} s)", models.Count(), impostors.Count(),
-                  built ? "built" : "FAILED", seconds);
+        Log::Info("Renderer ready: {} models, {} characters, {} impostors, terrain {} ({:.2f} s)", models.Count(),
+                  characterModels.Count(), impostors.Count(), built ? "built" : "FAILED", seconds);
         return built;
     }
 
@@ -144,7 +157,8 @@ namespace game
         effects.Update(frameSeconds);
     }
 
-    RenderStats Renderer::Render(const World& world, const Camera3D& camera, float time, const ViewModelPose* viewModel)
+    RenderStats Renderer::Render(const World& world, const Camera3D& camera, float time, const ViewModelPose* viewModel,
+                                 std::span<const CharacterDraw> characters, bool viewModelInWorld)
     {
         RenderStats stats;
         const float farPlane = view.viewDistance + 50.0f;
@@ -156,7 +170,7 @@ namespace game
         CollectInstances(world, frustum, camera.position, shadows, stats);
         if (shadows)
         {
-            DrawShadowPass(world, camera, stats);
+            DrawShadowPass(world, camera, characters, viewModel, stats);
         }
         stats.shadows = shadows;
         const ShadowMap* activeShadows = shadows ? &shadowMap : nullptr;
@@ -186,6 +200,20 @@ namespace game
             impostors.SetFrame(lighting, camera.position, activeShadows);
             DrawModels(stats);
         }
+        if (characterShader.IsValid())
+        {
+            characterShader.SetFrame(lighting, camera.position, activeShadows);
+            DrawCharacters(characters, frustum, stats);
+        }
+        if (modelShader.IsValid())
+        {
+            stats.drawCalls += DrawHeldModels(characters, frustum);
+        }
+        if (viewModel != nullptr && viewModelInWorld && modelShader.IsValid())
+        {
+            DrawHeldRifle(*viewModel);
+            effects.DrawMuzzleFlash(camera, viewModel->muzzle, viewModel->flash, 0.16f);
+        }
 
         if (shapeShader.IsValid())
         {
@@ -208,15 +236,66 @@ namespace game
         }
         EndMode3D();
 
-        if (viewModel != nullptr && modelShader.IsValid())
+        if (viewModel != nullptr && !viewModelInWorld && modelShader.IsValid())
         {
-            DrawViewModel(world, camera, *viewModel, shadows);
+            DrawViewModel(world, camera, *viewModel, characters, shadows);
             rlSetClipPlanes(view.nearPlane, farPlane);
         }
         return stats;
     }
 
-    void Renderer::DrawViewModel(const World& world, const Camera3D& camera, const ViewModelPose& pose, bool shadows)
+    void Renderer::DrawHeldRifle(const ViewModelPose& pose)
+    {
+        for (const auto& [id, transform] : { std::pair{ pose.model, pose.rifle }, std::pair{ pose.boltModel, pose.bolt },
+                                             std::pair{ pose.sleeveModel, pose.sleeve } })
+        {
+            const LodModel* model = models.Find(id);
+            if (model == nullptr)
+            {
+                continue;
+            }
+            const Model& level = model->levels.front();
+            for (int m = 0; m < level.meshCount; ++m)
+            {
+                const Material& material = level.materials[level.meshMaterial[m]];
+                modelShader.SetMaterial(material);
+                DrawMeshInstanced(level.meshes[m], material, &transform, 1);
+            }
+        }
+    }
+
+    int Renderer::DrawHeldModels(std::span<const CharacterDraw> characters, const Frustum& frustum)
+    {
+        int drawCalls = 0;
+        for (const CharacterDraw& draw : characters)
+        {
+            const LodModel* body = characterModels.Find(draw.character);
+            if (draw.held.empty() || (draw.cull && body != nullptr && !frustum.ContainsSphere(draw.position, body->boundingRadius)))
+            {
+                continue;
+            }
+            for (const HeldModel& held : draw.held)
+            {
+                const LodModel* model = models.Find(held.model);
+                if (model == nullptr)
+                {
+                    continue;
+                }
+                const Model& level = model->levels.front();
+                for (int m = 0; m < level.meshCount; ++m)
+                {
+                    const Material& material = level.materials[level.meshMaterial[m]];
+                    modelShader.SetMaterial(material);
+                    DrawMeshInstanced(level.meshes[m], material, &held.transform, 1);
+                    ++drawCalls;
+                }
+            }
+        }
+        return drawCalls;
+    }
+
+    void Renderer::DrawViewModel(const World& world, const Camera3D& camera, const ViewModelPose& pose,
+                                 std::span<const CharacterDraw> characters, bool shadows)
     {
         // Start a fresh depth buffer (colour writes masked so the picture
         // stays) and a near plane close enough for a rifle at the eye.
@@ -234,30 +313,29 @@ namespace game
             BindShadowMap(shadowMap.DepthTextureId());
         }
         // Lit like everything else, in the same light and shadow as the player.
-        for (const auto& [id, transform] : { std::pair{ pose.model, pose.rifle }, std::pair{ pose.boltModel, pose.bolt },
-                                             std::pair{ pose.sleeveModel, pose.sleeve } })
+        DrawHeldRifle(pose);
+        // The player's own arms, holding it.
+        if (characterShader.IsValid())
         {
-            const LodModel* model = models.Find(id);
-            if (model == nullptr)
+            for (const CharacterDraw& draw : characters)
             {
-                continue;
-            }
-            const Model& level = model->levels.front();
-            for (int m = 0; m < level.meshCount; ++m)
-            {
-                const Material& material = level.materials[level.meshMaterial[m]];
-                modelShader.SetMaterial(material);
-                DrawMeshInstanced(level.meshes[m], material, &transform, 1);
+                if (!draw.overlayHidden.empty())
+                {
+                    DrawCharacter(draw, draw.overlayHidden);
+                }
             }
         }
         // Spent cases right beside the rifle are drawn again with it, so the
         // rifle covers them only where it is really in front: a case leaving
         // the port is seen coming out of it, not appearing from behind it.
-        constexpr float BesideTheRifle = 1.2f;
+        // Only while still in the air: one lying on the ground would be drawn
+        // over the player's feet.
+        constexpr float BesideTheRifle = 0.5f;
         for (const SpentCase& spent : world.SpentCases())
         {
             const LodModel* model = models.Find(spent.model);
-            if (model == nullptr || Vector3Distance(spent.position, camera.position) > BesideTheRifle)
+            if (model == nullptr || spent.rolling || spent.resting ||
+                Vector3Distance(spent.position, pose.caseExit) > BesideTheRifle)
             {
                 continue;
             }
@@ -393,7 +471,8 @@ namespace game
         }
     }
 
-    void Renderer::DrawShadowPass(const World& world, const Camera3D& camera, RenderStats& stats)
+    void Renderer::DrawShadowPass(const World& world, const Camera3D& camera, std::span<const CharacterDraw> characters,
+                                  const ViewModelPose* held, RenderStats& stats)
     {
         shadowMap.Begin(camera, lighting.sunDirection);
 
@@ -458,11 +537,116 @@ namespace game
         }
         rlEnableBackfaceCulling();
 
+        const Shader skinnedDepth = shadowMap.SkinnedDepthShader();
+        for (const CharacterDraw& draw : characters)
+        {
+            const LodModel* model = characterModels.Find(draw.character);
+            if (model == nullptr || !model->castsShadows || !shadowMap.Covers(draw.position, model->boundingRadius))
+            {
+                continue;
+            }
+            rlEnableShader(skinnedDepth.id);
+            rlSetUniformMatrices(skinnedDepth.locs[SHADER_LOC_MATRIX_BONETRANSFORMS], draw.bones.data(), static_cast<int>(draw.bones.size()));
+            const Model& level = model->levels.front();
+            for (int m = 0; m < level.meshCount; ++m)
+            {
+                Material material = level.materials[level.meshMaterial[m]];
+                material.shader = skinnedDepth;
+                DrawMesh(level.meshes[m], material, draw.transform);
+                ++stats.shadowDrawCalls;
+            }
+            stats.shadowTriangles += model->levelTriangles.front();
+            ++stats.shadowCasters;
+
+            // What it carries.
+            for (const HeldModel& item : draw.held)
+            {
+                const LodModel* carried = models.Find(item.model);
+                if (carried == nullptr)
+                {
+                    continue;
+                }
+                const Model& lowest = carried->levels.back();
+                for (int m = 0; m < lowest.meshCount; ++m)
+                {
+                    Material material = lowest.materials[lowest.meshMaterial[m]];
+                    material.shader = shadowMap.InstancedDepthShader();
+                    DrawMeshInstanced(lowest.meshes[m], material, &item.transform, 1);
+                    ++stats.shadowDrawCalls;
+                }
+            }
+        }
+
+        // The rifle in the player's hands.
+        if (held != nullptr)
+        {
+            for (const auto& [id, transform] : { std::pair{ held->model, held->rifle }, std::pair{ held->boltModel, held->bolt } })
+            {
+                const LodModel* model = models.Find(id);
+                if (model == nullptr)
+                {
+                    continue;
+                }
+                const Model& level = model->levels.back();
+                for (int m = 0; m < level.meshCount; ++m)
+                {
+                    Material material = level.materials[level.meshMaterial[m]];
+                    material.shader = shadowMap.InstancedDepthShader();
+                    DrawMeshInstanced(level.meshes[m], material, &transform, 1);
+                    ++stats.shadowDrawCalls;
+                }
+                ++stats.shadowCasters;
+            }
+        }
+
         BeginShaderMode(shadowMap.BatchDepthShader());
         DrawShapes(world);
         EndShaderMode();
 
         shadowMap.End();
+    }
+
+    void Renderer::DrawCharacters(std::span<const CharacterDraw> characters, const Frustum& frustum, RenderStats& stats)
+    {
+        for (const CharacterDraw& draw : characters)
+        {
+            const LodModel* model = characterModels.Find(draw.character);
+            if (model == nullptr)
+            {
+                if (reportedMissing.insert(draw.character).second)
+                {
+                    Log::Warning("No character model loaded for id {:#010x}; it will not be drawn", draw.character);
+                }
+                continue;
+            }
+            if (draw.cull && !frustum.ContainsSphere(draw.position, model->boundingRadius))
+            {
+                ++stats.culledInstances;
+                continue;
+            }
+            stats.drawCalls += DrawCharacter(draw, draw.hidden);
+            stats.triangles += model->levelTriangles.front();
+            ++stats.modelInstances;
+        }
+    }
+
+    int Renderer::DrawCharacter(const CharacterDraw& draw, std::span<const float> hidden)
+    {
+        const LodModel* model = characterModels.Find(draw.character);
+        if (model == nullptr)
+        {
+            return 0;
+        }
+        characterShader.SetBones(draw.bones.data(), static_cast<int>(draw.bones.size()));
+        characterShader.SetHiddenBones(hidden);
+        const Model& level = model->levels.front();
+        for (int m = 0; m < level.meshCount; ++m)
+        {
+            const Material& material = level.materials[level.meshMaterial[m]];
+            characterShader.SetMaterial(material);
+            DrawMesh(level.meshes[m], material, draw.transform);
+        }
+        return level.meshCount;
     }
 
     void Renderer::DrawModels(RenderStats& stats)

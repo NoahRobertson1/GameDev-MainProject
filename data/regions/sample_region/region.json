@@ -26,7 +26,9 @@
     "locations": [
         { "file": "locations/farmhouse.json", "position": [ 24, 20 ], "yaw": -90 },
         // Shooting east down a level lane, 20 m from the spawn point.
-        { "file": "locations/practice_range.json", "position": [ 30, 50 ], "yaw": -90 }
+        { "file": "locations/practice_range.json", "position": [ 30, 50 ], "yaw": -90 },
+        // Deep in the trees north-east of the farm, off the road.
+        { "file": "locations/forest_camp.json", "position": [ 55, -75 ], "yaw": 20 }
     ],
 
     "roads": [

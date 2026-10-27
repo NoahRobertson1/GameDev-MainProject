@@ -78,6 +78,30 @@ namespace game
         ComponentStore<Firearm>& Firearms() { return firearms; }
         const ComponentStore<Firearm>& Firearms() const { return firearms; }
 
+        ComponentStore<CharacterBody>& Characters() { return characters; }
+        const ComponentStore<CharacterBody>& Characters() const { return characters; }
+
+        ComponentStore<WalkCircle>& WalkCircles() { return walkCircles; }
+        const ComponentStore<WalkCircle>& WalkCircles() const { return walkCircles; }
+
+        ComponentStore<BodyHealth>& BodyHealths() { return bodyHealths; }
+        const ComponentStore<BodyHealth>& BodyHealths() const { return bodyHealths; }
+
+        ComponentStore<Revives>& Revivals() { return revivals; }
+        const ComponentStore<Revives>& Revivals() const { return revivals; }
+
+        ComponentStore<Ragdoll>& Ragdolls() { return ragdolls; }
+        const ComponentStore<Ragdoll>& Ragdolls() const { return ragdolls; }
+
+        ComponentStore<NavAgent>& NavAgents() { return navAgents; }
+        const ComponentStore<NavAgent>& NavAgents() const { return navAgents; }
+
+        ComponentStore<Perception>& Perceptions() { return perceptions; }
+        const ComponentStore<Perception>& Perceptions() const { return perceptions; }
+
+        ComponentStore<Brain>& Brains() { return brains; }
+        const ComponentStore<Brain>& Brains() const { return brains; }
+
         // Bullets in flight (src/combat/Ballistics moves them).
         std::vector<Projectile>& Projectiles() { return projectiles; }
         const std::vector<Projectile>& Projectiles() const { return projectiles; }
@@ -126,6 +150,14 @@ namespace game
         ComponentStore<Hitbox> hitboxes;
         ComponentStore<PracticeTarget> practiceTargets;
         ComponentStore<Firearm> firearms;
+        ComponentStore<CharacterBody> characters;
+        ComponentStore<WalkCircle> walkCircles;
+        ComponentStore<BodyHealth> bodyHealths;
+        ComponentStore<Revives> revivals;
+        ComponentStore<Ragdoll> ragdolls;
+        ComponentStore<NavAgent> navAgents;
+        ComponentStore<Perception> perceptions;
+        ComponentStore<Brain> brains;
 
         std::vector<Projectile> projectiles;
         std::vector<SpentCase> spentCases;
