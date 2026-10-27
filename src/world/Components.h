@@ -2,11 +2,18 @@
 
 #include <raylib.h>
 
+#include "animation/AnimatorState.h"
+#include "animation/Skeleton.h"
 #include "data/CombatData.h"
+#include "data/EnemyData.h"
+#include "data/HealthData.h"
 #include "data/InteractionTuning.h"
 #include "world/Entity.h"
 
+#include <array>
 #include <cstdint>
+#include <optional>
+#include <string>
 #include <memory>
 #include <string_view>
 #include <vector>
@@ -122,6 +129,195 @@ namespace game
         ModelId model = 0;
     };
 
+    // An animated character (a person): its model and skeleton by name, and
+    // what its animation is doing. Where it stands is its Transform's
+    // position; it faces its own +Z turned by `yaw`, like other models.
+    struct CharacterBody
+    {
+        ModelId character = 0;   // From the asset catalogue's "characters"
+        float yaw = 0.0f;        // Radians about the vertical
+        float previousYaw = 0.0f;
+        Vector3 previousPosition{ 0.0f, 0.0f, 0.0f }; // At the last step, for smooth drawing between steps
+        float moveSpeed = 0.0f;  // Ground speed this step (metres per second): what the steps follow
+        float crouch = 0.0f;     // 0 standing .. 1 crouched
+        float scale = 1.0f;      // Drawn this much bigger than modelled
+        bool turningOnTheSpot = false; // Stepping round to face the way it looks
+        float aimPitch = 0.0f;   // Aiming: radians the upper body bends up (or down, negative) towards the target
+        float soundPhase = 0.0f; // Its stride's phase when its footsteps were last heard (see ai/CharacterSounds)
+        std::uint32_t hitsSeen = 0;    // Its BodyHealth's hits it has flinched at (or died of)
+        AnimatorState animator;
+
+        // Holding a rifle: how far the right hand has gone from the grip to
+        // the bolt (0..1) and to loading a round (0..1).
+        float handOnBolt = 0.0f;
+        float handLoading = 0.0f;
+        float previousHandOnBolt = 0.0f;
+        float previousHandLoading = 0.0f;
+    };
+
+    // Walks a character round a circle (a test fixture until enemies move by themselves).
+    struct WalkCircle
+    {
+        Vector3 centre{ 0.0f, 0.0f, 0.0f };
+        float radius = 2.0f;
+        float speed = 1.0f;      // Metres per second
+        float angle = 0.0f;      // Where on the circle (radians)
+    };
+
+    // A body gone limp (killed): its joints are points tumbling under gravity
+    // and settling on the ground, held together like a skeleton (see
+    // animation/Ragdoll). Its animation stops where it was.
+    struct Ragdoll
+    {
+        std::vector<Vector3> points;   // In the world, now...
+        std::vector<Vector3> previous; // ...and a step ago (their difference is the velocity)
+        std::vector<Vector3> drawFrom; // Where they were at the start of this step, to draw between steps
+        std::vector<BoneTransform> pose; // As it fell: the bones the points do not turn keep this
+        Matrix modelToWorld{};         // Where its model was when it fell
+        float stillTime = 0.0f;        // Seconds it has barely moved
+        bool asleep = false;           // Settled: no longer simulated
+        float fallSpeed = 0.0f;        // How fast the body was last coming down (metres per second), for the thud...
+        int thuds = 0;                 // ...and how many it has made hitting the ground
+    };
+
+    // A character that finds its own way (see navigation/NavAgent): to a
+    // destination, or round a patrol route, along paths from the navigation
+    // grid, opening doors on the way.
+    struct NavAgent
+    {
+        std::vector<Vector3> route;      // Patrol points, walked in turn and round again (empty: none)
+        std::size_t routeIndex = 0;
+        bool running = false;            // Runs rather than walks...
+        bool crouched = false;           // ...or creeps crouched (it crouches or stands up to match)
+        float pauseLeft = 0.0f;          // Seconds still to wait at a patrol point
+
+        bool hasDestination = false;
+        Vector3 destination{ 0.0f, 0.0f, 0.0f };
+        std::vector<Vector3> path;       // The way there; empty until planned
+        std::size_t next = 0;            // The path point being walked to
+        Vector3 velocity{ 0.0f, 0.0f, 0.0f };
+        float stuckTime = 0.0f;          // Seconds without getting closer to the next point
+        float closest = 0.0f;            // The nearest it has got to it
+        int replans = 0;                 // Ways looked for since the last progress
+        bool hold = false;               // Stands where it is for now (looking at something it noticed)
+    };
+
+    // How aware a scavenger is of the player.
+    enum class Awareness : std::uint8_t
+    {
+        Unaware,
+        Suspicious, // Noticed something: stops and looks
+        Alert       // Knows the player is there (saw them clearly, was shot at, heard a shot)
+    };
+
+    // What a scavenger has noticed of the player (see ai/Perception): how
+    // aware of them it is, whether it sees them now, and where it last
+    // saw or heard them. Its definition is copied in, so the component stands alone.
+    struct Perception
+    {
+        PerceptionDefinition definition;
+        Awareness level = Awareness::Unaware;
+        float awareness = 0.0f;        // 0..1, built up by seeing and hearing; at 1 it is alerted
+        bool seesTarget = false;       // Can see the player right now
+        float visible = 0.0f;          // How much of the player it can see (0..1)
+        bool knowsWhere = false;       // Has somewhere the player was last seen or heard...
+        Vector3 lastKnown{ 0.0f, 0.0f, 0.0f }; // ...this place (exact if seen; a guess if heard)
+        double lastKnownTime = -1.0;   // Simulation time it was last seen or heard there
+        bool lastKnownSeen = false;    // Seen there, not just heard
+        double noisesUpTo = -1.0;      // Noises up to this time have been listened to
+        std::uint32_t hitsSeen = 0;    // Its BodyHealth's hits it has reacted to
+        float nextLook = 0.0f;         // Seconds to its next look
+        double shotAtTime = -1.0;      // Simulation time the player last shot (heard, near it, or hitting it)
+    };
+
+    // What a scavenger is doing (see ai/Behaviour).
+    enum class BrainState : std::uint8_t
+    {
+        Calm,         // Patrolling, or wandering round where it started
+        Investigate,  // Going to look at something it noticed, then looking round
+        Engage,       // Standing its ground: aiming at the player and shooting
+        ToCover,      // Running to cover
+        InCover,      // Crouched behind cover: hiding, reloading, standing up to peek and shoot
+        Search,       // Lost the player: looking round where they were last seen
+        Dead
+    };
+
+    // A scavenger's own behaviour and what it is in the middle of. Its
+    // definition is copied in, so the component stands alone.
+    struct Brain
+    {
+        BehaviourDefinition definition;
+        BrainState state = BrainState::Calm;
+        float stateTime = 0.0f;           // Seconds in this state
+        Vector3 home{ 0.0f, 0.0f, 0.0f }; // Where it started (it wanders round here)
+        std::vector<Vector3> route;       // Its patrol (empty: it wanders)
+        float pause = 0.0f;               // Seconds left looking round, wandering or hiding
+
+        float sinceSeen = 0.0f;           // Seconds since it last saw the player
+        float aim = 0.0f;                 // Seconds aiming at them (its aim settles as this grows)
+        int shotsInOpen = 0;              // Shots since it last went to cover
+        std::uint32_t shotsFired = 0;     // Its firearm's count, to notice each new shot
+        std::uint32_t hitsTaken = 0;      // Its BodyHealth's hits it has reacted to
+        bool retreating = false;          // Hurt: hides further off and does not peek
+        Vector3 cover{ 0.0f, 0.0f, 0.0f }; // The cover it is going to or is in...
+        std::optional<Vector3> lastCover; // ...and the last one (not chosen again straight away)
+        Vector3 peekFrom{ 0.0f, 0.0f, 0.0f }; // Where it stands up to look out from (the cover, or beside it round a corner)...
+        bool canPeek = false;             // ...if there is anywhere
+        bool peeking = false;             // In cover: up, looking (otherwise crouched, hidden)
+        int peeks = 0;                    // Peeks from this cover
+        std::vector<Vector3> searchPoints; // Still to look at
+        std::string voice;                // Which of the voices it speaks with ("" = silent)...
+        float quietFor = 0.0f;            // ...and seconds before it says anything else
+        bool boasted = false;             // Has said it killed the player
+        std::uint32_t randomState = 0x6C8E9CF5u;
+    };
+
+    // A test character that gets back up, healed, a while after being killed.
+    struct Revives
+    {
+        float after = 10.0f;     // Seconds lying dead
+        float deadTime = 0.0f;
+    };
+
+    enum class Bleeding : std::uint8_t
+    {
+        None,
+        Light,
+        Heavy
+    };
+
+    // What hurt someone (for the death screen).
+    enum class DamageKind : std::uint8_t
+    {
+        Bullet,
+        Bleeding,
+        Fall
+    };
+
+    // A person's health, kept per body part (see data/HealthData.h and
+    // src/health/). Its definition is copied in, so the component stands alone.
+    struct BodyHealth
+    {
+        struct Part
+        {
+            float current = 0.0f;
+            Bleeding bleeding = Bleeding::None;
+            float bleedingTime = 0.0f; // Seconds it has been bleeding
+            bool fractured = false;
+        };
+
+        HealthDefinitions definition;
+        std::array<Part, BodyPartCount> parts{};
+        bool dead = false;
+        DamageKind causeOfDeath = DamageKind::Bullet;
+        BodyPart fatalPart = BodyPart::Thorax;  // The vital part that gave out
+        std::uint32_t hits = 0;                 // Wounds taken (shots, falls): a new one shows as this changing
+        BodyPart lastHitPart = BodyPart::Thorax;
+        Vector3 lastHitDirection{ 0.0f, 0.0f, -1.0f }; // The way the last bullet was going
+        EntityID lastAttacker = InvalidEntity;
+        std::uint32_t randomState = 0x2545F491u; // Whether wounds bleed or break bones (deterministic per person)
+    };
+
     // Constant rotation (e.g. to show the simulation updating in a test).
     struct Spin
     {
@@ -183,6 +379,7 @@ namespace game
         CameraFeelState feel;
         CameraFeelState previousFeel;
         std::uint32_t footsteps = 0; // Total footsteps taken (for footstep sounds later)
+        float landingSpeed = 0.0f;   // Metres per second downwards, if the player landed this step (else 0)
     };
 
     enum class InteractionKind
@@ -208,6 +405,7 @@ namespace game
         float speed = DefaultInteractionTuning.doorSwingSpeed;    // Radians per second
         float angle = 0.0f;      // Current swing; 0 = closed
         bool open = false;       // Target state
+        EntityID user = InvalidEntity; // Who last opened or shut it (whose noise it is)
     };
 
     // A container with a hinged lid (a separate entity, pitched open).
@@ -219,6 +417,7 @@ namespace game
         float angle = 0.0f;     // Current lid angle; 0 = closed
         bool open = false;      // Target state
         bool searched = false;  // Opened at least once
+        EntityID user = InvalidEntity; // Who last opened or shut it
         std::vector<ItemStack> contents; // Taking items arrives with the inventory (Milestone 6)
     };
 
@@ -295,8 +494,11 @@ namespace game
         bool stopLoading = false;  // Fire was pressed while loading: close the bolt after this round
 
         float aimBlend = 0.0f;     // 0 = from the hip, 1 = sights at the eye
+        float lowered = 0.0f;      // 0 = ready, 1 = carried low to run with (it can't be aimed or fired)
         float recoilPitch = 0.0f;  // Kick still to be pulled back down (radians)
         float swayTime = 0.0f;     // Drives the aiming sway
+        float swayScale = 1.0f;    // Set by the holder each step: injured arms waver more...
+        float handlingScale = 1.0f; // ...and work the bolt, load and aim more slowly
         std::uint32_t shotsFired = 0;
         std::uint32_t randomState = 0x9E3779B9u; // Spread and recoil (deterministic per firearm)
     };

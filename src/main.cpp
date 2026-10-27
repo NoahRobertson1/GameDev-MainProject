@@ -1,6 +1,7 @@
 #include "core/Application.h"
 #include "core/AssetPaths.h"
 #include "core/Log.h"
+#include "health/BodyHealth.h"
 
 #include <array>
 #include <charconv>
@@ -8,6 +9,7 @@
 #include <exception>
 #include <iostream>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -22,10 +24,27 @@ namespace
                      "  --region FILE           Region to play, relative to data/ (default regions/sample_region/region.json)\n"
                      "  --view X,Y,Z,YAW,PITCH  Development: start with the fly camera here (degrees; yaw 0 looks north, -Z)\n"
                      "  --screenshot FILE       Development: save the last frame (with --quit-after-frames) as a PNG\n"
+                     "  --screenshot-frames F1,F2,...\n"
+                     "                          Development: with --screenshot, also save these frames (FILE_F1.png, ...)\n"
+                     "  --fixed-frames          Development: every frame is one simulation step (1/60 s), for evenly spaced recordings\n"
                      "  --player X,Z,YAW,PITCH  Development: start the player here (degrees) instead of the spawn point\n"
                      "  --aim                   Development: keep the sights raised\n"
                      "  --fire-at F1,F2,...     Development: fire on these frames\n"
                      "  --reload-at F1,F2,...   Development: reload on these frames\n"
+                     "  --move F,R              Development: hold the movement keys (forward, right: -1..1)\n"
+                     "  --run                   Development: hold the run key\n"
+                     "  --crouch                Development: hold the crouch key\n"
+                     "  --follow                Development: the --view camera follows the player\n"
+                     "  --turn DEGREES          Development: keep turning the view (degrees per second, + left)\n"
+                     "  --hurt PART:DAMAGE[:light|heavy|fracture],...\n"
+                     "                          Development: start wounded (parts: head, thorax, stomach, leftArm, rightArm, leftLeg, rightLeg)\n"
+                     "  --hurt-at FRAME         Development: give the --hurt wounds on this frame instead of at the start\n"
+                     "  --watch N,ANGLE,DIST    Development: the fly camera follows the Nth character (not the player),\n"
+                     "                          ANGLE degrees round from its front (+ its left), DIST metres away\n"
+                     "  --hit-zones             Development: draw the people's hit zones\n"
+                     "  --nav                   Development: show the navigation grid and the characters' paths (F9)\n"
+                     "  --perception            Development: show what the scavengers have noticed of you (F10)\n"
+                     "  --peaceful              Development: the scavengers never notice you\n"
                      "  --uncapped              Benchmark: no V-Sync or frame cap; log frame times while playing\n"
                      "  --quit-after-frames N   Exit automatically after N frames (used by the smoke tests)\n"
                      "  --help                  Show this message\n";
@@ -79,6 +98,56 @@ namespace
         return frames;
     }
 
+    // Wounds such as "leftLeg:40:heavy,thorax:20" (part, damage, and optionally
+    // a light or heavy bleed or a fracture).
+    std::optional<std::vector<game::ScriptedInjury>> ParseInjuries(std::string_view text)
+    {
+        std::vector<game::ScriptedInjury> injuries;
+        while (!text.empty())
+        {
+            const std::size_t comma = text.find(',');
+            std::string_view entry = text.substr(0, comma);
+            text = comma == std::string_view::npos ? std::string_view{} : text.substr(comma + 1);
+
+            game::ScriptedInjury injury;
+            const std::size_t first = entry.find(':');
+            if (first == std::string_view::npos || !game::BodyPartFromString(entry.substr(0, first), injury.part))
+            {
+                return std::nullopt;
+            }
+            entry = entry.substr(first + 1);
+            const std::size_t second = entry.find(':');
+            const std::string_view damage = entry.substr(0, second);
+            const auto [end, error] = std::from_chars(damage.data(), damage.data() + damage.size(), injury.damage);
+            if (error != std::errc{} || end != damage.data() + damage.size() || injury.damage < 0.0f)
+            {
+                return std::nullopt;
+            }
+            if (second != std::string_view::npos)
+            {
+                const std::string_view effect = entry.substr(second + 1);
+                if (effect == "light")
+                {
+                    injury.bleeding = game::Bleeding::Light;
+                }
+                else if (effect == "heavy")
+                {
+                    injury.bleeding = game::Bleeding::Heavy;
+                }
+                else if (effect == "fracture")
+                {
+                    injury.fracture = true;
+                }
+                else
+                {
+                    return std::nullopt;
+                }
+            }
+            injuries.push_back(injury);
+        }
+        return injuries;
+    }
+
     // Returns std::nullopt if the arguments are invalid or --help was requested.
     std::optional<game::ApplicationConfig> ParseArguments(int argc, char** argv)
     {
@@ -125,6 +194,84 @@ namespace
             {
                 config.scriptedAim = true;
             }
+            else if (argument == "--move" && i + 1 < argc)
+            {
+                const std::optional<std::array<float, 2>> values = ParseNumbers<2>(argv[++i]);
+                if (!values)
+                {
+                    std::cerr << "--move expects FORWARD,RIGHT\n";
+                    return std::nullopt;
+                }
+                config.scriptedMove = Vector2{ (*values)[0], (*values)[1] };
+            }
+            else if (argument == "--follow")
+            {
+                config.followPlayer = true;
+            }
+            else if (argument == "--watch" && i + 1 < argc)
+            {
+                const std::optional<std::array<float, 3>> values = ParseNumbers<3>(argv[++i]);
+                if (!values)
+                {
+                    std::cerr << "--watch expects N,ANGLE,DISTANCE\n";
+                    return std::nullopt;
+                }
+                config.watchCharacter = Vector3{ (*values)[0], (*values)[1], (*values)[2] };
+            }
+            else if (argument == "--hit-zones")
+            {
+                config.showHitZones = true;
+            }
+            else if (argument == "--nav")
+            {
+                config.showNavigation = true;
+            }
+            else if (argument == "--perception")
+            {
+                config.showPerception = true;
+            }
+            else if (argument == "--peaceful")
+            {
+                config.peaceful = true;
+            }
+            else if (argument == "--hurt" && i + 1 < argc)
+            {
+                const std::optional<std::vector<game::ScriptedInjury>> injuries = ParseInjuries(argv[++i]);
+                if (!injuries)
+                {
+                    std::cerr << "--hurt expects PART:DAMAGE[:light|heavy|fracture],... e.g. leftLeg:40:heavy,thorax:20\n";
+                    return std::nullopt;
+                }
+                config.scriptedInjuries = *injuries;
+            }
+            else if (argument == "--hurt-at" && i + 1 < argc)
+            {
+                const std::optional<std::uint64_t> frame = ParseCount(argv[++i]);
+                if (!frame)
+                {
+                    std::cerr << "--hurt-at expects a frame number\n";
+                    return std::nullopt;
+                }
+                config.scriptedInjuryFrame = *frame;
+            }
+            else if (argument == "--crouch")
+            {
+                config.scriptedCrouch = true;
+            }
+            else if (argument == "--run")
+            {
+                config.scriptedRun = true;
+            }
+            else if (argument == "--turn" && i + 1 < argc)
+            {
+                const std::optional<std::array<float, 1>> values = ParseNumbers<1>(argv[++i]);
+                if (!values)
+                {
+                    std::cerr << "--turn expects degrees per second\n";
+                    return std::nullopt;
+                }
+                config.scriptedTurn = (*values)[0];
+            }
             else if ((argument == "--fire-at" || argument == "--reload-at") && i + 1 < argc)
             {
                 const std::optional<std::vector<std::uint64_t>> frames = ParseFrames(argv[++i]);
@@ -138,6 +285,20 @@ namespace
             else if (argument == "--screenshot" && i + 1 < argc)
             {
                 config.screenshotFile = argv[++i];
+            }
+            else if (argument == "--fixed-frames")
+            {
+                config.fixedFrames = true;
+            }
+            else if (argument == "--screenshot-frames" && i + 1 < argc)
+            {
+                const std::optional<std::vector<std::uint64_t>> frames = ParseFrames(argv[++i]);
+                if (!frames)
+                {
+                    std::cerr << "--screenshot-frames expects frame numbers, e.g. 60,90,120\n";
+                    return std::nullopt;
+                }
+                config.screenshotFrames = *frames;
             }
             else if (argument == "--region" && i + 1 < argc)
             {

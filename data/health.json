@@ -1,0 +1,45 @@
+// Body-part health for people: the player and the characters in the world.
+// Read by src/health/HealthLoader into data/HealthData.h. Modelled on
+// Escape from Tarkov: health is kept in seven parts; losing all of the head
+// or thorax kills; a destroyed limb or stomach still takes damage, which is
+// shared out among the other parts (scaled by its spreadScale).
+{
+    "parts": {
+        // hitRadius: how thick the part's hit zones round its bones are (metres).
+        "head":     { "health": 35, "vital": true, "hitRadius": 0.10 },
+        "thorax":   { "health": 85, "vital": true, "hitRadius": 0.16 },
+        "stomach":  { "health": 70, "spreadScale": 1.5, "hitRadius": 0.15 },
+        "leftArm":  { "health": 60, "spreadScale": 0.7, "hitRadius": 0.055 },
+        "rightArm": { "health": 60, "spreadScale": 0.7, "hitRadius": 0.055 },
+        "leftLeg":  { "health": 65, "spreadScale": 1.0, "hitRadius": 0.08 },
+        "rightLeg": { "health": 65, "spreadScale": 1.0, "hitRadius": 0.08 }
+    },
+
+    // Health lost per second from the bleeding part, and seconds until a
+    // bleed stops by itself (0 = never: it needs treating, which arrives with
+    // the medical supplies in Milestone 6). A heavy bleed left alone kills
+    // in a few minutes.
+    "bleeding": {
+        "lightRate": 0.4,
+        "heavyRate": 1.6,
+        "lightClotTime": 90,
+        "heavyClotTime": 0
+    },
+
+    // Falls: harmless up to the safe height, then each leg loses
+    // damagePerMetre for every metre more, and may break from fractureHeight.
+    "fall": {
+        "safeHeight": 3.0,
+        "damagePerMetre": 25,
+        "fractureHeight": 4.0,
+        "fractureChance": 0.5
+    },
+
+    // What injuries do. A limb counts as injured when it is broken or destroyed.
+    "effects": {
+        "oneLegSpeedScale": 0.75,   // Limping on one leg (and no running)
+        "bothLegsSpeedScale": 0.55,
+        "armSwayScale": 2.5,        // Each injured arm: the aim wavers this much more
+        "armHandlingScale": 1.3     // Each injured arm: the bolt, loading and raising the sights take longer
+    }
+}

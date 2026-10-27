@@ -125,7 +125,7 @@ namespace game
     void ApplyLook(PlayerController& player, Vector2 mouseDelta, const PlayerSettings& settings)
     {
         player.yaw = std::remainder(player.yaw - mouseDelta.x * settings.lookSensitivity, TwoPi);
-        player.pitch = std::clamp(player.pitch - mouseDelta.y * settings.lookSensitivity, -settings.maxPitch, settings.maxPitch);
+        player.pitch = std::clamp(player.pitch - mouseDelta.y * settings.lookSensitivity, -settings.maxPitchDown, settings.maxPitch);
     }
 
     float CurrentHeight(const PlayerController& player, const PlayerSettings& settings)
@@ -287,8 +287,13 @@ namespace game
         // Vertical: land on, step up onto, or stick to whatever supports the player.
         const float support = query.SupportHeight(position, settings.radius, settings.stepHeight);
         const float nextY = position.y + velocity.y * deltaSeconds;
+        controller->landingSpeed = 0.0f;
         if (nextY <= support)
         {
+            if (!wasGrounded)
+            {
+                controller->landingSpeed = std::max(fallSpeed, 0.0f);
+            }
             position.y = support;
             velocity.y = 0.0f;
             controller->grounded = true;

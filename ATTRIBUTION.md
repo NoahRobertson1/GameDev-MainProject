@@ -49,6 +49,15 @@ Development tools only; none of these ship with the game.
 * **Where:** installed for the current user by winget (`winget install Gyan.FFmpeg`), which adds `ffmpeg` to the PATH
 * **Installed on:** 2026-10-24
 
+### MPFB 2.0.18 (MakeHuman for Blender)
+
+* **Used for:** making the people (the scavengers and the player's own body) in the asset pipeline: their bodies, MakeHuman's game-engine skeleton and skin weights, and fitting clothes, hair and beards to them
+* **Author:** Joel Palmius and the MakeHuman team
+* **Source:** <https://extensions.blender.org/add-ons/mpfb/> (`add-on-mpfb-v2.0.18.zip`, SHA-256 `c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad`, the Blender Extensions platform's own hash)
+* **License:** GPL-3.0-or-later. It runs inside Blender as a separate tool and none of its code ships with the game, so it does not affect the game's license. The characters it makes are built from MakeHuman's CC0 assets (below).
+* **Where:** the pipeline (`tools/asset_pipeline/pipeline.py`) installs it into a Blender user folder of its own, `tools/asset_pipeline/build/blender_user/` (git-ignored), so the developer's own Blender is left alone. The zip is kept in `assets_src/archives/`.
+* **Installed on:** 2026-10-26
+
 ### Installed by the developer
 
 * Blender 5.2, with the Blender Lab "MCP" add-on 1.0.3 (GPL-3.0-or-later) from the Blender Lab extensions repository
@@ -65,7 +74,7 @@ Listed only so the build can be reproduced:
 
 Raw downloads are kept in `assets_src/` (not committed). Processed, game-ready copies are in `assets/`. Collision shapes are raylib primitive shapes (not drawn), the grass tufts are generated in code, and on-screen text uses raylib's built-in default font.
 
-Since 2026-10-22 every third-party asset is downloaded and processed by the asset pipeline (`tools/asset_pipeline/`, see its README). It checks each download against the checksum or size its source publishes, records the file's SHA-256 in `tools/asset_pipeline/assets.lock.json`, and makes the game-ready files with the same steps every time. All of the assets below are CC0 1.0 (public domain), where credit is optional but given, except the Sonniss sounds, which have their own license (see [Sounds (Sonniss)](#sounds-sonniss-gdc-game-audio-bundles)).
+Since 2026-10-22 every third-party asset is downloaded and processed by the asset pipeline (`tools/asset_pipeline/`, see its README). It checks each download against the checksum or size its source publishes, records the file's SHA-256 in `tools/asset_pipeline/assets.lock.json`, and makes the game-ready files with the same steps every time. All of the assets below are CC0 1.0 (public domain), where credit is optional but given, except the Sonniss sounds and the Mixamo animations, which have their own licenses (see [Sounds (Sonniss)](#sounds-sonniss-gdc-game-audio-bundles) and [Mixamo](#rifle-animations-mixamo)), and the MakeHuman items marked CC BY 4.0.
 
 ### Fir Tree 01 (Poly Haven)
 
@@ -133,6 +142,49 @@ Since 2026-10-22 every third-party asset is downloaded and processed by the asse
 * **Downloaded on:** 2026-10-22
 * **Changes made** (by the asset pipeline in Blender 5.2): the two crates' lids were exported as separate models with their origin on the hinge, so they can open in the game. The car got a lower level of detail by decimation. Materials were simplified as for the other models.
 
+### Universal Animation Library (Quaternius)
+
+| Asset | Author | Used for |
+| --- | --- | --- |
+| [Universal Animation Library](https://opengameart.org/content/universal-animation-library) (standard edition) | Quaternius | Character animations (standing, walking, running, crouching, jumping, hit reactions, death), on the stand-in mannequin (`assets/models/mannequin/`) and moved onto the MakeHuman people |
+
+* **Source:** `universal_animation_librarystandard.zip` from OpenGameArt; its Godot `.glb` file (mannequin, skeleton and 46 animations) is the one used. The zip's SHA-256 is recorded in `tools/asset_pipeline/assets.lock.json`.
+* **License:** CC0 1.0 (public domain), stated in the pack's `License.txt`
+* **Downloaded on:** 2026-10-26
+* **Changes made** (by the asset pipeline in Blender 5.2, `build_mannequin.py` and `export_character.py`): the mannequin's colours were changed to a neutral grey, a stray sphere in the file was removed, and only 13 of the animations were kept, renamed for the game.
+
+### MakeHuman assets
+
+#### CC0
+
+| Asset | Authors | Used for |
+| --- | --- | --- |
+| [MakeHuman system assets](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) | The MakeHuman team | The people's bodies, skins, eyes, eyebrows and hair (`assets/models/scavenger_a/`, `scavenger_b/`, `scavenger_c/`, `player_body/`) |
+| [Pants 01](https://static.makehumancommunity.org/assets/assetpacks/pants01.html): Cargo pants | Cortu | Everyone's trousers, dyed |
+| [Shirts 01](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html): Crude t-shirt (male) | The MakeHuman team, edited by Elvaerwyn | The undershirt under a hooded jacket |
+| [Shoes 01](https://static.makehumancommunity.org/assets/assetpacks/shoes01.html): Ankle boots (male) | Margaret Toigo | Everyone's boots, dyed |
+| [Gloves 01](https://static.makehumancommunity.org/assets/assetpacks/gloves01.html): Short gloves | Margaret Toigo | A scavenger's gloves |
+| [Bodyparts 05](https://static.makehumancommunity.org/assets/assetpacks/bodyparts05.html): Viking beard, Viking moustache | Rehman Polanski | A scavenger's beard, another's moustache |
+
+* **Source:** `makehuman_system_assets_cc0.zip`, `pants01_cc0.zip`, `shirts01_cc0.zip`, `shoes01_cc0.zip`, `gloves01_cc0.zip` and `bodyparts05_cc0.zip` from the MakeHuman asset pack mirror (`files2.makehumancommunity.org`). Their SHA-256 hashes are recorded in `tools/asset_pipeline/assets.lock.json`.
+* **License:** CC0 1.0 (public domain), as stated on each pack's page and in each item's own file. Some other items in these packs (two beards among them) state AGPL-3 in their own files; none of those is used.
+
+#### CC BY 4.0
+
+These must be credited wherever the game is distributed:
+
+| Asset | Author | Used for |
+| --- | --- | --- |
+| [Shirts 02](https://static.makehumancommunity.org/assets/assetpacks/shirts02.html): Knitted sweater 01, Knitted sweater 02 | Mindfront | The player's sweater; two scavengers' sweaters, all dyed |
+| [Shirts 02](https://static.makehumancommunity.org/assets/assetpacks/shirts02.html): Hooded sweat jacket 1 | Elvaerwyn | A scavenger's hooded jacket, dyed charcoal |
+| [Equipment 03](https://static.makehumancommunity.org/assets/assetpacks/equipment03.html): Tactical vest (male) | Mindfront | Two scavengers' tactical vests |
+| [Hats 03](https://static.makehumancommunity.org/assets/assetpacks/hats03.html): Patrol cap, Knitted hat 01 | Mindfront | The scavengers' patrol caps and knitted hat (dyed) |
+
+* **Source:** `shirts02_ccby.zip`, `equipment03_cc-by.zip` and `hats03_cc-by.zip` from the same mirror (hashes in `assets.lock.json`). `hats01_cc0.zip`, `hats02_cc0.zip`, `masks01_cc0.zip`, `suits02_cc0.zip`, `shirts03_ccby.zip` and `suits04_cc-by.zip` were also downloaded once to choose from; nothing from them is used or kept in the pipeline.
+* **License:** Creative Commons Attribution 4.0 — <https://creativecommons.org/licenses/by/4.0/>
+* **Downloaded on:** 2026-10-26 (all MakeHuman packs)
+* **Changes made** (by the asset pipeline in Blender 5.2 with MPFB, `build_person.py` and `export_character.py`): each person was made from MakeHuman's base body with the macro settings in `tools/asset_pipeline/assets.json`, given the game-engine skeleton, dressed, and had the skin under the clothes removed. Clothes were recoloured (their pattern kept, in a new colour) or darkened, detailed items (the vest and the hooded jacket) were reduced to fewer triangles, and hair under a hat was removed. The Universal Animation Library's animations (above) were moved onto their skeleton. Materials were simplified as for the other models.
+
 ### Textures (AmbientCG)
 
 | Asset | Used for |
@@ -151,6 +203,22 @@ Since 2026-10-22 every third-party asset is downloaded and processed by the asse
 * **License:** CC0 1.0 (public domain)
 * **Downloaded on:** 2026-10-10 (Ground 037), 2026-10-22 (the terrain and farmhouse textures), 2026-10-24 (Wood 027)
 * **Changes made:** For the terrain, the colour, OpenGL normal, roughness and ambient-occlusion maps were copied and renamed, and the game packs them into fewer textures when it loads them. The farmhouse textures are used as they are by that model, which tints some surfaces (painted trim, faded roof paint, dark window openings). Wood 027 is lightened, varied in tone, worn at the edges and darkened in the corners, then baked with the rest of the rifle's materials into its own texture atlases.
+
+### Rifle animations (Mixamo)
+
+| Animation | Used for |
+| --- | --- |
+| Rifle Idle | Standing with a rifle at low ready (`rifle_idle`) |
+| Rifle Aiming Idle | Standing, aiming (`rifle_aim`) |
+| Rifle Walk | Walking with a rifle (`rifle_walk`) |
+| Rifle Run | Running with a rifle (`rifle_run`) |
+| Idle Crouching Aiming | Crouched with a rifle (`rifle_crouch_idle`) |
+| Rifle Crouch Walk | Crouch-walking with a rifle (`rifle_crouch_walk`) |
+
+* **Source:** Adobe Mixamo (<https://www.mixamo.com>), downloaded by the developer with a free Adobe account as FBX files without skin, into `assets_src/mixamo/` (not committed). Ten more clips were downloaded alongside (firing, kneeling, putting the rifle away and so on) and are not used yet.
+* **License:** Mixamo's terms (Adobe General Terms of Use; see Adobe's Mixamo FAQ, <https://community.adobe.com/t5/mixamo-discussions/mixamo-faq-licensing-royalties-ownership-eula-and-tos/m-p/13234775>): free and royalty-free to use in games, commercial or not, with no credit required (credit is given anyway). **Not CC0:** the raw animation files may not be passed on outside the project's team (for example in a public repository or an asset pack). They stay in `assets_src/`, which is not committed. The game's character files (`assets/models/scavenger_*/`, `player_body/`) contain the animations retargeted onto the MakeHuman people, which is the kind of use in a game the terms allow; if the repository is ever made public, check the terms again before publishing those files.
+* **Downloaded on:** 2026-10-27
+* **Changes made** (by the asset pipeline in Blender 5.2, `build_person.py`): moved bone by bone onto the MakeHuman people's skeleton, the forward travel taken out (the game moves the character itself), and resampled from 60 to 30 frames a second.
 
 ### Sounds (Sonniss GDC Game Audio Bundles)
 
@@ -191,6 +259,14 @@ Most of the game's sounds are cut from recordings in the free Sonniss "GDC Game 
 * **Downloaded on:** 2026-10-24
 * **Changes made:** the same processing as the Sonniss sounds (mono, 48 kHz, normalised, re-encoded as Ogg Vorbis).
 
+### Voices (OpenGameArt)
+
+* **Asset:** [Male Grunt/Yelling sounds](https://opengameart.org/content/male-gruntyelling-sounds) by HaelDB, downloaded as `yelling sounds.zip`
+* **Used for:** the scavengers' cries of pain when hit and their last cries when killed (`assets/sounds/voices/`; four men, voices a-d)
+* **License:** CC0 1.0 (public domain); the pack is also offered under OGA-BY 3.0, and we use it under CC0
+* **Downloaded on:** 2026-10-27
+* **Changes made:** each take trimmed to the cry itself (sorted by length into pain and death sets), faded out, normalised and re-encoded as mono Ogg Vorbis at 48 kHz.
+
 ### Farmhouse
 
 The farmhouse model (`assets/models/farmhouse/`) is original to this project. It is built in code by `tools/asset_pipeline/blender/build_farmhouse.py`, with the AmbientCG textures above.
@@ -213,3 +289,5 @@ The Karabiner 98k rifle held in first person (`assets/models/k98k/`: the rifle, 
 | claude-opus-5-5 | 2026-10-22 | I used the model to create a farmhouse in blender using blender mcp, then loaded the farmhouse, new car, containers, and feild clutter assets and are now in the world |
 | claude-opus-5-5 | 2026-10-24 | I used the model to create a first weapon model (Kar98) and implement impacts, weapon animations (reload, sway, shoot), as well as audio into the game |
 | claude-opus-5-5 | 2026-10-25 | I used the model to create a bullet casings for the Kar98 and eject physics during reload |
+| claude-opus-5-5 | 2026-10-26 | I used the model to add a health system including bleeding and fractures, a death "animation", and a death screen. |
+| claude-opus-5-5 | 2026-10-27 | I used the model to overhaul many of the animations, add pathing to the AI, AI behavior including: finding cover, combat, and searching. It lastely added new audio such as grunts. |

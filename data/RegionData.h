@@ -43,10 +43,33 @@ namespace game
         std::optional<Collider> collider;   // Solid shape given to every placed copy (scaled with it)
     };
 
+    // An animated character: one glTF file with its mesh, skeleton and
+    // animation clips (made by the asset pipeline's export_character.py).
+    struct CharacterDefinition
+    {
+        std::string name;
+        std::string file;          // Relative to assets/
+        std::string leftAnkle;     // Bones the walking clips are measured by
+        std::string leftToe;
+        std::string rightAnkle;
+        std::string rightToe;
+        bool castsShadows = true;
+
+        // Bones for posing a person by hand (holding a rifle, turning the
+        // upper body); optional, but a character without them cannot hold one.
+        std::vector<std::string> spine;     // From above the hips up to the chest
+        std::string neck;
+        std::string head;
+        std::vector<std::string> leftArm;   // Collarbone, upper arm, forearm, hand
+        std::vector<std::string> rightArm;
+        Vector3 eye{ 0.0f, 0.0f, 0.0f };    // The right eye, in the head bone's space (metres)
+    };
+
     struct AssetCatalogue
     {
         std::vector<TerrainMaterialDefinition> terrainMaterials;
         std::vector<ModelDefinition> models;
+        std::vector<CharacterDefinition> characters;
     };
 
     // ------------------------------------------------------------- location files
@@ -57,7 +80,8 @@ namespace game
         Model,     // A model from the asset catalogue
         Door,      // A hinged door; position is the hinge, the panel extends along +X
         Container, // A box with a hinged lid that can be searched
-        Target     // A practice target (training dummy); position is where it stands, facing +Z
+        Target,    // A practice target (training dummy); position is where it stands, facing +Z
+        Character  // A character from the asset catalogue, standing where it is placed (a test fixture until enemies arrive)
     };
 
     // One object in a location. Positions are relative to the location's
@@ -81,7 +105,16 @@ namespace game
                                                  // wood by default; models: as in the asset catalogue)
         bool onGround = false;                // Stand on the terrain under the object itself rather than at the
                                               // location's ground height (`position.y` is then above the
-                                              // terrain). Always true for targets.
+                                              // terrain). Always true for targets and characters.
+        float walkRadius = 0.0f;              // Characters: walk round a circle this wide (0 = stand still)...
+        float walkSpeed = 0.0f;               // ...at this speed (metres per second)
+        bool crouched = false;                // Characters: crouch
+        bool armed = false;                   // Characters: carry a rifle (the player's kind)
+        std::vector<Vector2> patrol;          // Characters: walk round these points [x, z] (in the location's own
+                                              // coordinates), finding their own way between them...
+        bool run = false;                     // ...running
+        bool enemy = false;                   // Characters: a scavenger (armed): it notices the player and fights
+                                              // (data/enemies.json); without a patrol it wanders round where it stands
     };
 
     struct LocationDefinition

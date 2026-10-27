@@ -20,9 +20,10 @@ namespace game
     // Short verb phrase for the on-screen prompt, e.g. "Open door".
     std::string InteractionPrompt(const World& world, EntityID target);
 
-    // Uses the target (opens or closes it). Returns feedback for the player,
+    // Uses the target (opens or closes it); `user` is who (for the noise it
+    // makes, so others know who to blame). Returns feedback for the player,
     // or an empty string if there is nothing to say.
-    std::string Interact(World& world, EntityID target);
+    std::string Interact(World& world, EntityID target, EntityID user = InvalidEntity);
 
     // Animates doors swinging and container lids opening; call every simulation step.
     void UpdateInteractables(World& world, float deltaSeconds);

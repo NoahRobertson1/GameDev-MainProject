@@ -60,6 +60,20 @@ namespace game
         std::size_t MovableShapeCount() const { return movableBoxes.size() + movableCylinders.size(); }
         float CellSize() const { return cellSize; }
 
+        // One solid shape, as the navigation grid sees it.
+        struct SolidShape
+        {
+            EntityID entity = InvalidEntity;
+            bool cylinder = false;
+            bool movable = false;   // A door or a target: it may not be where it is now
+            Vector3 centre{ 0.0f, 0.0f, 0.0f };
+            Vector3 half{ 0.0f, 0.0f, 0.0f }; // Box: half extents in its own axes; cylinder: radius, half height, radius
+            float cosYaw = 1.0f;
+            float sinYaw = 0.0f;
+        };
+        // Every shape that stops characters (static and movable).
+        std::vector<SolidShape> SolidShapes() const;
+
         float GroundHeight(float x, float z) const override;
         float SupportHeight(Vector3 feet, float radius, float stepHeight) const override;
         Vector3 ResolveCharacter(Vector3 feet, float radius, float height, float stepHeight,

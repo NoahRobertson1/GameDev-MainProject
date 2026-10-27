@@ -18,6 +18,19 @@
 
         { "type": "target", "position": [ -1.5, 0.0, 15.0 ] },
         { "type": "target", "position": [ 1.0, 0.0, 0.0 ] },
-        { "type": "target", "position": [ -0.5, 0.0, -25.0 ] }
+        { "type": "target", "position": [ -0.5, 0.0, -25.0 ] },
+
+        // Test characters beside the lane (Milestone 5, until enemies arrive):
+        // one standing and one crouching, and three on patrol finding their
+        // own way: one walking to the farmhouse, in through its door and back,
+        // one creeping round crouched, and one running a loop through the trees.
+        { "type": "character", "model": "scavenger_a", "position": [ 4.0, 0.0, 26.0 ], "yaw": 180, "armed": true },
+        { "type": "character", "model": "scavenger_b", "position": [ 5.5, 0.0, 24.0 ], "yaw": 200, "crouched": true, "armed": true },
+        { "type": "character", "model": "scavenger_c", "position": [ 7.0, 0.0, 18.0 ], "armed": true,
+          "patrol": [ [ -30.0, 13.5 ], [ -30.0, 6.5 ], [ -32.5, 4.2 ], [ -36.0, 15.0 ] ] },
+        { "type": "character", "model": "scavenger_b", "position": [ 5.0, 0.0, 10.0 ], "crouched": true, "armed": true,
+          "patrol": [ [ 9.0, 4.0 ], [ 2.0, 2.0 ] ] },
+        { "type": "character", "model": "scavenger_a", "position": [ 12.0, 0.0, 6.0 ], "armed": true, "run": true,
+          "patrol": [ [ 30.0, 0.0 ], [ 25.0, -20.0 ], [ 5.0, -15.0 ] ] }
     ]
 }

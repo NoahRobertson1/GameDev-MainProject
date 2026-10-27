@@ -81,7 +81,7 @@ namespace game
         return {};
     }
 
-    std::string Interact(World& world, EntityID target)
+    std::string Interact(World& world, EntityID target, EntityID user)
     {
         const Interactable* interactable = world.Interactables().Get(target);
         if (interactable == nullptr)
@@ -95,11 +95,12 @@ namespace game
             if (Door* door = world.Doors().Get(target))
             {
                 door->open = !door->open;
+                door->user = user;
                 if (door->open)
                 {
                     // Shutting is heard when the door reaches its frame (UpdateInteractables).
                     world.EmitSound("door_open", PositionOf(world, target));
-                    world.EmitNoise(NoiseKind::Door, PositionOf(world, target), DoorNoiseRadius);
+                    world.EmitNoise(NoiseKind::Door, PositionOf(world, target), DoorNoiseRadius, user);
                 }
             }
             return {};
@@ -108,10 +109,11 @@ namespace game
             if (Container* container = world.Containers().Get(target))
             {
                 container->open = !container->open;
+                container->user = user;
                 if (container->open)
                 {
                     world.EmitSound("lid_open", PositionOf(world, target));
-                    world.EmitNoise(NoiseKind::Door, PositionOf(world, target), LidNoiseRadius);
+                    world.EmitNoise(NoiseKind::Door, PositionOf(world, target), LidNoiseRadius, user);
                 }
                 if (container->open && !container->searched)
                 {
@@ -142,7 +144,7 @@ namespace game
             if (!wasShut && door.angle == 0.0f)
             {
                 world.EmitSound("door_close", PositionOf(world, entity));
-                world.EmitNoise(NoiseKind::Door, PositionOf(world, entity), DoorNoiseRadius);
+                world.EmitNoise(NoiseKind::Door, PositionOf(world, entity), DoorNoiseRadius, door.user);
             }
             if (Transform* transform = world.Transforms().Get(entity))
             {
@@ -157,7 +159,7 @@ namespace game
             if (!wasShut && container.angle == 0.0f)
             {
                 world.EmitSound("lid_close", PositionOf(world, entity));
-                world.EmitNoise(NoiseKind::Door, PositionOf(world, entity), LidNoiseRadius);
+                world.EmitNoise(NoiseKind::Door, PositionOf(world, entity), LidNoiseRadius, container.user);
             }
             if (Transform* lid = world.Transforms().Get(container.lid))
             {

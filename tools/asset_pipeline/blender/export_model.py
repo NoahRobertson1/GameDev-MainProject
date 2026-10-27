@@ -551,4 +551,5 @@ def main():
                 bpy.data.objects.remove(piece, do_unlink=True)
 
 
-main()
+if __name__ == "__main__":  # export_character.py loads this file for its helpers
+    main()

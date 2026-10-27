@@ -67,7 +67,8 @@ namespace game
     {
         instancedDepthShader = LoadDepthShader("shaders/shadow_instanced.vs");
         batchDepthShader = LoadDepthShader("shaders/shadow_batch.vs");
-        if (!IsShaderValid(instancedDepthShader) || !IsShaderValid(batchDepthShader))
+        skinnedDepthShader = LoadDepthShader("shaders/shadow_skinned.vs");
+        if (!IsShaderValid(instancedDepthShader) || !IsShaderValid(batchDepthShader) || !IsShaderValid(skinnedDepthShader))
         {
             Log::Error("Shadow depth shaders failed to load; shadows disabled");
             return;
@@ -113,6 +114,10 @@ namespace game
         if (IsShaderValid(instancedDepthShader))
         {
             UnloadShader(instancedDepthShader);
+        }
+        if (IsShaderValid(skinnedDepthShader))
+        {
+            UnloadShader(skinnedDepthShader);
         }
         if (IsShaderValid(batchDepthShader))
         {

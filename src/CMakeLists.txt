@@ -2,11 +2,39 @@
 add_library(game_core STATIC
     ../data/AudioData.h
     ../data/CombatData.h
+    ../data/EnemyData.h
+    ../data/HealthData.h
     ../data/InteractionTuning.h
+    ../data/NavigationTuning.h
     ../data/PlayerTuning.h
     ../data/RegionData.h
     ../data/RenderTuning.h
     ../data/TerrainGeneratorData.h
+    ai/Behaviour.cpp
+    ai/Behaviour.h
+    ai/CharacterSounds.cpp
+    ai/CharacterSounds.h
+    ai/EnemyLoader.cpp
+    ai/EnemyLoader.h
+    ai/Perception.cpp
+    ai/Perception.h
+    animation/Animator.cpp
+    animation/Animator.h
+    animation/AnimatorState.h
+    animation/CharacterAnimation.cpp
+    animation/CharacterAnimation.h
+    animation/CharacterRig.cpp
+    animation/CharacterRig.h
+    animation/HitZones.cpp
+    animation/HitZones.h
+    animation/Humanoid.cpp
+    animation/Humanoid.h
+    animation/PoseEditor.cpp
+    animation/PoseEditor.h
+    animation/Ragdoll.cpp
+    animation/Ragdoll.h
+    animation/Skeleton.cpp
+    animation/Skeleton.h
     audio/AmbientEvents.cpp
     audio/AmbientEvents.h
     audio/AudioMath.cpp
@@ -22,8 +50,13 @@ add_library(game_core STATIC
     combat/Firearms.cpp
     combat/Firearms.h
     combat/PracticeTargets.cpp
-    combat/SpentCases.cpp
     combat/PracticeTargets.h
+    combat/SpentCases.cpp
+    combat/SpentCases.h
+    health/BodyHealth.cpp
+    health/BodyHealth.h
+    health/HealthLoader.cpp
+    health/HealthLoader.h
     core/Application.cpp
     core/Application.h
     core/AssetPaths.cpp
@@ -42,6 +75,12 @@ add_library(game_core STATIC
     debug/DebugOverlay.h
     interaction/Interaction.cpp
     interaction/Interaction.h
+    navigation/NavAgent.cpp
+    navigation/NavAgent.h
+    navigation/NavGrid.cpp
+    navigation/NavGrid.h
+    player/PlayerBody.cpp
+    player/PlayerBody.h
     player/PlayerController.cpp
     player/PlayerController.h
     player/PlayerSounds.cpp

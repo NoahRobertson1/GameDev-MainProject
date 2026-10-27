@@ -58,6 +58,7 @@ namespace game
         SurfaceMaterial material = SurfaceMaterial::Dirt;
         EntityID entity = InvalidEntity; // InvalidEntity for the ground
         bool movable = false;            // Hit something that moves (no bullet hole is left on it)
+        bool blood = false;              // Hit a person
         double time = 0.0;
     };
 
@@ -70,6 +71,7 @@ namespace game
         float damage = 0.0f;
         float decay = 0.0f;         // Fraction of speed lost per second
         float rangeLeft = 0.0f;     // Metres it may still travel
+        WoundChances wounds;        // Hitting a person: how likely they bleed or a bone breaks
         EntityID shooter = InvalidEntity;
     };
 

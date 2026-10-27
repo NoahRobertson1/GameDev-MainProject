@@ -6,6 +6,8 @@
 #include "world/RegionBuilder.h"
 #include "world/World.h"
 
+#include <raymath.h>
+
 #include <cmath>
 #include <cstdint>
 #include <numbers>
@@ -167,8 +169,9 @@ namespace game
         }
         CHECK(attached > 1000);
 
-        // A rock's collider is a box around it; a bullet fired straight down at
-        // the box's corner misses the rounded rock and reaches the ground.
+        // A scattered rock's collider is a box around it; a bullet fired
+        // straight down at the box's corner misses the rounded rock and
+        // reaches the ground. (Not the boulders the locations place.)
         CollisionWorld collision;
         collision.SetGround([&](float x, float z) { return data.terrain.Height(x, z); });
         collision.Rebuild(world);
@@ -181,6 +184,13 @@ namespace game
                 return;
             }
             const Transform& transform = *world.Transforms().Get(entity);
+            for (const LocationPlacement& placement : data.region.locations)
+            {
+                if (Vector2Distance(placement.position, { transform.position.x, transform.position.z }) < 30.0f)
+                {
+                    return;
+                }
+            }
             const float c = std::cos(transform.rotation.y);
             const float s = std::sin(transform.rotation.y);
             const float hx = collider.size.x * 0.5f * transform.scale.x * 0.97f;

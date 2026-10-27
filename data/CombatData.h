@@ -4,10 +4,41 @@
 // these structs by src/combat/WeaponLoader, and the behaviour lives in
 // src/combat/. Distances are metres, times seconds, angles radians.
 
+#include "data/HealthData.h"
+
+#include <raylib.h>
+
+#include <array>
 #include <string>
 
 namespace game
 {
+    // Where a hand holds the rifle, in the rifle's own frame (x right, y up,
+    // -z ahead; the origin is the rear sight) or, on the bolt, the bolt's.
+    struct HandGrip
+    {
+        Vector3 wrist{ 0.0f, 0.0f, 0.0f };
+        Vector3 fingers{ 0.0f, 0.0f, -1.0f }; // Direction from the wrist to the knuckles
+        Vector3 palm{ 0.0f, 1.0f, 0.0f };     // Direction the palm faces
+        Vector3 elbow{ 0.0f, -1.0f, 0.0f };   // Direction the elbow points
+        std::array<float, 3> curl{};          // Finger joints, knuckle to tip (radians, towards the palm)
+        std::array<float, 3> index{};         // The index finger's own (on the trigger, say)...
+        std::array<float, 3> ring{};          // ...and the ring and little fingers' (a grip that is deeper at the back)
+        std::array<float, 3> pinky{};
+        std::array<float, 3> thumb{};
+    };
+
+    // How the rifle is held: both hands on it, and where the right hand goes
+    // to work the bolt and to load.
+    struct FirearmHands
+    {
+        HandGrip right;   // On the grip, finger on the trigger
+        HandGrip left;    // Under the fore-end
+        HandGrip bolt;    // The right hand on the bolt knob (in the bolt's frame; its elbow in the rifle's)
+        HandGrip loading; // The right hand pressing a round into the magazine
+        float moveTime = 0.2f; // Seconds for the right hand to go from the grip to the bolt and back
+    };
+
     // A bolt-action rifle. Field names match the keys in data/weapons.json.
     struct FirearmDefinition
     {
@@ -20,7 +51,8 @@ namespace game
 
         // Ballistics: the bullet is simulated in flight, so it takes time to
         // arrive and drops over distance.
-        float damage = 70.0f;         // Health removed by a body hit (hit zones scale it)
+        float damage = 70.0f;         // Health taken from the body part hit (practice targets' zones scale it)
+        WoundChances wounds;          // How likely a person hit bleeds, or a limb hit breaks
         float muzzleVelocity = 760.0f; // Metres per second
         float velocityDecay = 0.35f;  // Air drag: speed falls by this fraction per second (exponential)
         float maxRange = 800.0f;      // The bullet is dropped after travelling this far
@@ -46,11 +78,14 @@ namespace game
         float loadRoundTime = 0.55f;  // Pressing one round into the magazine
         float caseEjectSpeed = 2.5f;  // Metres per second the spent case is thrown out at (up and to the right)
         float aimTime = 0.25f;        // Raising the sights to the eye
+        float lowerTime = 0.3f;       // Bringing it down to run with, or back up ready to fire
         float aimFieldOfView = 42.0f; // Vertical field of view while aiming (degrees)
         float aimMoveSpeedScale = 0.6f; // Walking speed while aiming
 
         // Noise heard by others (Milestone 5): how far away a shot can be heard.
         float shotNoiseRadius = 700.0f;
+
+        FirearmHands hands;
     };
 
     // A straw training dummy on a post that falls over when defeated and

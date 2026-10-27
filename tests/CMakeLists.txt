@@ -2,8 +2,11 @@ add_executable(game_tests
     main.cpp
     TestFramework.h
     SampleRegion.h
+    AnimationTests.cpp
     AssetPathsTests.cpp
     AudioTests.cpp
+    BehaviourTests.cpp
+    BodyTests.cpp
     CameraFeelTests.cpp
     CollisionWorldTests.cpp
     CombatTests.cpp
@@ -11,9 +14,12 @@ add_executable(game_tests
     EntityFactoryTests.cpp
     EntityRegistryTests.cpp
     FrustumTests.cpp
+    HealthTests.cpp
     HitMeshTests.cpp
     InteractionTests.cpp
     LodTests.cpp
+    NavigationTests.cpp
+    PerceptionTests.cpp
     PlayerControllerTests.cpp
     PlayerSoundsTests.cpp
     Png16Tests.cpp

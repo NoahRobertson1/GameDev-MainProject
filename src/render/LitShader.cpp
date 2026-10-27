@@ -6,6 +6,7 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace game
@@ -30,7 +31,9 @@ namespace game
 
     LitShader::LitShader(Variant variant)
     {
-        const char* vertexFile = variant == Variant::InstancedModels ? "lit_instanced.vs" : "lit_batch.vs";
+        const char* vertexFile = variant == Variant::InstancedModels ? "lit_instanced.vs"
+                               : variant == Variant::Batch          ? "lit_batch.vs"
+                                                                    : "lit_skinned.vs";
         shader = LoadShaderWithIncludes(vertexFile, "lit.fs");
         if (!IsShaderValid(shader))
         {
@@ -53,6 +56,7 @@ namespace game
         metalnessFactorLoc = GetShaderLocation(shader, "metalnessFactor");
         alphaCutoffLoc = GetShaderLocation(shader, "alphaCutoff");
         SetShaderValue(shader, alphaCutoffLoc, &AlphaCutoff, SHADER_UNIFORM_FLOAT);
+        boneHiddenLoc = GetShaderLocation(shader, "boneHidden");
 
         if (variant == Variant::Batch)
         {
@@ -90,6 +94,24 @@ namespace game
     void LitShader::SetFrame(const Lighting& frameLighting, Vector3 cameraPosition, const ShadowMap* shadows) const
     {
         lighting.Set(frameLighting, cameraPosition, shadows);
+    }
+
+    void LitShader::SetBones(const Matrix* bones, int count) const
+    {
+        rlEnableShader(shader.id);
+        rlSetUniformMatrices(shader.locs[SHADER_LOC_MATRIX_BONETRANSFORMS], bones, count);
+    }
+
+    void LitShader::SetHiddenBones(std::span<const float> hidden) const
+    {
+        if (boneHiddenLoc < 0)
+        {
+            return;
+        }
+        std::array<float, MaxBones> values{};
+        std::copy_n(hidden.begin(), std::min(hidden.size(), values.size()), values.begin());
+        rlEnableShader(shader.id);
+        rlSetUniform(boneHiddenLoc, values.data(), RL_SHADER_UNIFORM_VEC4, MaxBones / 4);
     }
 
     void LitShader::SetMaterial(const Material& material) const

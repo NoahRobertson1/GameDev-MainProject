@@ -24,7 +24,7 @@ namespace game
         }
 
         // Rotation then translation, in raylib's order (applied left to right).
-        Matrix Pose(Vector3 position, float pitch, float yaw, float roll)
+        Matrix PoseMatrix(Vector3 position, float pitch, float yaw, float roll)
         {
             const Matrix rotation = MatrixMultiply(MatrixMultiply(MatrixRotateZ(roll), MatrixRotateX(pitch)), MatrixRotateY(yaw));
             return MatrixMultiply(rotation, MatrixTranslate(position.x, position.y, position.z));
@@ -50,6 +50,16 @@ namespace game
         return {};
     }
 
+    void MoveViewModel(ViewModelPose& pose, const Matrix& rifle)
+    {
+        const Matrix toRifle = MatrixInvert(pose.rifle);
+        pose.bolt = MatrixMultiply(MatrixMultiply(pose.bolt, toRifle), rifle);
+        pose.sleeve = MatrixMultiply(MatrixMultiply(pose.sleeve, toRifle), rifle);
+        pose.muzzle = Vector3Transform(Vector3Transform(pose.muzzle, toRifle), rifle);
+        pose.caseExit = Vector3Transform(Vector3Transform(pose.caseExit, toRifle), rifle);
+        pose.rifle = rifle;
+    }
+
     ViewModelPose ComputeViewModelPose(const ViewModelInput& input)
     {
         const float aim = SmoothStep(input.aim);
@@ -67,6 +77,27 @@ namespace game
         position.x += 0.007f * bob * std::sin(input.stridePhase);
         position.y -= 0.006f * bob * (0.5f - 0.5f * std::cos(2.0f * input.stridePhase));
         roll += 0.012f * bob * std::sin(input.stridePhase);
+
+        // Running: carried low across the body, muzzle down and to the left,
+        // bouncing with each stride. It turns about the right hand's grip, so
+        // the butt stays by the hip.
+        const float lowered = SmoothStep(input.lowered);
+        if (lowered > 0.0f)
+        {
+            const Vector3 grip{ 0.0f, -0.09f, 0.33f };
+            const Vector3 before = Vector3Transform(grip, PoseMatrix(Vector3Zero(), pitch, yaw, roll));
+            yaw += 0.5f * lowered;
+            pitch += -0.15f * lowered;
+            roll += 0.6f * lowered;
+            const Vector3 after = Vector3Transform(grip, PoseMatrix(Vector3Zero(), pitch, yaw, roll));
+            position = Vector3Add(position, Vector3Subtract(before, after));
+            position.x += -0.03f * lowered;
+            position.y += -0.07f * lowered;
+            position.z += -0.10f * lowered;
+        }
+        position.x += 0.012f * lowered * input.bobStrength * std::sin(input.stridePhase);
+        position.y -= 0.014f * lowered * input.bobStrength * (0.5f - 0.5f * std::cos(2.0f * input.stridePhase));
+        roll += 0.05f * lowered * input.bobStrength * std::sin(input.stridePhase);
 
         // Turning: the rifle's weight makes it trail behind the view (turning
         // left, positive yaw rate, leaves the muzzle pointing a little right).
@@ -106,6 +137,17 @@ namespace game
             break;
         }
 
+        // Aiming, the bolt knob is a hand's width in front of the eye: while
+        // the hand is on it the rifle comes down off the eye and cants, so
+        // the hand works it below the line of sight, and goes back up as the
+        // hand returns to the grip.
+        const float offTheEye = SmoothStep(input.handOnBolt) * aim;
+        position.y -= 0.08f * offTheEye;
+        position.x += 0.015f * offTheEye;
+        position.z += 0.03f * offTheEye;
+        roll += 0.2f * offTheEye;
+        pitch += 0.04f * offTheEye;
+
         // Recoil: a sharp push back into the shoulder and the muzzle flipping
         // up, settling over a few tenths of a second.
         const float t = input.timeSinceShot;
@@ -114,7 +156,7 @@ namespace game
         position.y += 0.008f * kick;
         pitch += 0.10f * kick;
 
-        const Matrix local = Pose(position, pitch, yaw, roll);
+        const Matrix local = PoseMatrix(position, pitch, yaw, roll);
         const Matrix cameraToWorld = MatrixInvert(MatrixLookAt(input.camera.position, input.camera.target, input.camera.up));
 
         ViewModelPose pose;

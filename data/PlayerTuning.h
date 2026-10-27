@@ -30,6 +30,29 @@ namespace game
         float maxStepSmoothing = 0.4f;    // Metres
     };
 
+    // The player's own body, seen in first person: the legs walk the way the
+    // player moves, the upper body faces where they look and holds the rifle.
+    struct PlayerBodySettings
+    {
+        const char* character = "player_body"; // From the asset catalogue's "characters"
+        float maxLegTwist = 1.2f;     // Radians the legs may turn from the view (~70 degrees); strafing beyond it, the feet slide
+        float standingTwist = 0.9f;   // Standing still, the feet step round once the view turns further than this (~50 degrees)
+        float legTurnSpeed = 5.0f;    // Radians per second the legs turn at
+        float turnStepSpeed = 0.6f;   // Metres per second the feet step at while turning on the spot
+        float stanceTwist = 0.30f;    // Holding a rifle, the chest turns right this far (~17 degrees; left shoulder forward)
+        float steadyUpperBody = 0.85f; // Holding a rifle, how much the shoulders are kept from swaying with the stride (0..1)
+        float spineBend = 0.5f;       // Share of looking up the spine bends (the neck does the rest)...
+        float spineBendDown = 0.15f;  // ...and of looking down (mostly the head tips forward)
+        float maxBodyShift = 0.15f;   // Metres the body may be raised or lowered to keep its eye at the camera
+        // Looking straight down (not aiming), the camera is drawn this far
+        // back over the chest (metres; visual only), so the chest and feet
+        // come into view as they do when a person tucks their chin. Much
+        // more puts the camera over the neck, looking down into the body.
+        // The clothed MakeHuman body's chest is deep enough already (0.07
+        // suited the thin mannequin).
+        float lookDownShift = 0.0f;
+    };
+
     // First-person movement. Speeds are deliberately unhurried
     // (design document 7.1: "deliberate rather than excessively fast").
     struct PlayerSettings
@@ -69,8 +92,10 @@ namespace game
         float runCadence = 2.7f;   // At runSpeed
 
         float lookSensitivity = 0.0022f; // Radians per pixel of mouse movement
-        float maxPitch = 1.5f;           // ~86 degrees up or down
+        float maxPitch = 1.5f;           // ~86 degrees up...
+        float maxPitchDown = 1.22f;      // ...and ~70 degrees down (further, the view would be inside the chest)
 
         CameraFeelSettings camera;
+        PlayerBodySettings body;
     };
 }

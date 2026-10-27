@@ -14,3 +14,6 @@ CMakeUserPresets.json
 # Raw downloaded source assets (large; processed versions go in assets/)
 assets_src/
 tools/asset_pipeline/build/
+
+# Python caches (the Blender scripts load each other's helpers)
+__pycache__/

@@ -1,8 +1,14 @@
 #pragma once
 
+#include "animation/CharacterAnimation.h"
+#include "animation/CharacterRig.h"
 #include "audio/AudioSystem.h"
 #include "core/Input.h"
 #include "data/CombatData.h"
+#include "data/EnemyData.h"
+#include "data/HealthData.h"
+#include "data/NavigationTuning.h"
+#include "navigation/NavGrid.h"
 #include "debug/DebugCamera.h"
 #include "debug/DebugOverlay.h"
 #include "player/PlayerController.h"
@@ -23,6 +29,15 @@
 
 namespace game
 {
+    // Development: a wound the player starts with (--hurt).
+    struct ScriptedInjury
+    {
+        BodyPart part = BodyPart::Thorax;
+        float damage = 0.0f;
+        Bleeding bleeding = Bleeding::None;
+        bool fracture = false;
+    };
+
     struct ApplicationConfig
     {
         int windowWidth = 1280;
@@ -57,6 +72,11 @@ namespace game
         // Development: save the last frame (with --quit-after-frames) as this
         // PNG file in the working directory.
         std::string screenshotFile;
+        // ...and also on these frames, as FILE with the frame number added ("shot_120.png").
+        std::vector<std::uint64_t> screenshotFrames;
+        // Every frame counts as one simulation step, however long it took,
+        // so recorded frames are evenly spaced in game time.
+        bool fixedFrames = false;
 
         // Development: put the player at x, z (on the ground) looking along
         // yaw / pitch (degrees) instead of at the region's spawn point.
@@ -68,6 +88,25 @@ namespace game
         bool scriptedAim = false;
         std::vector<std::uint64_t> scriptedFireFrames;
         std::vector<std::uint64_t> scriptedReloadFrames;
+        // ...and to check the body: hold the movement keys (forward, right),
+        // the run and crouch keys, and keep turning (degrees per second,
+        // positive left).
+        std::optional<Vector2> scriptedMove;
+        bool scriptedRun = false;
+        bool scriptedCrouch = false;
+        float scriptedTurn = 0.0f;
+        bool followPlayer = false; // The --view camera keeps its place relative to the player
+        // ...and to check health: wounds to start with, and the people's hit zones drawn.
+        std::vector<ScriptedInjury> scriptedInjuries;
+        std::uint64_t scriptedInjuryFrame = 0; // ...given on this frame (0 = from the start)
+        bool showHitZones = false;
+        bool showNavigation = false; // ...and the navigation grid and paths (F9 toggles it)
+        bool showPerception = false; // ...and what the scavengers have noticed (F10 toggles it)
+        bool peaceful = false;       // The scavengers never notice the player
+        // ...and to watch a character (the Nth, not counting the player): the
+        // fly camera follows it, at this angle round from its front (degrees,
+        // positive to its left) and distance (metres).
+        std::optional<Vector3> watchCharacter; // N, angle, distance
     };
 
     // Top-level screens. Only one is active at a time.
@@ -96,11 +135,21 @@ namespace game
         void UpdatePlaying(float frameSeconds);
         void ChangeState(GameState next);
         bool BuildWorld();
+        void RespawnPlayer();       // At the spawn point, whole again, with a fresh rifle
+        bool PlayerDead() const;
+        std::string CauseOfDeath() const;
+        void HurtPlayer(const ScriptedInjury& injury);
+        void DrawHitZones(const Camera3D& view) const; // Development: --hit-zones
+        void DrawNavigation(const Camera3D& view) const; // Development: --nav / F9
+        void SendAgentsWhereLooking(bool running);     // Development: F8
+        void DrawPerception(const Camera3D& view) const; // Development: --perception / F10
 
         void Simulate(float frameSeconds);
         void SimulateStep(float stepSeconds);
         void Render(float frameSeconds);
-        Camera3D ActiveCamera() const;
+        Camera3D ActiveCamera() const; // The fly camera or the player's view
+        Camera3D PlayerView() const;   // Out of the player's eyes (even while the fly camera looks)
+        Vector3 LookDownShift() const; // How far the player's camera is drawn back from the eye looking down
         std::optional<ViewModelPose> PlayerViewModel(const Camera3D& view) const;
         void UpdateAudio(float frameSeconds);
         HudStatus PlayerHudStatus() const;
@@ -122,6 +171,14 @@ namespace game
         Terrain terrain;
         CollisionWorld collision;
         CombatDefinitions combat;
+        HealthDefinitions health;
+        EnemyDefinitions enemies;
+        NavigationSettings navigationSettings;
+        NavGrid navGrid;
+        bool sendRequested = false;       // Debug: pressed since the last simulation step
+        bool sendRunning = false;
+        CharacterRigLibrary characterRigs;
+        std::vector<CharacterDraw> characterDraws; // Per-frame scratch
         PlayerSettings playerSettings;
         PlayerSoundState playerSounds;
         EntityID player = InvalidEntity;
@@ -130,6 +187,11 @@ namespace game
         bool fireRequested = false;       // Pressed since the last simulation step
         bool reloadRequested = false;     // Pressed since the last simulation step
         bool aimHeld = false;
+        bool hurtRequested = false;       // Debug: pressed since the last simulation step
+        Vector3 spawnPosition{ 0.0f, 0.0f, 0.0f }; // Where the player starts (and starts again after dying)
+        float spawnYaw = 0.0f;
+        double spawnTime = 0.0;           // Simulation time the player last started
+        double deathTime = -1.0;          // Simulation time the player died (negative while alive)
 
         // For the rifle held in first person (visual only).
         Vector2 turnRate{ 0.0f, 0.0f };  // Smoothed view turning, radians per second
@@ -138,6 +200,8 @@ namespace game
         std::string interactionPrompt;    // What the player is looking at, for the HUD
         bool flyCamera = false;
         bool skipNextMouseLook = false;   // Capturing the cursor can produce one large mouse jump
+        Vector3 followOffset{ 0.0f, 0.0f, 0.0f };    // Development: the fly camera following the player
+        Vector3 followDirection{ 0.0f, 0.0f, -1.0f };
 
         GameState state = GameState::MainMenu;
         bool worldBuilt = false; // The world is built the first time Play is chosen

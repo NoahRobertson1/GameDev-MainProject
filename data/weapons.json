@@ -11,9 +11,12 @@
         "magazineCapacity": 5,
 
         // 7.92x57 mm: about 760 m/s at the muzzle, losing roughly a quarter of
-        // that over 300 m. One body hit badly hurts a person; two defeat the
-        // practice target.
+        // that over 300 m. One body hit badly hurts a person (data/health.json)
+        // and a head hit kills; two defeat the practice target.
         "damage": 70,
+        // A full-power rifle round: a wound often bleeds, and a limb hit may
+        // break the bone (chances 0..1).
+        "wounds": { "lightBleeding": 0.35, "heavyBleeding": 0.25, "fracture": 0.3 },
         "muzzleVelocity": 760,
         "velocityDecay": 0.35,
         "maxRange": 800,
@@ -36,12 +39,35 @@
         // Working the bolt by hand flips the case out gently, a metre or two.
         "caseEjectSpeed": 2.6,
         "aimTime": 0.25,
+        "lowerTime": 0.3,     // Bringing it down to run with it, and back up ready to fire
         "aimFieldOfView": 42,
         "aimMoveSpeedScale": 0.6,
 
         // A full-power rifle round is heard for kilometres; within the
         // sample region, everywhere.
-        "shotNoiseRadius": 700
+        "shotNoiseRadius": 700,
+
+        // Where the hands hold it, in the rifle's own frame (metres; x right,
+        // y up, -z ahead, the origin at the rear sight; the bolt knob in the
+        // bolt's frame). Each hand: its wrist, the way its fingers point
+        // (wrist to knuckles), the way its palm faces, the way its elbow
+        // points, and how far each finger joint is bent (degrees, knuckle to
+        // tip; "index" for the trigger finger).
+        "hands": {
+            "right": { "wrist": [ 0.050, -0.096, 0.417 ], "fingers": [ -0.245, -0.445, -0.861 ], "palm": [ -0.955, 0.265, 0.135 ], "elbow": [ 1, -0.35, 0.8 ], "curl": [ 35, 86, 39 ], "index": [ -10, 6, 51 ], "ring": [ 28, 95, 9 ], "pinky": [ 84, 0, 54 ], "thumb": [ -29, 7, 3 ] },
+            "left": { "wrist": [ -0.077, -0.070, -0.064 ], "fingers": [ 0.870, -0.176, -0.461 ], "palm": [ 0.186, 0.982, -0.025 ], "elbow": [ -1, -0.6, -0.1 ], "curl": [ 30, 83, 65 ], "index": [ -2, 75, 28 ], "ring": [ 54, 61, 19 ], "pinky": [ 61, 49, 76 ], "thumb": [ 26, -30, 94 ] },
+            "bolt": {
+                "wrist": [ 0.085, -0.035, 0.35 ], "fingers": [ -0.2, -0.2, -0.96 ], "palm": [ -1, -0.2, 0 ],
+                "elbow": [ 1, -0.6, 0.2 ],
+                "curl": [ 70, 80, 60 ], "thumb": [ 20, 30, 20 ]
+            },
+            "loading": {
+                "wrist": [ 0.07, 0.03, 0.27 ], "fingers": [ -0.5, -0.2, -0.85 ], "palm": [ -0.4, -1, 0 ],
+                "elbow": [ 1, -0.5, 0.2 ],
+                "curl": [ 70, 80, 60 ], "thumb": [ 0, 0, 0 ]
+            },
+            "moveTime": 0.2
+        }
     },
 
     // Loose rounds carried at the start, on top of a full rifle.
