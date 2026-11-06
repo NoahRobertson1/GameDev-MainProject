@@ -1,6 +1,7 @@
 #pragma once
 
 #include "data/EnemyData.h"
+#include "data/RenderTuning.h"
 #include "world/Entity.h"
 
 #include <raylib.h>
@@ -13,8 +14,11 @@ namespace game
     // How quickly (awareness per second, where 1 is fully aware) a scavenger
     // comes to notice someone `distance` metres away, `angle` radians off where
     // it faces, of whom `visible` (0..1) can be seen, moving at `speed` metres
-    // per second, `crouch` (0..1) crouched. 0 outside its sight.
-    float SpotRate(const PerceptionDefinition& definition, float distance, float angle, float visible, float speed, float crouch);
+    // per second, `crouch` (0..1) crouched, `clarity` (0..1) of them showing
+    // through the fog (see FogClarity). 0 outside its sight, or when too
+    // little shows through the fog to make them out.
+    float SpotRate(const PerceptionDefinition& definition, float distance, float angle, float visible, float speed, float crouch,
+                   float clarity = 1.0f);
 
     // Where a character looks from, and which way it faces (unit, horizontal).
     Vector3 EyeOf(const World& world, EntityID character);
@@ -37,5 +41,10 @@ namespace game
     //  - memory: alerted, it stays so until it has neither seen nor heard the
     //    player for its memory's length.
     // What it does about it is ai/Behaviour's.
-    void UpdatePerception(World& world, const WorldQuery& query, float deltaSeconds);
+    // `fog` is the region's (none: clear air).
+    void UpdatePerception(World& world, const WorldQuery& query, float deltaSeconds, const Lighting* fog = nullptr);
+
+    // Every scavenger forgets the player at once: unaware again, with no idea
+    // where they are (so they go back to their patrols).
+    void ForgetPlayer(World& world);
 }

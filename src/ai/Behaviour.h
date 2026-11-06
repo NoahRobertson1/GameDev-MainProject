@@ -55,4 +55,9 @@ namespace game
     // falls back to cover further off and stops peeking. Killed, it drops its
     // rifle.
     void UpdateBehaviour(World& world, const NavGrid& grid, const WorldQuery& query, float deltaSeconds);
+
+    // Whether any scavenger still alive is after the player: alerted, or
+    // doing anything but going about its own business (looking into
+    // something, fighting, hiding, searching). Resting is refused then.
+    bool PlayerHunted(const World& world);
 }

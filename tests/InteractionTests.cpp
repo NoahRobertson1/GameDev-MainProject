@@ -1,8 +1,12 @@
 #include "TestFramework.h"
 
 #include "interaction/Interaction.h"
+#include "items/Inventory.h"
 #include "world/CollisionWorld.h"
+#include "world/EntityFactory.h"
 #include "world/World.h"
+
+#include <raymath.h>
 
 #include <cmath>
 
@@ -129,27 +133,54 @@ namespace game
         CHECK(!open || open->entity != door);
     }
 
-    TEST_CASE(ContainerSearchReportsContentsOnce)
+    TEST_CASE(ContainerOpensToBeSearched)
     {
         World world;
         const EntityID crate = AddCrate(world, { 0.0f, 0.5f, -1.5f }, { ItemStack{ 1, 2 }, ItemStack{ 2, 1 } });
 
         CHECK(InteractionPrompt(world, crate) == "Search");
-        const std::string found = Interact(world, crate);
-        CHECK(found.find("3 items") != std::string::npos);
-        CHECK(world.Containers().Get(crate)->searched);
-        CHECK(InteractionPrompt(world, crate) == "Close");
-
-        Interact(world, crate);                     // Close
+        CHECK(Interact(world, crate).empty()); // The game shows what is in it
+        CHECK(world.Containers().Get(crate)->searched && world.Containers().Get(crate)->open);
+        CHECK(SearchedSlots(world, crate) == &world.Containers().Get(crate)->contents);
         CHECK(InteractionPrompt(world, crate) == "Open");
-        CHECK(Interact(world, crate).empty());     // Reopening says nothing new
+        Interact(world, crate); // Still open: searched again
+        CHECK(world.Containers().Get(crate)->open);
+        StopSearching(world, crate);
+        CHECK(!world.Containers().Get(crate)->open);
+        CHECK(SearchedSlots(world, AddDoor(world, 0.0f, -1.0f)) == nullptr); // Nothing to search in a door
     }
 
-    TEST_CASE(EmptyContainerSaysSo)
+    TEST_CASE(TheDeadCanBeSearched)
     {
         World world;
-        const EntityID crate = AddCrate(world, { 0.0f, 0.5f, -1.5f }, {});
-        CHECK(Interact(world, crate) == "It's empty.");
+        const EntityID body = world.CreateEntity();
+        world.Transforms().Set(body, Transform{ { 0.0f, 0.0f, -1.2f } });
+        world.Inventories().Set(body, Inventory{ { ItemStack{ 1, 3 }, ItemStack{} } });
+        BodyHealth health;
+        world.BodyHealths().Set(body, health);
+        const EntityID player = CreatePlayer(world, { 0.0f, 0.0f, 0.0f }, 0.0f);
+        world.Inventories().Set(player, Inventory{ { ItemStack{} } });
+        world.BodyHealths().Set(player, health);
+        CollisionWorld collision;
+        collision.Rebuild(world);
+        const Vector3 eye{ 0.0f, 1.6f, 0.0f };
+        const Vector3 atBody = Vector3Normalize(Vector3Subtract({ 0.0f, 0.3f, -1.2f }, eye));
+
+        // Alive: nothing to search.
+        MakeBodiesSearchable(world);
+        CHECK(!world.Interactables().Has(body));
+        CHECK(FindInteractionTarget(world, collision, eye, atBody) == InvalidEntity);
+
+        // Dead: searched as it lies (the player's own body never is).
+        world.BodyHealths().Get(body)->dead = true;
+        world.BodyHealths().Get(player)->dead = true;
+        MakeBodiesSearchable(world);
+        CHECK(world.Interactables().Has(body) && !world.Interactables().Has(player));
+        CHECK(FindInteractionTarget(world, collision, eye, atBody) == body);
+        CHECK(InteractionPrompt(world, body) == "Search");
+        CHECK(Interact(world, body).empty());
+        CHECK(SearchedSlots(world, body) == &world.Inventories().Get(body)->slots);
+        CHECK(FindInteractionTarget(world, collision, eye, { 0.0f, 0.0f, 1.0f }) == InvalidEntity); // Looking away
     }
 
     TEST_CASE(ContainerLidOpens)
@@ -189,7 +220,7 @@ namespace game
         Interact(world, crate);
         CHECK(world.TakeSoundCues().front().sound == SoundIdFromName("lid_open"));
         Simulate(world, 2.0f);
-        Interact(world, crate);
+        StopSearching(world, crate);
         Simulate(world, 2.0f);
         CHECK(world.PendingSoundCues().size() == 1 && world.PendingSoundCues().front().sound == SoundIdFromName("lid_close"));
     }

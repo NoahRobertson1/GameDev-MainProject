@@ -43,6 +43,7 @@ namespace game
     struct FirearmDefinition
     {
         std::string name;
+        std::string item;             // Its key in data/items.json (as carried, dropped and looted)
         std::string viewModel;        // Asset catalogue model held in first person ("" = none)
         std::string caseModel;        // Asset catalogue model of the spent case it throws out ("" = none)
 
@@ -100,8 +101,7 @@ namespace game
 
     struct CombatDefinitions
     {
-        FirearmDefinition rifle;      // The player's firearm
-        int startingReserve = 15;     // Loose rounds the player carries at the start
+        FirearmDefinition rifle;      // The player's firearm (what they start with: items.json's "inventory")
         PracticeTargetDefinition target;
     };
 }

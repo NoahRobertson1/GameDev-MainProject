@@ -38,7 +38,8 @@ namespace game
                 { "type": "box", "position": [ 0, 3, 0 ], "size": [ 1, 1, 1 ], "rotation": [ 0, 0, 30 ], "solid": false },
                 { "type": "model", "model": "rock", "position": [ 0, 0, 0 ], "scale": 2 },
                 { "type": "door", "position": [ 0, 0, 1 ], "size": [ 1, 2, 0.1 ], "openAngle": -90 },
-                { "type": "container", "position": [ 0, 0, -1 ], "size": [ 1, 1, 1 ], "contents": [ [ 3, 4 ] ] }
+                { "type": "container", "position": [ 0, 0, -1 ], "size": [ 1, 1, 1 ], "contents": [ [ "bandage", 4 ] ] },
+                { "type": "item", "item": "canned_fish", "quantity": 2, "position": [ 1, 0, 1 ] }
             ]
         })";
         LoadMessages messages;
@@ -51,7 +52,7 @@ namespace game
         }
         CHECK(location->name == "Shed");
         CHECK(Near(location->flattenRadius, 6.0f) && Near(location->clearRadius, 9.0f));
-        CHECK(location->objects.size() == 5);
+        CHECK(location->objects.size() == 6);
 
         const LocationObject& box = location->objects[0];
         CHECK(box.type == LocationObjectType::Box && box.solid);
@@ -61,7 +62,10 @@ namespace game
         CHECK(Near(location->objects[1].rotation.z, 30.0f * Degrees));
         CHECK(location->objects[2].model == "rock" && Near(location->objects[2].scale, 2.0f));
         CHECK(Near(location->objects[3].openAngle, -90.0f * Degrees));
-        CHECK(location->objects[4].contents.size() == 1 && location->objects[4].contents[0].quantity == 4);
+        CHECK(location->objects[4].contents.size() == 1 && location->objects[4].contents[0].first == "bandage" &&
+              location->objects[4].contents[0].second == 4);
+        const LocationObject& tin = location->objects[5];
+        CHECK(tin.type == LocationObjectType::Item && tin.item == "canned_fish" && tin.quantity == 2 && !tin.onGround);
     }
 
     TEST_CASE(LoaderErrorsSayWhatAndWhere)

@@ -6,6 +6,7 @@
     // magazine, loaded a round at a time with the bolt open.
     "rifle": {
         "name": "Karabiner 98k",
+        "item": "k98k",
         "viewModel": "k98k",
         "caseModel": "case_792x57",
         "magazineCapacity": 5,
@@ -69,9 +70,6 @@
             "moveTime": 0.2
         }
     },
-
-    // Loose rounds carried at the start, on top of a full rifle.
-    "startingReserve": 15,
 
     "practiceTarget": {
         "health": 100,

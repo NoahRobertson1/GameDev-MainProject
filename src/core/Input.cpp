@@ -64,7 +64,11 @@ namespace game
         Bind(InputAction::Aim, InputBinding::FromMouseButton(MOUSE_BUTTON_RIGHT));
         Bind(InputAction::Reload, InputBinding::FromKey(KEY_R));
         Bind(InputAction::ShowHealth, InputBinding::FromKey(KEY_H));
+        Bind(InputAction::ToggleInventory, InputBinding::FromKey(KEY_TAB));
+        Bind(InputAction::ToggleInventory, InputBinding::FromKey(KEY_I));
+        Bind(InputAction::TogglePeaceful, InputBinding::FromKey(KEY_F6));
         Bind(InputAction::DebugHurt, InputBinding::FromKey(KEY_F7));
+        Bind(InputAction::DebugLoadSave, InputBinding::FromKey(KEY_F12));
         Bind(InputAction::DebugSendHere, InputBinding::FromKey(KEY_F8));
         Bind(InputAction::ToggleNavDebug, InputBinding::FromKey(KEY_F9));
         Bind(InputAction::TogglePerceptionDebug, InputBinding::FromKey(KEY_F10));

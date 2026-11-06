@@ -5,6 +5,8 @@
 // and the behaviour lives in src/ai/. Distances are metres, times seconds,
 // angles radians.
 
+#include "data/ItemData.h"
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -54,7 +56,11 @@ namespace game
         float peripheralAngle = 1.75f;  // ...and of the edge of its sight (~100 degrees), where it notices less
         float peripheralRate = 0.3f;    // How much slower it notices at the edge of its sight
         float sightRange = 140.0f;      // It never sees further than this
-        float haze = 0.011f;            // Fog: per metre, noticing slows by e^-(haze * distance) (as the fog hides things)
+        // Fog: noticing slows as the fog hides the player (by how much of them
+        // shows through it, as the player sees things: see world/Fog), and
+        // with less than this showing it cannot make them out at all, even
+        // alerted (it loses them, and searches where they were).
+        float minClarity = 0.12f;
         // Seconds it takes to spot a fully visible, standing, walking
         // person dead ahead: spotTime + spotTimePerMetre * distance.
         float spotTime = 0.4f;
@@ -98,6 +104,8 @@ namespace game
         float aimTime = 1.4f;           // Seconds for its aim to settle...
         float aimErrorStart = 0.026f;   // ...from this far off (radians; ~1.5 degrees)...
         float aimErrorEnd = 0.005f;     // ...to this (~0.3 degrees)
+        float fogAimError = 0.03f;      // Shooting at someone half lost in the fog: up to this much more (radians,
+                                        // ~1.7 degrees), as less of them shows (none in clear air)
         float trackingLag = 0.25f;      // It leads a moving target, but its aim may trail by up to this many seconds of its movement
         int shotsBeforeCover = 2;       // Shots fired in the open, while being shot at, before it takes cover
         float underFireTime = 4.0f;     // Seconds after the player last shot (at it or near it) that it counts as being shot at
@@ -116,9 +124,19 @@ namespace game
         VoiceDefinition voice;          // The file's own "voice" section
     };
 
+    // What each carries besides its rifle, found on the body once it is
+    // dead: its spare rounds (BehaviourDefinition::reserveRounds) and each
+    // of `items` by chance, in this many slots.
+    struct CarriedDefinition
+    {
+        int slots = 6;
+        std::vector<CarriedItem> items;
+    };
+
     struct EnemyDefinitions
     {
         PerceptionDefinition perception;
         BehaviourDefinition behaviour;
+        CarriedDefinition carried;
     };
 }

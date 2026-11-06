@@ -23,6 +23,12 @@ namespace game
         World(const World&) = delete;
         World& operator=(const World&) = delete;
 
+        // Puts every entity and component back as they are in `other` (a
+        // copy kept of the world as it was built), for loading a save onto.
+        // The clock keeps going, and what was waiting to be heard or drawn
+        // (sounds, impacts) is dropped.
+        void ResetTo(const World& other);
+
         EntityID CreateEntity();
         bool DestroyEntity(EntityID entity);
         bool IsAlive(EntityID entity) const;
@@ -47,6 +53,15 @@ namespace game
 
         ComponentStore<ItemPickup>& ItemPickups() { return itemPickups; }
         const ComponentStore<ItemPickup>& ItemPickups() const { return itemPickups; }
+
+        ComponentStore<Inventory>& Inventories() { return inventories; }
+        const ComponentStore<Inventory>& Inventories() const { return inventories; }
+        ComponentStore<StableId>& StableIds() { return stableIds; }
+        const ComponentStore<StableId>& StableIds() const { return stableIds; }
+        ComponentStore<Needs>& NeedsStore() { return needs; }
+        const ComponentStore<Needs>& NeedsStore() const { return needs; }
+        ComponentStore<ItemUse>& ItemUses() { return itemUses; }
+        const ComponentStore<ItemUse>& ItemUses() const { return itemUses; }
 
         ComponentStore<SafeLocation>& SafeLocations() { return safeLocations; }
         const ComponentStore<SafeLocation>& SafeLocations() const { return safeLocations; }
@@ -140,6 +155,10 @@ namespace game
         ComponentStore<ModelRenderable> modelRenderables;
         ComponentStore<Spin> spins;
         ComponentStore<ItemPickup> itemPickups;
+        ComponentStore<Inventory> inventories;
+        ComponentStore<Needs> needs;
+        ComponentStore<StableId> stableIds;
+        ComponentStore<ItemUse> itemUses;
         ComponentStore<SafeLocation> safeLocations;
         ComponentStore<Collider> colliders;
         ComponentStore<PlayerController> players;

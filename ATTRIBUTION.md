@@ -142,6 +142,27 @@ Since 2026-10-22 every third-party asset is downloaded and processed by the asse
 * **Downloaded on:** 2026-10-22
 * **Changes made** (by the asset pipeline in Blender 5.2): the two crates' lids were exported as separate models with their origin on the hinge, so they can open in the game. The car got a lower level of detail by decimation. Materials were simplified as for the other models.
 
+### Items (Poly Haven)
+
+| Asset | Authors | Used for |
+| --- | --- | --- |
+| [Ammo Box](https://polyhaven.com/a/ammo_box) | DanKit | 7.92 mm rounds lying about (`assets/models/ammo_box/`) |
+| [Medical Box](https://polyhaven.com/a/medical_box) | Ulan Cabanilla | The medical kit (`assets/models/medical_box/`) |
+| [Medical Tape](https://polyhaven.com/a/medical_tape) | Miroslav Turura | Bandages (`assets/models/medical_tape/`, as `bandage_roll`) |
+| [Russian Food Cans 01](https://polyhaven.com/a/russian_food_cans_01) | Kosan Aziz | Canned fish: the fish tin only (`assets/models/russian_food_cans_01/`, as `can_fish`) |
+| [Long Life Food](https://polyhaven.com/a/long_life_food) | Mia Pecina Zorko | Canned beans: the bean tin only (`assets/models/long_life_food/`, as `can_beans`) |
+| [Plastic Bottle Gallon](https://polyhaven.com/a/plastic_bottle_gallon) | Rahul Chaudhary | The water jug (`assets/models/plastic_bottle_gallon/`, as `water_jug`) |
+| [Plastic Thermos](https://polyhaven.com/a/plastic_thermos) | PierreB3D | The thermos of tea (`assets/models/plastic_thermos/`, as `thermos`) |
+| [Office Notepads](https://polyhaven.com/a/office_notepads) | Ulan Cabanilla | A torn notepad (a document): the yellow pad only (`assets/models/office_notepads/`, as `notepad`) |
+| [Clipboard](https://polyhaven.com/a/clipboard) | ProgrammerOnCoffee | A supply list (a document) (`assets/models/clipboard/`) |
+
+* **Source:** the 1k glTF version of each, with its textures. Every file was checked against Poly Haven's MD5 checksums.
+* **License:** CC0 1.0 (public domain)
+* **Downloaded on:** 2026-10-27
+* **Changes made** (by the asset pipeline in Blender 5.2): where a set holds several objects, only the one used was exported; the water jug, thermos and clipboard were decimated to fewer triangles, and the larger items got a lower level of detail. Materials were simplified as for the other models.
+
+The splint (`assets/models/splint/`) is original to this project, built in code by `tools/asset_pipeline/blender/build_splint.py` with the Wood 027 texture above.
+
 ### Universal Animation Library (Quaternius)
 
 | Asset | Author | Used for |
@@ -193,16 +214,17 @@ These must be credited wherever the game is distributed:
 | [Grass 001](https://ambientcg.com/view?id=Grass001) | Terrain: grass (`assets/textures/grass001/`) |
 | [Ground 071](https://ambientcg.com/view?id=Ground071) | Terrain: mud and dirt road (`assets/textures/ground071/`) |
 | [Rock 064](https://ambientcg.com/view?id=Rock064) | Terrain: rock on steep slopes and ridges (`assets/textures/rock064/`) |
-| [Wood Siding 008](https://ambientcg.com/view?id=WoodSiding008) | Farmhouse walls (`assets/models/farmhouse/textures/`) |
-| [Corrugated Steel 006 A](https://ambientcg.com/view?id=CorrugatedSteel006A) | Farmhouse roof |
-| [Planks 037 A](https://ambientcg.com/view?id=Planks037A) | Farmhouse floor, porch, door, boards and trim |
+| [Wood Siding 008](https://ambientcg.com/view?id=WoodSiding008) | Farmhouse and hunter's hut walls (`assets/models/farmhouse/textures/`, `assets/models/hunters_hut/textures/`) |
+| [Corrugated Steel 006 A](https://ambientcg.com/view?id=CorrugatedSteel006A) | Farmhouse and hut roofs |
+| [Planks 037 A](https://ambientcg.com/view?id=Planks037A) | Farmhouse floor, porch, door, boards and trim; the hut's floor and trim, and the cot's frame |
 | [Bricks 106 A](https://ambientcg.com/view?id=Bricks106A) | Farmhouse foundation and chimney |
 | [Wood 027](https://ambientcg.com/view?id=Wood027) | Rifle: the walnut grain of the stock and handguard, baked into `assets/models/k98k/textures/` |
+| [Fabric 061](https://ambientcg.com/view?id=Fabric061) | The cot's canvas and blanket in the hunter's hut |
 
 * **Source:** the 1K JPG set of each (the 2K set of Wood 027). The archive sizes matched AmbientCG's listing.
 * **License:** CC0 1.0 (public domain)
-* **Downloaded on:** 2026-10-10 (Ground 037), 2026-10-22 (the terrain and farmhouse textures), 2026-10-24 (Wood 027)
-* **Changes made:** For the terrain, the colour, OpenGL normal, roughness and ambient-occlusion maps were copied and renamed, and the game packs them into fewer textures when it loads them. The farmhouse textures are used as they are by that model, which tints some surfaces (painted trim, faded roof paint, dark window openings). Wood 027 is lightened, varied in tone, worn at the edges and darkened in the corners, then baked with the rest of the rifle's materials into its own texture atlases.
+* **Downloaded on:** 2026-10-10 (Ground 037), 2026-10-22 (the terrain and farmhouse textures), 2026-10-24 (Wood 027), 2026-11-05 (Fabric 061)
+* **Changes made:** For the terrain, the colour, OpenGL normal, roughness and ambient-occlusion maps were copied and renamed, and the game packs them into fewer textures when it loads them. The farmhouse textures are used as they are by that model, which tints some surfaces (painted trim, faded roof paint, dark window openings); the hunter's hut (`build_hut.py`) uses the same ones, tinted a little greyer, and Fabric 061 tinted olive (the cot's canvas) and grey (its blanket). Wood 027 is lightened, varied in tone, worn at the edges and darkened in the corners, then baked with the rest of the rifle's materials into its own texture atlases.
 
 ### Rifle animations (Mixamo)
 
@@ -291,3 +313,4 @@ The Karabiner 98k rifle held in first person (`assets/models/k98k/`: the rifle, 
 | claude-opus-5-5 | 2026-10-25 | I used the model to create a bullet casings for the Kar98 and eject physics during reload |
 | claude-opus-5-5 | 2026-10-26 | I used the model to add a health system including bleeding and fractures, a death "animation", and a death screen. |
 | claude-opus-5-5 | 2026-10-27 | I used the model to overhaul many of the animations, add pathing to the AI, AI behavior including: finding cover, combat, and searching. It lastely added new audio such as grunts. |
+| claude-opus-5-5 | 2026-11-05 | I used the model to implement item definitions, inventory, looting, designated save locations, and save/load. I also had it update some AI behaviors. |

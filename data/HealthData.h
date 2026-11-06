@@ -75,11 +75,28 @@ namespace game
         float armHandlingScale = 1.3f;    // Each injured arm: working the bolt and loading take this much longer
     };
 
+    // Hunger and thirst: energy and water (0..100 percentage points) run
+    // down slowly; low, they make a person shaky, and at nothing they hurt.
+    struct NeedsDefinition
+    {
+        float energyStart = 80.0f;        // What a person starts with
+        float hydrationStart = 70.0f;
+        float energyPerMinute = 0.8f;     // Used up walking about (and standing)...
+        float hydrationPerMinute = 1.2f;
+        float runningScale = 2.0f;        // ...this much faster running
+        float low = 20.0f;                // At or below this, hungry or thirsty:
+        float hungryHandlingScale = 1.15f; // the bolt, loading and raising the sights take longer...
+        float thirstySwayScale = 1.3f;    // ...the aim wavers more
+        float starvingDamage = 0.03f;     // At nothing: health lost per second (spread over the body), and no running
+        float dehydratedDamage = 0.06f;
+    };
+
     struct HealthDefinitions
     {
         std::array<BodyPartDefinition, BodyPartCount> parts{};
         BleedingDefinition bleeding;
         FallDefinition fall;
         InjuryEffectsDefinition effects;
+        NeedsDefinition needs;
     };
 }

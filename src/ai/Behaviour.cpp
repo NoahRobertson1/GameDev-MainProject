@@ -4,6 +4,7 @@
 #include "combat/Firearms.h"
 #include "core/Log.h"
 #include "health/BodyHealth.h"
+#include "items/Items.h"
 #include "navigation/NavAgent.h"
 #include "navigation/NavGrid.h"
 #include "world/World.h"
@@ -78,28 +79,22 @@ namespace game
                                                                      Vector3Scale(up, std::tan(angle) * std::sin(around)))));
         }
 
-        // Its rifle falls where it died (the model, bolt and sleeve, lying on its side).
+        // Its rifle falls where it died, lying on its side, with the rounds still in it: there to be taken.
         void DropRifle(World& world, EntityID entity)
         {
-            const Firearm* firearm = world.Firearms().Get(entity);
             const Transform* transform = world.Transforms().Get(entity);
             const CharacterBody* body = world.Characters().Get(entity);
-            if (firearm == nullptr || transform == nullptr || firearm->definition.viewModel.empty())
+            if (transform == nullptr)
             {
                 return;
             }
             const float yaw = body != nullptr ? body->yaw + 0.8f : 0.0f;
-            const Vector3 at{ transform->position.x + std::sin(yaw) * 0.6f, transform->position.y + 0.035f,
+            const Vector3 at{ transform->position.x + std::sin(yaw) * 0.6f, transform->position.y,
                               transform->position.z + std::cos(yaw) * 0.6f };
-            const std::string& name = firearm->definition.viewModel;
-            for (const std::string& part : { name, name + "_bolt", name + "_sleeve" })
+            if (LayDownWeapon(world, entity, at, yaw) != InvalidEntity)
             {
-                const EntityID dropped = world.CreateEntity();
-                world.Transforms().Set(dropped, Transform{ at, { 0.0f, yaw, Pi * 0.5f } });
-                world.ModelRenderables().Set(dropped, ModelRenderable{ ModelIdFromName(part) });
+                world.EmitSound("rifle_drop", at);
             }
-            world.Firearms().Remove(entity);
-            world.EmitSound("rifle_drop", at);
         }
 
         struct Context
@@ -442,6 +437,21 @@ namespace game
         });
     }
 
+    bool PlayerHunted(const World& world)
+    {
+        bool hunted = false;
+        world.Brains().ForEach([&](EntityID entity, const Brain& brain) {
+            const BodyHealth* health = world.BodyHealths().Get(entity);
+            if (brain.state == BrainState::Dead || (health != nullptr && health->dead))
+            {
+                return;
+            }
+            const Perception* perception = world.Perceptions().Get(entity);
+            hunted = hunted || brain.state != BrainState::Calm || (perception != nullptr && perception->level == Awareness::Alert);
+        });
+        return hunted;
+    }
+
     void UpdateBehaviour(World& world, const NavGrid& grid, const WorldQuery& query, float deltaSeconds)
     {
         const EntityID player = world.FindPlayer();
@@ -778,7 +788,9 @@ namespace game
                 if (wantFire)
                 {
                     const float settled = std::clamp((brain.aim - behaviour.reactionTime) / behaviour.aimTime, 0.0f, 1.0f);
-                    look = Scatter(look, behaviour.aimErrorStart + (behaviour.aimErrorEnd - behaviour.aimErrorStart) * settled, brain.randomState);
+                    const float fogged = behaviour.fogAimError * (1.0f - std::clamp(c.perception.clarity, 0.0f, 1.0f)); // A faint figure is hard to hit
+                    look = Scatter(look, behaviour.aimErrorStart + (behaviour.aimErrorEnd - behaviour.aimErrorStart) * settled + fogged,
+                                   brain.randomState);
                 }
                 FirearmCommand command;
                 command.fire = wantFire;

@@ -1,0 +1,84 @@
+// Everything that can be picked up and carried (Milestone 6). Read by
+// src/items/ItemLoader into data/ItemData.h, where every field is
+// explained. An item's "key" is how data files and saves name it, so it
+// must never change once used. "model" is drawn where the item lies in the
+// world (from assets.json). Times in seconds; energy and water in
+// percentage points.
+{
+    // What the player carries: this many slots, each holding one stack (as
+    // many as an item's stackSize), and the weapon in their hands besides.
+    // What they start with: a loaded rifle and a handful of rounds.
+    "inventory": {
+        "slots": 10,
+        "weapon": "k98k",
+        "start": [ [ "ammo_792", 15 ] ]
+    },
+
+    "items": [
+        // ---- Ammunition and weapons
+        {
+            "key": "ammo_792", "name": "7.92x57 mm rounds", "kind": "ammunition", "stackSize": 30,
+            "description": "Mauser rifle rounds, loose. Each one counts.",
+            "model": "ammo_box"
+        },
+        {
+            "key": "k98k", "name": "Karabiner 98k", "kind": "weapon",
+            "description": "Bolt-action rifle. Five rounds in the magazine, worked by hand after every shot. Loud.",
+            "model": "k98k", "parts": [ "k98k_bolt", "k98k_sleeve" ], "ammunition": "ammo_792"
+        },
+
+        // ---- Medical supplies
+        {
+            "key": "bandage", "name": "Bandage", "kind": "medical", "stackSize": 4,
+            "description": "A roll of gauze. Stops a light bleed.",
+            "model": "bandage_roll", "useTime": 4, "stopsLightBleeding": true
+        },
+        {
+            "key": "splint", "name": "Splint", "kind": "medical", "stackSize": 2,
+            "description": "Two slats and a strap. Sets a broken limb so it can be used again.",
+            "model": "splint", "useTime": 6, "setsFracture": true
+        },
+        {
+            "key": "medkit", "name": "Medical kit", "kind": "medical", "stackSize": 1,
+            "description": "A field kit: dressings, a tourniquet, sutures. Stops any bleeding and patches up wounds. Takes a while.",
+            "model": "medical_box", "modelScale": 0.6, "useTime": 10,
+            "stopsLightBleeding": true, "stopsHeavyBleeding": true, "heals": 120
+        },
+
+        // ---- Food and drink
+        {
+            "key": "canned_fish", "name": "Canned fish", "kind": "food", "stackSize": 3,
+            "description": "Fish in oil. Salty.",
+            "model": "can_fish", "useTime": 5, "energy": 30, "hydration": -5
+        },
+        {
+            "key": "canned_beans", "name": "Canned beans", "kind": "food", "stackSize": 3,
+            "description": "Beans in tomato sauce. Filling.",
+            "model": "can_beans", "useTime": 5, "energy": 35, "hydration": 5
+        },
+        {
+            "key": "water_jug", "name": "Water jug", "kind": "food", "stackSize": 1,
+            "description": "A scuffed plastic jug, still mostly full.",
+            "model": "water_jug", "useTime": 4, "hydration": 60
+        },
+        {
+            "key": "thermos", "name": "Thermos of tea", "kind": "food", "stackSize": 1,
+            "description": "Sweet tea, long gone cold.",
+            "model": "thermos", "useTime": 3, "energy": 10, "hydration": 35
+        },
+
+        // ---- Documents
+        {
+            "key": "note_farmhouse", "name": "Torn notepad", "kind": "document",
+            "description": "A notepad page, written in a hurry.",
+            "model": "notepad",
+            "text": "They came up the road again last night. Three of them, rifles. Took the last of the tins and the good boots. If you are reading this, don't stay in the house after dark. Keep to the trees. The checkpoint is still manned - I heard the generator."
+        },
+        {
+            "key": "note_camp", "name": "Supply list", "kind": "document",
+            "description": "A clipboard with a list on it.",
+            "model": "clipboard",
+            "text": "Rounds - 40 (Yuri has the rest)\nBandages - 6\nWater - 3 jugs\nFish - plenty\n\nNobody goes past the ridge alone. Not after Pavel."
+        }
+    ]
+}

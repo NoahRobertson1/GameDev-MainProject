@@ -3,8 +3,10 @@
 #include "core/Log.h"
 #include "health/BodyHealth.h"
 
+#include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstdlib>
 #include <cstdint>
 #include <exception>
 #include <iostream>
@@ -45,6 +47,12 @@ namespace
                      "  --nav                   Development: show the navigation grid and the characters' paths (F9)\n"
                      "  --perception            Development: show what the scavengers have noticed of you (F10)\n"
                      "  --peaceful              Development: the scavengers never notice you\n"
+                     "  --give KEY[:N],...      Development: start carrying these items too (keys from data/items.json)\n"
+                     "  --inventory SLOT        Development: start with the inventory open, this slot chosen (-2 the rifle; +100 reads)\n"
+                     "  --needs ENERGY,WATER    Development: start with this much energy and water (0..100)\n"
+                     "  --save FILE             Save to (and load from) this file instead of saves/save.json\n"
+                     "  --continue              Skip the main menu and start from the save, as Continue does\n"
+                     "  --rest-at FRAME         Development: rest at the nearest safe location on this frame (saves)\n"
                      "  --uncapped              Benchmark: no V-Sync or frame cap; log frame times while playing\n"
                      "  --quit-after-frames N   Exit automatically after N frames (used by the smoke tests)\n"
                      "  --help                  Show this message\n";
@@ -233,6 +241,51 @@ namespace
             else if (argument == "--peaceful")
             {
                 config.peaceful = true;
+            }
+            else if (argument == "--give" && i + 1 < argc)
+            {
+                const std::string_view list = argv[++i];
+                for (std::size_t start = 0; start <= list.size();)
+                {
+                    const std::size_t end = std::min(list.find(',', start), list.size());
+                    const std::string_view entry = list.substr(start, end - start);
+                    const std::size_t colon = entry.find(':');
+                    if (!entry.empty())
+                    {
+                        const int quantity = colon == std::string_view::npos ? 1 : std::atoi(std::string(entry.substr(colon + 1)).c_str());
+                        config.givenItems.emplace_back(std::string(entry.substr(0, colon)), quantity);
+                    }
+                    start = end + 1;
+                }
+            }
+            else if (argument == "--inventory" && i + 1 < argc)
+            {
+                config.openInventory = std::atoi(argv[++i]);
+            }
+            else if (argument == "--save" && i + 1 < argc)
+            {
+                config.saveFile = argv[++i];
+            }
+            else if (argument == "--rest-at" && i + 1 < argc)
+            {
+                config.restAtFrame = static_cast<std::uint64_t>(std::atoll(argv[++i]));
+            }
+            else if (argument == "--continue")
+            {
+                config.continueSave = true;
+                config.skipMainMenu = true;
+            }
+            else if (argument == "--needs" && i + 1 < argc)
+            {
+                const std::string_view pair = argv[++i];
+                const std::size_t comma = pair.find(',');
+                if (comma == std::string_view::npos)
+                {
+                    std::cerr << "--needs expects ENERGY,WATER (0..100), e.g. 15,0\n";
+                    return std::nullopt;
+                }
+                config.startNeeds = Vector2{ static_cast<float>(std::atof(std::string(pair.substr(0, comma)).c_str())),
+                                             static_cast<float>(std::atof(std::string(pair.substr(comma + 1)).c_str())) };
             }
             else if (argument == "--hurt" && i + 1 < argc)
             {

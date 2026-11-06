@@ -1,6 +1,7 @@
 #pragma once
 
 #include "data/HealthData.h"
+#include "ui/BodyFigure.h"
 #include "world/Components.h"
 
 #include <array>
@@ -9,14 +10,6 @@
 
 namespace game
 {
-    // One body part as the HUD shows it.
-    struct HudBodyPart
-    {
-        float fraction = 1.0f;   // Health left, 0..1
-        Bleeding bleeding = Bleeding::None;
-        bool fractured = false;
-    };
-
     // What the HUD shows about the player's state this frame.
     struct HudStatus
     {
@@ -27,11 +20,13 @@ namespace game
         int reserve = 0;         // Loose rounds carried
 
         bool hasBody = false;    // Has body-part health to show
-        std::array<HudBodyPart, BodyPartCount> body{};
+        HudBody body{};
         float health = 0.0f;     // In all, and the most there can be
         float maxHealth = 0.0f;
         std::uint32_t hits = 0;  // Wounds taken: a change flashes the screen
         bool showHealth = false; // The key to show the body is held
+        HudNeeds needs;          // Hunger and thirst
+        float useProgress = -1.0f; // Using something: how far along (0..1; negative: nothing is)
     };
 
     // The death screen: why, and for how long the player lived.
@@ -40,6 +35,16 @@ namespace game
         std::string cause;           // "Shot in the head"
         float secondsSinceDeath = 0.0f;
         float secondsSurvived = 0.0f;
+        Vector2 mouse{ -1.0f, -1.0f }; // For the buttons under it
+    };
+
+    // The death screen's buttons: try again (back to the save, or the start
+    // with none), and the main menu.
+    enum class DeathChoice
+    {
+        None,
+        TryAgain,
+        MainMenu
     };
 
     // In-game overlay for the player: a crosshair, the interaction prompt for
@@ -62,9 +67,17 @@ namespace game
         // the cause of death and the body as it was.
         void DrawDeathScreen(const DeathScreen& death, const HudStatus& status) const;
 
-    private:
-        void DrawBody(const HudStatus& status, float x, float y, float scale, float alpha) const;
+        // The death screen's buttons appear this long after dying...
+        static constexpr float DeathButtonsAfter = 3.0f;
+        // ...here (try again, then the main menu).
+        static Rectangle DeathButton(int index, Vector2 screen);
+        // What a click there chooses.
+        static DeathChoice DeathButtonAt(Vector2 point, Vector2 screen);
 
+        // Forgets what it last saw (after a save is loaded: the change is not a wound).
+        void Reset();
+
+    private:
         std::string message;
         float messageSecondsLeft = 0.0f;
 

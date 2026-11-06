@@ -15,6 +15,7 @@
 #include <cmath>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace game
 {
@@ -242,6 +243,116 @@ namespace game
             rlSetClipPlanes(view.nearPlane, farPlane);
         }
         return stats;
+    }
+
+    Renderer::ItemIcons::~ItemIcons()
+    {
+        for (const auto& [item, texture] : textures)
+        {
+            UnloadRenderTexture(texture);
+        }
+    }
+
+    void Renderer::MakeItemIcons(const ItemDefinitions& items)
+    {
+        // Drawn twice as big as shown, and shrunk with mipmaps, for smooth edges.
+        constexpr int IconPixels = 192;
+        constexpr float WeaponAspect = 2.5f; // A rifle's picture is wide
+        constexpr float Margin = 1.12f;      // Room round the model
+        if (!modelShader.IsValid())
+        {
+            return;
+        }
+        const Vector3 up{ 0.0f, 1.0f, 0.0f };
+        for (const ItemDefinition& item : items.items)
+        {
+            const LodModel* model = item.model.empty() ? nullptr : models.Find(ModelIdFromName(item.model));
+            if (model == nullptr || itemIcons.textures.contains(item.id))
+            {
+                continue;
+            }
+            // Seen across its longest side and from above: weapons nearly
+            // side on, things lying flat (a notepad) from high up, the rest
+            // turned a little to show their depth.
+            const bool weapon = item.kind == ItemKind::Weapon;
+            const Vector3 size = Vector3Subtract(item.bounds.max, item.bounds.min);
+            const Vector3 centre = Vector3Scale(Vector3Add(item.bounds.min, item.bounds.max), 0.5f);
+            const bool flat = size.y < 0.35f * std::max(size.x, size.z);
+            const float around = weapon ? 0.0f : 0.55f;
+            const float elevation = weapon ? 0.2f : (flat ? 0.95f : 0.45f);
+            const Vector3 side = Vector3RotateByAxisAngle(size.z >= size.x ? Vector3{ 1.0f, 0.0f, 0.0f } : Vector3{ 0.0f, 0.0f, 1.0f },
+                                                          up, around);
+            const Vector3 toEye = Vector3Add(Vector3Scale(side, std::cos(elevation)), Vector3Scale(up, std::sin(elevation)));
+            const Vector3 right = Vector3Normalize(Vector3CrossProduct(Vector3Negate(toEye), up));
+            const Vector3 screenUp = Vector3CrossProduct(right, Vector3Negate(toEye));
+
+            // Framed round the corners of its bounds as seen.
+            float halfWidth = 0.0f;
+            float halfHeight = 0.0f;
+            for (int corner = 0; corner < 8; ++corner)
+            {
+                const Vector3 at{ (corner & 1) != 0 ? item.bounds.max.x : item.bounds.min.x,
+                                  (corner & 2) != 0 ? item.bounds.max.y : item.bounds.min.y,
+                                  (corner & 4) != 0 ? item.bounds.max.z : item.bounds.min.z };
+                const Vector3 offset = Vector3Subtract(at, centre);
+                halfWidth = std::max(halfWidth, std::fabs(Vector3DotProduct(offset, right)));
+                halfHeight = std::max(halfHeight, std::fabs(Vector3DotProduct(offset, screenUp)));
+            }
+            const float aspect = weapon ? WeaponAspect : 1.0f;
+            const float reach = std::max(Vector3Length(size), 0.05f);
+            Camera3D camera{};
+            camera.target = centre;
+            camera.position = Vector3Add(centre, Vector3Scale(toEye, reach * 2.0f));
+            camera.up = up;
+            camera.fovy = std::max(2.0f * std::max(halfHeight, halfWidth / aspect) * Margin, 0.02f);
+            camera.projection = CAMERA_ORTHOGRAPHIC;
+
+            // Daylight from over the viewer's left shoulder, and no fog.
+            Lighting studio = lighting;
+            studio.sunDirection = Vector3Normalize(Vector3Add(Vector3Add(Vector3Scale(toEye, 0.7f), Vector3Scale(up, 0.9f)),
+                                                              Vector3Scale(right, -0.5f)));
+            studio.fogDensity = 0.0f;
+            studio.mistDensity = 0.0f;
+            studio.ambientIntensity = std::max(studio.ambientIntensity, 0.8f);
+
+            RenderTexture2D target = LoadRenderTexture(static_cast<int>(static_cast<float>(IconPixels) * aspect), IconPixels);
+            BeginTextureMode(target);
+            ClearBackground(Color{ 40, 44, 40, 0 }); // Clear, but near the slots' colour where edges blend
+            rlSetClipPlanes(0.01, reach * 4.0);
+            BeginMode3D(camera);
+            modelShader.SetFrame(studio, camera.position, nullptr);
+            const Matrix transform = MatrixIdentity();
+            std::vector<ModelId> drawn{ ModelIdFromName(item.model) };
+            for (const std::string& part : item.parts)
+            {
+                drawn.push_back(ModelIdFromName(part));
+            }
+            for (const ModelId id : drawn)
+            {
+                if (const LodModel* piece = models.Find(id))
+                {
+                    const Model& level = piece->levels.front();
+                    for (int m = 0; m < level.meshCount; ++m)
+                    {
+                        const Material& material = level.materials[level.meshMaterial[m]];
+                        modelShader.SetMaterial(material);
+                        DrawMeshInstanced(level.meshes[m], material, &transform, 1);
+                    }
+                }
+            }
+            EndMode3D();
+            EndTextureMode();
+            GenTextureMipmaps(&target.texture);
+            SetTextureFilter(target.texture, TEXTURE_FILTER_TRILINEAR);
+            itemIcons.textures.emplace(item.id, target);
+        }
+        Log::Info("Item pictures: {} drawn", itemIcons.textures.size());
+    }
+
+    const Texture2D* Renderer::ItemIcon(ItemID item) const
+    {
+        const auto found = itemIcons.textures.find(item);
+        return found != itemIcons.textures.end() ? &found->second.texture : nullptr;
     }
 
     void Renderer::DrawHeldRifle(const ViewModelPose& pose)

@@ -1,12 +1,17 @@
 #include "interaction/Interaction.h"
 
 #include "data/InteractionTuning.h"
+#include "items/Inventory.h"
+#include "items/Items.h"
 #include "world/World.h"
 #include "world/WorldQuery.h"
+
+#include <raymath.h>
 
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <utility>
 
 namespace game
 {
@@ -18,6 +23,9 @@ namespace game
         // How far a door being opened or shut can be heard (others listen for it from Milestone 5).
         constexpr float DoorNoiseRadius = 15.0f;
         constexpr float LidNoiseRadius = 8.0f;
+
+        // A body is aimed at as a sphere this big (metres) round its middle.
+        constexpr float BodyRadius = 0.45f;
 
         Vector3 PositionOf(const World& world, EntityID entity)
         {
@@ -38,11 +46,44 @@ namespace game
     EntityID FindInteractionTarget(const World& world, const WorldQuery& query, Vector3 eye, Vector3 lookDirection)
     {
         const std::optional<RayHit> hit = query.Raycast(eye, lookDirection, MaxInteractionRange);
+
+        // Something lying about, or someone, in front of whatever solid thing the ray meets.
+        EntityID nearest = InvalidEntity;
+        float nearestDistance = hit ? hit->distance : MaxInteractionRange;
+        const auto consider = [&](EntityID entity, Vector3 centre, float radius) {
+            const Interactable* interactable = world.Interactables().Get(entity);
+            if (interactable == nullptr)
+            {
+                return;
+            }
+            const RayCollision touch = GetRayCollisionSphere(Ray{ eye, lookDirection }, centre, radius);
+            if (touch.hit && touch.distance < nearestDistance && touch.distance <= interactable->range)
+            {
+                nearest = entity;
+                nearestDistance = touch.distance;
+            }
+        };
+        world.ItemPickups().ForEach([&](EntityID entity, const ItemPickup& pickup) {
+            if (const Transform* transform = world.Transforms().Get(entity))
+            {
+                consider(entity, Vector3Add(transform->position, pickup.centre), pickup.radius);
+            }
+        });
+        world.Interactables().ForEach([&](EntityID entity, const Interactable& interactable) {
+            if (interactable.kind == InteractionKind::Body)
+            {
+                consider(entity, SearchPoint(world, entity), BodyRadius);
+            }
+        });
+        if (nearest != InvalidEntity)
+        {
+            return nearest;
+        }
+
         if (!hit || hit->entity == InvalidEntity)
         {
             return InvalidEntity;
         }
-
         const Interactable* interactable = world.Interactables().Get(hit->entity);
         if (interactable == nullptr || hit->distance > interactable->range)
         {
@@ -51,7 +92,49 @@ namespace game
         return hit->entity;
     }
 
-    std::string InteractionPrompt(const World& world, EntityID target)
+    Vector3 SearchPoint(const World& world, EntityID entity)
+    {
+        // A body: the middle of its limp limbs, or a little above its feet.
+        if (const Ragdoll* ragdoll = world.Ragdolls().Get(entity); ragdoll != nullptr && !ragdoll->points.empty())
+        {
+            Vector3 sum{ 0.0f, 0.0f, 0.0f };
+            for (const Vector3& point : ragdoll->points)
+            {
+                sum = Vector3Add(sum, point);
+            }
+            return Vector3Scale(sum, 1.0f / static_cast<float>(ragdoll->points.size()));
+        }
+        const Vector3 position = PositionOf(world, entity);
+        return world.Interactables().Has(entity) && world.Interactables().Get(entity)->kind == InteractionKind::Body
+                   ? Vector3{ position.x, position.y + 0.3f, position.z }
+                   : position;
+    }
+
+    const std::vector<ItemStack>* SearchedSlots(const World& world, EntityID target)
+    {
+        if (const Container* container = world.Containers().Get(target))
+        {
+            return &container->contents;
+        }
+        const Interactable* interactable = world.Interactables().Get(target);
+        const Inventory* inventory = world.Inventories().Get(target);
+        return interactable != nullptr && interactable->kind == InteractionKind::Body && inventory != nullptr ? &inventory->slots : nullptr;
+    }
+
+    std::vector<ItemStack>* SearchedSlots(World& world, EntityID target)
+    {
+        return const_cast<std::vector<ItemStack>*>(SearchedSlots(std::as_const(world), target));
+    }
+
+    void StopSearching(World& world, EntityID target)
+    {
+        if (Container* container = world.Containers().Get(target))
+        {
+            container->open = false; // Heard shutting when the lid comes down (UpdateInteractables)
+        }
+    }
+
+    std::string InteractionPrompt(const World& world, EntityID target, const ItemDefinitions* items)
     {
         const Interactable* interactable = world.Interactables().Get(target);
         if (interactable == nullptr)
@@ -70,18 +153,24 @@ namespace game
         case InteractionKind::Container:
             if (const Container* container = world.Containers().Get(target))
             {
-                if (container->open)
-                {
-                    return "Close";
-                }
                 return container->searched ? "Open" : "Search";
+            }
+            break;
+        case InteractionKind::Body:
+            return "Search";
+        case InteractionKind::Rest:
+            return "Rest";
+        case InteractionKind::Pickup:
+            if (const ItemPickup* pickup = world.ItemPickups().Get(target))
+            {
+                return items != nullptr ? "Take " + StackName(*items, pickup->stack) : "Take";
             }
             break;
         }
         return {};
     }
 
-    std::string Interact(World& world, EntityID target, EntityID user)
+    std::string Interact(World& world, EntityID target, EntityID user, const ItemDefinitions* items)
     {
         const Interactable* interactable = world.Interactables().Get(target);
         if (interactable == nullptr)
@@ -106,31 +195,25 @@ namespace game
             return {};
 
         case InteractionKind::Container:
+            // Opened to be searched (the game shows what is in it).
             if (Container* container = world.Containers().Get(target))
             {
-                container->open = !container->open;
                 container->user = user;
-                if (container->open)
+                container->searched = true;
+                if (!container->open)
                 {
+                    container->open = true;
                     world.EmitSound("lid_open", PositionOf(world, target));
                     world.EmitNoise(NoiseKind::Door, PositionOf(world, target), LidNoiseRadius, user);
                 }
-                if (container->open && !container->searched)
-                {
-                    container->searched = true;
-                    if (container->contents.empty())
-                    {
-                        return "It's empty.";
-                    }
-                    int items = 0;
-                    for (const ItemStack& stack : container->contents)
-                    {
-                        items += stack.quantity;
-                    }
-                    return std::format("Found {} item{} (taking items comes with the inventory).", items, items == 1 ? "" : "s");
-                }
             }
             return {};
+        case InteractionKind::Body:
+            return {}; // Searched as it lies
+        case InteractionKind::Rest:
+            return {}; // The game saves (see Application)
+        case InteractionKind::Pickup:
+            return items != nullptr ? PickUp(world, user, target, *items) : std::string();
         }
         return {};
     }

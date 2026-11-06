@@ -1,6 +1,7 @@
 #pragma once
 
 #include "animation/CharacterAnimation.h"
+#include "data/ItemData.h"
 #include "data/RegionData.h"
 #include "render/GrassRenderer.h"
 #include "render/ImpactEffects.h"
@@ -84,6 +85,13 @@ namespace game
         // Lets the grass keep clear of solid things (call after loading the region).
         void SetGrassBlocker(GrassBlocker blocker) { grass.SetBlocker(std::move(blocker)); }
 
+        // Pictures of the items for the inventory: each item's model (and its
+        // parts) on its own, lit as in daylight, against nothing. Call after
+        // LoadRegion (the models must be loaded) and MeasureItems (each is
+        // framed by its bounds).
+        void MakeItemIcons(const ItemDefinitions& items);
+        const Texture2D* ItemIcon(ItemID item) const; // nullptr: none (no model)
+
         void CycleLodMode();
         LodMode GetLodMode() const { return lodMode; }
 
@@ -120,6 +128,16 @@ namespace game
                            std::span<const CharacterDraw> characters, bool shadows);
         static void DrawShape(const ShapeRenderable& renderable);
 
+        // The item pictures; freed with the renderer.
+        struct ItemIcons
+        {
+            std::unordered_map<ItemID, RenderTexture2D> textures;
+            ItemIcons() = default;
+            ~ItemIcons();
+            ItemIcons(const ItemIcons&) = delete;
+            ItemIcons& operator=(const ItemIcons&) = delete;
+        };
+
         // Declaration order matters: shaders and the shadow map must exist
         // before the model library, and are destroyed after it.
         LitShader modelShader{ LitShader::Variant::InstancedModels };
@@ -132,6 +150,7 @@ namespace game
         ImpactEffects effects;
         ModelLibrary models;
         ModelLibrary characterModels; // Skinned: drawn with characterShader
+        ItemIcons itemIcons;
 
         std::unordered_map<ModelId, float> impostorDistances;
         std::unordered_map<ModelId, float> drawDistances; // Only models with their own, shorter limit

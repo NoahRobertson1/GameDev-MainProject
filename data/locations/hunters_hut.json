@@ -1,0 +1,39 @@
+// A hunter's hut in the trees near the road: a plank shed with an open
+// doorway, and a cot inside to rest on. It is a safe location: resting on the
+// cot (look at it and press E) saves the game, unless scavengers are
+// hunting you.
+//
+// Positions are in metres relative to the location's origin (the middle of
+// the hut, at ground level); +Z is the front, where the doorway is. The
+// model is drawn as it is; the invisible boxes are what is solid (they match
+// tools/asset_pipeline/blender/build_hut.py: floor 0.18 m up, walls 0.1 m
+// thick, 2.5 m high at the front and 2.05 m at the back, doorway 0.8 m wide
+// between x -1.05 and -0.25). "rest": "position" is the centre of the
+// bottom, "size" the box that is solid and looked at, and "radius" the safe
+// location round it.
+{
+    "name": "Hunter's hut",
+    "flattenRadius": 5,
+    "flattenBlend": 6,
+    "clearRadius": 7,
+
+    "objects": [
+        { "type": "model", "model": "hunters_hut", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
+
+        // Floor, walls either side of the doorway and above it.
+        { "type": "box", "position": [ 0.0, 0.09, 0.0 ], "size": [ 3.2, 0.18, 2.6 ], "visible": false },
+        { "type": "box", "position": [ 0.0, 1.29, -1.25 ], "size": [ 3.2, 2.22, 0.1 ], "visible": false },
+        { "type": "box", "position": [ -1.55, 1.29, 0.0 ], "size": [ 0.1, 2.22, 2.4 ], "visible": false },
+        { "type": "box", "position": [ 1.55, 1.29, 0.0 ], "size": [ 0.1, 2.22, 2.4 ], "visible": false },
+        { "type": "box", "position": [ -1.325, 1.34, 1.25 ], "size": [ 0.55, 2.32, 0.1 ], "visible": false },
+        { "type": "box", "position": [ 0.675, 1.34, 1.25 ], "size": [ 1.85, 2.32, 0.1 ], "visible": false },
+        { "type": "box", "position": [ -0.65, 2.27, 1.25 ], "size": [ 0.8, 0.46, 0.1 ], "visible": false },
+
+        // The cot against the back wall: rest here to save.
+        { "type": "rest", "id": "cot", "model": "cot", "position": [ 0.35, 0.18, -0.8 ], "size": [ 1.9, 0.42, 0.7 ], "radius": 3.0 },
+
+        // Outside: a chopping block and a spade by the door.
+        { "type": "model", "model": "tree_stump_01", "position": [ 1.2, 0.0, 2.4 ], "scale": 0.7, "onGround": true },
+        { "type": "model", "model": "rusted_spade_01", "position": [ 1.75, 0.0, 1.6 ], "yaw": 80, "onGround": true, "solid": false }
+    ]
+}

@@ -138,8 +138,9 @@ namespace game
         }
         for (const EntityID entity : world.Interactables().Entities())
         {
-            CHECK(world.Colliders().Has(entity));
-            CHECK(world.Doors().Has(entity) || world.Containers().Has(entity));
+            CHECK(world.Colliders().Has(entity) || world.ItemPickups().Has(entity)); // Items are aimed at without one
+            CHECK(world.Doors().Has(entity) || world.Containers().Has(entity) || world.ItemPickups().Has(entity) ||
+                  world.SafeLocations().Has(entity));
         }
         CHECK(world.Doors().Size() >= 1);
         CHECK(world.Containers().Size() >= 1);

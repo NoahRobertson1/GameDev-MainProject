@@ -6,6 +6,7 @@
 #include "health/BodyHealth.h"
 #include "world/CollisionWorld.h"
 #include "world/EntityFactory.h"
+#include "world/Fog.h"
 #include "world/World.h"
 
 #include <raymath.h>
@@ -127,6 +128,50 @@ namespace game
         CHECK(Of(walled, blind).level == Awareness::Unaware && !Of(walled, blind).seesTarget);
     }
 
+    TEST_CASE(FogHidesWhatIsFarAsTheShaderDrawsIt)
+    {
+        const Lighting& fog = testdata::SampleRegion().region.lighting;
+        const Vector3 eye{ 0.0f, 9.6f, 0.0f };
+        const auto at = [&](float distance) { return FogClarity(fog, eye, { 0.0f, 9.3f, distance }); };
+        CHECK(at(0.0f) > 0.999f);
+        CHECK(at(10.0f) > at(50.0f) && at(50.0f) > at(100.0f)); // Less and less shows
+        CHECK(at(50.0f) > 0.25f && at(50.0f) < 0.6f);           // Half lost by 50 m, as drawn
+        CHECK(at(100.0f) < 0.08f);
+        // Thinner higher up (the haze thins with height, the mist lies low).
+        CHECK(FogClarity(fog, { 0.0f, 30.0f, 0.0f }, { 0.0f, 30.0f, 100.0f }) > at(100.0f) * 3.0f);
+        Lighting clear = fog;
+        clear.fogDensity = 0.0f;
+        clear.mistDensity = 0.0f;
+        CHECK(FogClarity(clear, eye, { 0.0f, 9.0f, 300.0f }) > 0.999f);
+    }
+
+    TEST_CASE(ScavengersLoseThePlayerInTheFog)
+    {
+        const Lighting& fog = testdata::SampleRegion().region.lighting;
+        const auto sees = [&](float distance) {
+            World world;
+            const EntityID scavenger = AddScavenger(world, { 0.0f, 5.0f, 0.0f }, 0.0f);
+            CreatePlayer(world, { 0.0f, 5.0f, distance }, 0.0f);
+            Perception& perception = *world.Perceptions().Get(scavenger);
+            perception.level = Awareness::Alert; // Already hunting them
+            perception.awareness = 1.0f;
+            CollisionWorld collision;
+            collision.Rebuild(world);
+            bool seen = false;
+            for (int i = 0; i < 30; ++i)
+            {
+                world.Update(Step);
+                UpdatePerception(world, collision, Step, &fog);
+                seen = seen || Of(world, scavenger).seesTarget;
+            }
+            return seen;
+        };
+        CHECK(sees(30.0f));
+        CHECK(!sees(110.0f)); // In plain view, but lost in the fog
+        CHECK(SpotRate(Senses(), 40.0f, 0.0f, 1.0f, 2.0f, 0.0f, 0.5f) < SpotRate(Senses(), 40.0f, 0.0f, 1.0f, 2.0f, 0.0f) * 0.6f);
+        CHECK(SpotRate(Senses(), 40.0f, 0.0f, 1.0f, 2.0f, 0.0f, Senses().minClarity * 0.9f) == 0.0f);
+    }
+
     TEST_CASE(ScavengersHearThePlayersNoises)
     {
         World world;
@@ -186,6 +231,27 @@ namespace game
 
 namespace game
 {
+    TEST_CASE(ScavengersCanBeMadeToForgetThePlayer)
+    {
+        World world;
+        const EntityID player = CreatePlayer(world, { 0.0f, 0.0f, 300.0f }, 0.0f);
+        const EntityID scavenger = AddScavenger(world, { 0.0f, 0.0f, 0.0f }, 0.0f);
+        CollisionWorld collision;
+        collision.Rebuild(world);
+        world.EmitNoise(NoiseKind::Gunshot, { 0.0f, 1.6f, 300.0f }, 700.0f, player);
+        Watch(world, collision, 0.2f, [] { return false; });
+        CHECK(Of(world, scavenger).level == Awareness::Alert);
+
+        ForgetPlayer(world);
+        Watch(world, collision, 0.2f, [] { return false; });
+        CHECK(Of(world, scavenger).level == Awareness::Unaware && !Of(world, scavenger).knowsWhere);
+
+        // It still hears what comes after.
+        world.EmitNoise(NoiseKind::Gunshot, { 0.0f, 1.6f, 300.0f }, 700.0f, player);
+        Watch(world, collision, 0.2f, [] { return false; });
+        CHECK(Of(world, scavenger).level == Awareness::Alert);
+    }
+
     TEST_CASE(EnemyFileIsCheckedWhenRead)
     {
         LoadMessages good;

@@ -17,3 +17,6 @@ tools/asset_pipeline/build/
 
 # Python caches (the Blender scripts load each other's helpers)
 __pycache__/
+
+# Saved games (made at safe locations while playing)
+saves/

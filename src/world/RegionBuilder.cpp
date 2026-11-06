@@ -6,8 +6,11 @@
 #include "world/Scatter.h"
 #include "world/World.h"
 
+#include <algorithm>
 #include <cmath>
+#include <filesystem>
 #include <optional>
+#include <string>
 
 namespace game
 {
@@ -51,7 +54,7 @@ namespace game
         // (origin: the middle of its bottom) and `model`_lid for the lid, whose
         // origin is its hinge. The hinge is at `hinge` (relative to the base),
         // by default the middle of the body's top back edge.
-        void AddContainer(World& world, Vector3 base, Vector3 size, float yaw, Color color, std::vector<ItemStack> contents,
+        EntityID AddContainer(World& world, Vector3 base, Vector3 size, float yaw, Color color, std::vector<ItemStack> contents,
                           const std::string& model, std::optional<Vector3> hingeOffset, SurfaceMaterial material)
         {
             const EntityID body = world.CreateEntity();
@@ -91,12 +94,13 @@ namespace game
             container.lid = lid;
             container.contents = std::move(contents);
             world.Containers().Set(body, std::move(container));
+            return body;
         }
 
         // A door hinged at `hinge` (the bottom of its hinge edge); the panel
         // extends along +X before yaw is applied. Drawn as a box, or with
         // `model`, whose origin is the middle of its hinge edge.
-        void AddDoor(World& world, Vector3 hinge, Vector3 size, float yaw, Color color, float openAngle, const std::string& model,
+        EntityID AddDoor(World& world, Vector3 hinge, Vector3 size, float yaw, Color color, float openAngle, const std::string& model,
                      SurfaceMaterial material)
         {
             const Vector3 panelOffset{ size.x * 0.5f, 0.0f, 0.0f };
@@ -122,11 +126,36 @@ namespace game
                 state.openAngle = openAngle;
             }
             world.Doors().Set(door, state);
+            return door;
         }
 
-        std::size_t BuildLocation(World& world, const LocationPlacement& placement, const AssetCatalogue& catalogue,
-                                  const Terrain& terrain, const PracticeTargetDefinition& targetDefinition)
+        // The name a location placed in the region goes by in saves: its
+        // file's name ("farmhouse"), numbered if the file is placed again.
+        std::string PlacementName(const RegionDefinition& region, std::size_t index)
         {
+            const std::string stem = std::filesystem::path(region.locations[index].file).stem().string();
+            int before = 0;
+            for (std::size_t i = 0; i < index; ++i)
+            {
+                before += region.locations[i].file == region.locations[index].file ? 1 : 0;
+            }
+            return before == 0 ? stem : stem + "#" + std::to_string(before + 1);
+        }
+
+        std::size_t BuildLocation(World& world, const LocationPlacement& placement, const std::string& placementName,
+                                  const AssetCatalogue& catalogue, const Terrain& terrain,
+                                  const PracticeTargetDefinition& targetDefinition)
+        {
+            // What saves keep track of is named the same way every time: its
+            // own "id", or its type and number in the location.
+            int doors = 0;
+            int containers = 0;
+            int characters = 0;
+            int rests = 0;
+            const auto name = [&](EntityID entity, const LocationObject& object, const char* type, int& count) {
+                ++count;
+                world.StableIds().Set(entity, StableId{ placementName + "/" + (object.id.empty() ? type + std::to_string(count) : object.id) });
+            };
             const Vector3 origin{ placement.position.x, terrain.Height(placement.position.x, placement.position.y), placement.position.y };
             const float yaw = placement.yaw;
 
@@ -166,19 +195,61 @@ namespace game
                     break;
                 }
                 case LocationObjectType::Door:
-                    AddDoor(world, position, object.size, rotation.y, object.color, object.openAngle, object.model, material);
+                    name(AddDoor(world, position, object.size, rotation.y, object.color, object.openAngle, object.model, material), object,
+                         "door", doors);
                     break;
                 case LocationObjectType::Container:
-                    AddContainer(world, position, object.size, rotation.y, object.color, object.contents, object.model,
-                                 object.hinge, material);
+                {
+                    // Its slots: what it holds, then empty ones.
+                    std::vector<ItemStack> contents;
+                    for (const auto& [key, quantity] : object.contents)
+                    {
+                        contents.push_back({ ItemIdFromName(key), quantity });
+                    }
+                    const int slots = object.slots > 0 ? object.slots : DefaultInteractionTuning.containerSlots;
+                    contents.resize(std::max(contents.size(), static_cast<std::size_t>(slots)));
+                    name(AddContainer(world, position, object.size, rotation.y, object.color, std::move(contents), object.model,
+                                      object.hinge, material),
+                         object, "container", containers);
                     break;
+                }
                 case LocationObjectType::Target:
                     CreatePracticeTarget(world, position, rotation.y, targetDefinition);
                     break;
+                case LocationObjectType::Rest:
+                {
+                    // Somewhere to rest (a cot): solid, looked at to save, a safe location round it.
+                    const EntityID entity = world.CreateEntity();
+                    const Vector3 half{ 0.0f, object.size.y * 0.5f, 0.0f };
+                    if (object.model.empty())
+                    {
+                        world.Transforms().Set(entity, Transform{ Add(position, half), { 0.0f, rotation.y, 0.0f } });
+                        world.Renderables().Set(entity, ShapeRenderable{ ShapeKind::Box, object.size, object.color });
+                        world.Colliders().Set(entity, Collider{ ColliderShape::Box, object.size, {}, material });
+                    }
+                    else
+                    {
+                        world.Transforms().Set(entity, Transform{ position, { 0.0f, rotation.y, 0.0f } });
+                        world.ModelRenderables().Set(entity, ModelRenderable{ ModelIdFromName(object.model) });
+                        world.Colliders().Set(entity, Collider{ ColliderShape::Box, object.size, half, material });
+                    }
+                    world.Interactables().Set(entity, Interactable{ InteractionKind::Rest, DefaultInteractionTuning.restReach });
+                    world.SafeLocations().Set(entity, SafeLocation{ object.radius });
+                    name(entity, object, "rest", rests);
+                    break;
+                }
+                case LocationObjectType::Item:
+                {
+                    // Its model and size come once the items are loaded (see items/Items).
+                    const EntityID entity = CreateItemPickup(world, position, ItemStack{ ItemIdFromName(object.item), object.quantity });
+                    world.Transforms().Get(entity)->rotation = rotation;
+                    break;
+                }
                 case LocationObjectType::Character:
                 {
                     const EntityID entity = world.CreateEntity();
                     world.Transforms().Set(entity, Transform{ position });
+                    name(entity, object, "character", characters);
                     CharacterBody body;
                     body.character = ModelIdFromName(object.model);
                     body.yaw = rotation.y;
@@ -264,9 +335,9 @@ namespace game
                                  const Terrain& terrain, const PracticeTargetDefinition& target)
     {
         RegionBuildStats stats;
-        for (const LocationPlacement& placement : region.locations)
+        for (std::size_t i = 0; i < region.locations.size(); ++i)
         {
-            stats.locationObjects += BuildLocation(world, placement, catalogue, terrain, target);
+            stats.locationObjects += BuildLocation(world, region.locations[i], PlacementName(region, i), catalogue, terrain, target);
         }
 
         stats.scatteredPerRule.assign(region.scatter.rules.size(), 0);

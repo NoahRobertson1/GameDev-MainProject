@@ -13,11 +13,15 @@
         "peripheralAngle": 100,
         "peripheralRate": 0.3,
         "sightRange": 140,
-        "haze": 0.011,
+        // Through fog: the player is spotted as much slower as the fog hides
+        // them (as drawn: a person at 50 m is about half hidden in the sample
+        // region's fog), and once less than this shows through it they can't
+        // be made out at all (about 80 m there; less in the valley mist).
+        "minClarity": 0.12,
 
         // Seconds to spot someone in plain view, walking, dead ahead:
         // 0.4 + 0.08 per metre (1.2 s at 10 m, 4.4 s at 50 m, 8.4 s at 100 m,
-        // before the haze). Standing still, crouched, half hidden or at the
+        // before the fog). Standing still, crouched, half hidden or at the
         // edge of its sight all take longer; running is quicker to spot.
         "spotTime": 0.4,
         "spotTimePerMetre": 0.08,
@@ -59,6 +63,8 @@
         "aimTime": 1.4,
         "aimErrorStart": 1.5,
         "aimErrorEnd": 0.3,
+        // Degrees more at a figure nearly lost in the fog (less as more of them shows).
+        "fogAimError": 1.7,
         "trackingLag": 0.25,
         "shotsBeforeCover": 2,
         "underFireTime": 4,
@@ -73,6 +79,19 @@
         "searchLook": 3,
         "retreatHealth": 0.45,
         "reserveRounds": 20
+    },
+
+    // What each carries besides its rifle, found on the body: its spare
+    // rounds (reserveRounds, above) and each of these by chance (0..1),
+    // "count" of it (or between [least, most]), in this many slots.
+    "carried": {
+        "slots": 6,
+        "items": [
+            { "item": "bandage", "count": [ 1, 2 ], "chance": 0.5 },
+            { "item": "canned_fish", "chance": 0.25 },
+            { "item": "canned_beans", "chance": 0.2 },
+            { "item": "splint", "chance": 0.1 }
+        ]
     },
 
     // What they shout as they go, and their cries. Each scavenger speaks

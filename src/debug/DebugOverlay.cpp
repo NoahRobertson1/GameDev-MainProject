@@ -1,5 +1,7 @@
 #include "debug/DebugOverlay.h"
 
+#include "ui/UiFont.h"
+
 #include <algorithm>
 #include <format>
 #include <string>
@@ -52,11 +54,11 @@ namespace game
         int width = 0;
         for (const std::string& line : lines)
         {
-            width = std::max(width, MeasureText(line.c_str(), FontSize));
+            width = std::max(width, MeasureUiText(line.c_str(), FontSize));
         }
         for (const std::string& hint : hints)
         {
-            width = std::max(width, MeasureText(hint.c_str(), FontSize));
+            width = std::max(width, MeasureUiText(hint.c_str(), FontSize));
         }
 
         const int lineCount = static_cast<int>(lines.size() + hints.size());
@@ -65,12 +67,12 @@ namespace game
         int y = Margin + Padding;
         for (const std::string& line : lines)
         {
-            DrawText(line.c_str(), Margin + Padding, y, FontSize, TextColor);
+            DrawUiText(line.c_str(), Margin + Padding, y, FontSize, TextColor);
             y += LineHeight;
         }
         for (const std::string& hint : hints)
         {
-            DrawText(hint.c_str(), Margin + Padding, y, FontSize, HintColor);
+            DrawUiText(hint.c_str(), Margin + Padding, y, FontSize, HintColor);
             y += LineHeight;
         }
     }

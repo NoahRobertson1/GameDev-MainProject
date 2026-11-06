@@ -8,6 +8,7 @@
 #include "data/EnemyData.h"
 #include "data/HealthData.h"
 #include "data/InteractionTuning.h"
+#include "data/ItemData.h"
 #include "world/Entity.h"
 
 #include <array>
@@ -219,7 +220,8 @@ namespace game
         Awareness level = Awareness::Unaware;
         float awareness = 0.0f;        // 0..1, built up by seeing and hearing; at 1 it is alerted
         bool seesTarget = false;       // Can see the player right now
-        float visible = 0.0f;          // How much of the player it can see (0..1)
+        float visible = 0.0f;          // How much of the player it can see (0..1)...
+        float clarity = 1.0f;          // ...and how much of that shows through the fog (0..1)
         bool knowsWhere = false;       // Has somewhere the player was last seen or heard...
         Vector3 lastKnown{ 0.0f, 0.0f, 0.0f }; // ...this place (exact if seen; a guess if heard)
         double lastKnownTime = -1.0;   // Simulation time it was last seen or heard there
@@ -291,7 +293,9 @@ namespace game
     {
         Bullet,
         Bleeding,
-        Fall
+        Fall,
+        Hunger,
+        Thirst
     };
 
     // A person's health, kept per body part (see data/HealthData.h and
@@ -324,11 +328,14 @@ namespace game
         Vector3 angularVelocity{ 0.0f, 0.0f, 0.0f }; // Radians per second around each Euler axis
     };
 
-    // Identifies an item definition (weapon, ammunition, medical supplies...).
-    // The item definitions themselves arrive with the inventory in Milestone 6.
-    using ItemID = std::uint32_t;
-
+    // Identifies an item definition (weapon, ammunition, medical supplies...;
+    // see data/ItemData.h) by the hash of its key.
     inline constexpr ItemID InvalidItem = 0;
+
+    constexpr ItemID ItemIdFromName(std::string_view key)
+    {
+        return NameHash(key);
+    }
 
     // A quantity of one kind of item. Also the building block of inventories.
     struct ItemStack
@@ -337,10 +344,52 @@ namespace game
         int quantity = 0;
     };
 
-    // Marks an entity as items lying in the world that the player can pick up.
+    // Marks an entity as items lying in the world that the player can pick
+    // up. It is aimed at as a sphere round its model (not a collider: it
+    // never gets in the way).
     struct ItemPickup
     {
         ItemStack stack;
+        int loadedRounds = 0;               // A weapon: the rounds in it (magazine and chamber)
+        Vector3 centre{ 0.0f, 0.1f, 0.0f }; // Of the sphere, from the entity's position (in the world's axes)
+        float radius = 0.15f;
+        bool prepared = false;              // Given its model and sphere (see items/Items)
+        std::vector<EntityID> parts;        // Drawn with it (a rifle's bolt and sleeve); removed with it
+    };
+
+    // What someone carries (the player): a fixed number of slots, each
+    // holding one stack (an empty slot's item is InvalidItem), and the
+    // weapon in their hands besides (its state is their Firearm).
+    struct Inventory
+    {
+        std::vector<ItemStack> slots;
+        ItemID weapon = InvalidItem;
+    };
+
+    // Hunger and thirst (see NeedsDefinition): percentage points, 0..100.
+    struct Needs
+    {
+        float energy = 100.0f;
+        float hydration = 100.0f;
+    };
+
+    // Something being used (a bandage being wrapped, a tin eaten): the hands
+    // are busy until it is done (see src/items/ItemUse).
+    struct ItemUse
+    {
+        ItemID item = InvalidItem;
+        int slot = 0;                       // The inventory slot it is taken from
+        std::optional<BodyPart> part;       // Where it is put (medical supplies): none, wherever it is needed
+        float elapsed = 0.0f;               // Seconds so far...
+        float duration = 0.0f;              // ...of this many
+    };
+
+    // Names something the save keeps track of (a door, a container, a
+    // person) the same way every time the region is built, so a save can
+    // find it again: "farmhouse/container1", or the "id" its location gives it.
+    struct StableId
+    {
+        std::string id;
     };
 
     // Marks an entity as a designated safe location, the only places the
@@ -385,7 +434,10 @@ namespace game
     enum class InteractionKind
     {
         Door,
-        Container
+        Container,
+        Pickup, // Something lying there to be taken (an ItemPickup)
+        Body,   // Someone dead, to be searched (their Inventory)
+        Rest    // Somewhere to rest (a cot at a safe location): saves the game
     };
 
     // Something the player can use by looking at it and pressing Interact.
@@ -418,7 +470,7 @@ namespace game
         bool open = false;      // Target state
         bool searched = false;  // Opened at least once
         EntityID user = InvalidEntity; // Who last opened or shut it
-        std::vector<ItemStack> contents; // Taking items arrives with the inventory (Milestone 6)
+        std::vector<ItemStack> contents; // Its slots, as an inventory's (an empty one holds InvalidItem)
     };
 
     // Something that can be hurt and defeated.

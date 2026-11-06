@@ -24,6 +24,51 @@ namespace game
         return registry.Create();
     }
 
+    void World::ResetTo(const World& other)
+    {
+        if (&other == this)
+        {
+            return;
+        }
+        const double now = simulationTime;
+        // Every member is copied (the copy operations are only hidden to
+        // stop worlds being copied by accident).
+        registry = other.registry;
+        transforms = other.transforms;
+        renderables = other.renderables;
+        modelRenderables = other.modelRenderables;
+        spins = other.spins;
+        itemPickups = other.itemPickups;
+        inventories = other.inventories;
+        needs = other.needs;
+        itemUses = other.itemUses;
+        stableIds = other.stableIds;
+        safeLocations = other.safeLocations;
+        colliders = other.colliders;
+        players = other.players;
+        interactables = other.interactables;
+        doors = other.doors;
+        containers = other.containers;
+        healths = other.healths;
+        hitboxes = other.hitboxes;
+        practiceTargets = other.practiceTargets;
+        firearms = other.firearms;
+        characters = other.characters;
+        walkCircles = other.walkCircles;
+        bodyHealths = other.bodyHealths;
+        revivals = other.revivals;
+        ragdolls = other.ragdolls;
+        navAgents = other.navAgents;
+        perceptions = other.perceptions;
+        brains = other.brains;
+        projectiles = other.projectiles;
+        spentCases = other.spentCases;
+        soundCues.clear();
+        noises.clear();
+        impacts.clear();
+        simulationTime = now;
+    }
+
     bool World::DestroyEntity(EntityID entity)
     {
         if (!registry.Destroy(entity))
@@ -32,7 +77,7 @@ namespace game
         }
 
         const std::initializer_list<IComponentStore*> stores{
-            &transforms, &renderables, &modelRenderables, &spins, &itemPickups, &safeLocations,
+            &transforms, &renderables, &modelRenderables, &spins, &itemPickups, &inventories, &needs, &itemUses, &stableIds, &safeLocations,
             &colliders, &players, &interactables, &doors, &containers, &healths, &hitboxes, &practiceTargets,
             &firearms, &characters, &walkCircles, &bodyHealths, &revivals, &ragdolls, &navAgents, &perceptions, &brains,
         };

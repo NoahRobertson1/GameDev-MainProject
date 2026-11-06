@@ -25,10 +25,13 @@ namespace game
         Aim,    // Hold: raise the sights
         Reload, // Press: load rounds one at a time
         ShowHealth, // Hold: show the body's health even when unhurt
+        ToggleInventory, // Press: open or close the inventory screen
         DebugHurt,  // Debug: wound the player in a random body part, as a bullet would
         DebugSendHere, // Debug: send the characters that find their own way to where the player looks (with MoveFast: running)
         ToggleNavDebug, // Debug: show the navigation grid and the characters' paths
         TogglePerceptionDebug, // Debug: show what the scavengers have noticed
+        TogglePeaceful, // Debug: the scavengers ignore the player (and forget them)
+        DebugLoadSave,  // Debug: go back to the last save
         ToggleFlyCamera, // Debug: detach the camera and fly around
         ToggleDebugOverlay,
         CycleLodMode, // Debug: auto / highest / lowest level of detail

@@ -331,22 +331,23 @@ namespace game
         arena.Run(8.0f, [] { return false; });
         CHECK(arena.world.Transforms().Get(scavenger)->position.z > before + 4.0f);
 
-        // Killed: it stops, and its rifle (with its bolt and sleeve) falls beside it.
+        // Killed: it stops, and its rifle falls beside it with the rounds still in it, there to be taken.
+        const Firearm held = *arena.world.Firearms().Get(scavenger);
         arena.world.BodyHealths().Get(scavenger)->dead = true;
         const Vector3 at = arena.world.Transforms().Get(scavenger)->position;
         arena.Run(0.5f, [] { return false; });
         CHECK(brain.state == BrainState::Dead);
         CHECK(!arena.world.Firearms().Has(scavenger));
-        int parts = 0;
-        arena.world.ModelRenderables().ForEach([&](EntityID entity, const ModelRenderable& model) {
+        int rifles = 0;
+        arena.world.ItemPickups().ForEach([&](EntityID entity, const ItemPickup& pickup) {
             const Vector3 lying = arena.world.Transforms().Get(entity)->position;
-            if (model.model == ModelIdFromName(Rifle().viewModel) || model.model == ModelIdFromName(Rifle().viewModel + "_bolt") ||
-                model.model == ModelIdFromName(Rifle().viewModel + "_sleeve"))
+            if (pickup.stack.item == ItemIdFromName(Rifle().item) && Vector3Distance(lying, at) < 1.5f)
             {
-                parts += Vector3Distance(lying, at) < 1.5f ? 1 : 0;
+                ++rifles;
+                CHECK(pickup.loadedRounds == held.magazine + (held.chambered ? 1 : 0));
             }
         });
-        CHECK(parts == 3);
+        CHECK(rifles == 1);
     }
 
     TEST_CASE(CalmScavengersPatrolOrWanderAndGoBackToItAfterAScare)

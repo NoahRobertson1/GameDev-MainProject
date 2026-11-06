@@ -1,5 +1,6 @@
 #include "ai/Perception.h"
 
+#include "world/Fog.h"
 #include "world/World.h"
 #include "world/WorldQuery.h"
 
@@ -64,9 +65,11 @@ namespace game
         }
     }
 
-    float SpotRate(const PerceptionDefinition& definition, float distance, float angle, float visible, float speed, float crouch)
+    float SpotRate(const PerceptionDefinition& definition, float distance, float angle, float visible, float speed, float crouch,
+                   float clarity)
     {
-        if (distance > definition.sightRange || angle > definition.peripheralAngle || visible <= 0.0f)
+        if (distance > definition.sightRange || angle > definition.peripheralAngle || visible <= 0.0f || clarity < definition.minClarity ||
+            clarity <= 0.0f)
         {
             return 0.0f;
         }
@@ -79,8 +82,7 @@ namespace game
             motion = definition.stillRate + (1.0f - definition.stillRate) * walking + (definition.runningRate - 1.0f) * running;
         }
         const float stance = 1.0f + (definition.crouchedRate - 1.0f) * std::clamp(crouch, 0.0f, 1.0f);
-        const float haze = std::exp(-definition.haze * distance);
-        return visible * edge * motion * stance * haze / (definition.spotTime + definition.spotTimePerMetre * distance);
+        return visible * edge * motion * stance * clarity / (definition.spotTime + definition.spotTimePerMetre * distance);
     }
 
     Vector3 EyeOf(const World& world, EntityID character)
@@ -106,7 +108,20 @@ namespace game
         return { std::sin(yaw), 0.0f, std::cos(yaw) };
     }
 
-    void UpdatePerception(World& world, const WorldQuery& query, float deltaSeconds)
+    void ForgetPlayer(World& world)
+    {
+        const double heard = world.Noises().empty() ? -1.0 : world.Noises().back().time;
+        world.Perceptions().ForEach([&](EntityID, Perception& perception) {
+            perception.level = Awareness::Unaware;
+            perception.awareness = 0.0f;
+            perception.knowsWhere = false;
+            perception.seesTarget = false;
+            perception.visible = 0.0f;
+            perception.noisesUpTo = std::max(perception.noisesUpTo, heard); // What was already heard no longer counts
+        });
+    }
+
+    void UpdatePerception(World& world, const WorldQuery& query, float deltaSeconds, const Lighting* fog)
     {
         const double now = world.GetSimulationTime();
         const EntityID player = world.FindPlayer();
@@ -230,7 +245,9 @@ namespace game
                         }
                         perception.visible = static_cast<float>(clear) / static_cast<float>(LookedAt.size());
                         const float speed = std::hypot(controller->velocity.x, controller->velocity.z);
-                        rate = SpotRate(definition, distance, angle, perception.visible, speed, controller->crouchBlend);
+                        perception.clarity = fog != nullptr ? FogClarity(*fog, eye, chest) : 1.0f;
+                        rate = SpotRate(definition, distance, angle, perception.visible, speed, controller->crouchBlend,
+                                        perception.clarity);
                     }
                 }
                 if (rate > 0.0f)

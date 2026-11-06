@@ -93,6 +93,9 @@
         "voice_d_hurt":  { "folder": "sounds/voices/d/hurt", "volume": 0.85, "pitch": [0.97, 1.03], "minDistance": 2.5, "rolloff": 1.15, "maxDistance": 60 },
         "voice_d_dying": { "folder": "sounds/voices/d/dying", "volume": 0.55, "pitch": [0.97, 1.02], "minDistance": 1.5, "rolloff": 1.4, "maxDistance": 35 },
 
+        // ---- Picking something up (a rustle and a soft knock: the grass footsteps, light and high)
+        "item_pickup": { "folder": "sounds/footsteps/grass", "volume": 0.35, "pitch": [1.25, 1.4], "maxDistance": 10, "delayed": false },
+
         // ---- Doors and containers
         "door_open": { "layers": ["door_handle", "door_creak"] },
         "door_handle": { "folder": "sounds/doors/open", "volume": 0.8, "pitch": [0.96, 1.04], "maxDistance": 40, "delayed": false },

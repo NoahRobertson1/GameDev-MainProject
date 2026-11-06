@@ -24,11 +24,17 @@
         { "type": "model", "model": "dead_tree_trunk", "position": [ 2.4, 0.0, -0.3 ], "yaw": 95 },
         { "type": "model", "model": "dead_tree_trunk", "position": [ -2.2, 0.0, -1.2 ], "yaw": 60 },
 
-        // Supplies: a chest of ammunition and an empty crate
+        // Supplies: a chest of ammunition and food, and a crate of medical things
         { "type": "container", "model": "wooden_military_crate", "position": [ 4.2, 0.0, -3.4 ], "yaw": -30, "size": [ 1.24, 0.42, 0.52 ],
-          "hinge": [ 0.0, 0.4132, -0.2348 ], "contents": [ [ 1, 1 ] ], "onGround": true },
+          "hinge": [ 0.0, 0.4132, -0.2348 ], "contents": [ [ "ammo_792", 15 ], [ "canned_fish", 2 ] ], "onGround": true },
         { "type": "container", "model": "wooden_crate_01", "position": [ 5.6, 0.0, -1.8 ], "yaw": 70, "size": [ 0.82, 0.32, 0.41 ],
-          "hinge": [ 0.0, 0.3095, -0.2011 ], "onGround": true },
+          "hinge": [ 0.0, 0.3095, -0.2011 ], "contents": [ [ "medkit", 1 ], [ "splint", 1 ] ], "onGround": true },
+
+        // Left round the fire: their supply list on a log, tea and water
+        { "type": "item", "item": "note_camp", "position": [ 0.5, 0.3, 2.3 ], "yaw": 80 },
+        { "type": "item", "item": "thermos", "position": [ 1.0, 0.0, 0.9 ] },
+        { "type": "item", "item": "water_jug", "position": [ -2.9, 0.0, -0.1 ], "yaw": -30 },
+        { "type": "item", "item": "canned_fish", "position": [ 2.0, 0.0, 0.7 ], "yaw": 40 },
         { "type": "model", "model": "tree_stump_01", "position": [ -4.5, 0.0, 3.0 ], "onGround": true },
 
         // Boulders round the clearing: cover

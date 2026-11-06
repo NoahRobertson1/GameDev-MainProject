@@ -227,6 +227,20 @@
             "switchDistances": [],
             "drawDistance": 150
         },
+        {
+            // The hunter's hut, the safe location near the start, and the cot in
+            // it (tools/asset_pipeline/blender/build_hut.py). Collision comes from
+            // invisible boxes in data/locations/hunters_hut.json.
+            "name": "hunters_hut",
+            "levels": [ "models/hunters_hut/hunters_hut_lod0.gltf" ],
+            "switchDistances": []
+        },
+        {
+            "name": "cot",
+            "levels": [ "models/hunters_hut/cot_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
         // The player's rifle, drawn in first person (tools/asset_pipeline/blender/build_rifle.py).
         // The bolt and its sleeve are separate so they can be worked; none is placed in the world.
         {
@@ -246,6 +260,67 @@
             "levels": [ "models/k98k/k98k_sleeve_lod0.gltf" ],
             "switchDistances": [],
             "castsShadows": false
+        },
+        // Items lying in the world (data/items.json)
+        {
+            "name": "ammo_box",
+            "levels": [ "models/ammo_box/ammo_box_lod0.gltf", "models/ammo_box/ammo_box_lod1.gltf" ],
+            "switchDistances": [ 6 ],
+            "drawDistance": 40
+        },
+        {
+            "name": "medical_box",
+            "levels": [ "models/medical_box/medical_box_lod0.gltf", "models/medical_box/medical_box_lod1.gltf" ],
+            "switchDistances": [ 6 ],
+            "drawDistance": 40
+        },
+        {
+            "name": "bandage_roll",
+            "levels": [ "models/medical_tape/bandage_roll_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "can_fish",
+            "levels": [ "models/russian_food_cans_01/can_fish_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "can_beans",
+            "levels": [ "models/long_life_food/can_beans_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "water_jug",
+            "levels": [ "models/plastic_bottle_gallon/water_jug_lod0.gltf", "models/plastic_bottle_gallon/water_jug_lod1.gltf" ],
+            "switchDistances": [ 5 ],
+            "drawDistance": 40
+        },
+        {
+            "name": "thermos",
+            "levels": [ "models/plastic_thermos/thermos_lod0.gltf", "models/plastic_thermos/thermos_lod1.gltf" ],
+            "switchDistances": [ 5 ],
+            "drawDistance": 40
+        },
+        {
+            "name": "notepad",
+            "levels": [ "models/office_notepads/notepad_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "clipboard",
+            "levels": [ "models/clipboard/clipboard_lod0.gltf", "models/clipboard/clipboard_lod1.gltf" ],
+            "switchDistances": [ 5 ],
+            "drawDistance": 40
+        },
+        {
+            "name": "splint",
+            "levels": [ "models/splint/splint_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
         },
         {
             "name": "case_792x57",

@@ -108,6 +108,29 @@ namespace game
                 RequireNotNegative(context, "effects", { definition.oneLegSpeedScale, definition.bothLegsSpeedScale,
                                                          definition.armSwayScale, definition.armHandlingScale });
             }
+            if (const Json* value = reader.Find("needs"))
+            {
+                ObjectReader needs(*value, "needs", context);
+                NeedsDefinition& definition = definitions.needs;
+                definition.energyStart = needs.Number("energyStart", definition.energyStart);
+                definition.hydrationStart = needs.Number("hydrationStart", definition.hydrationStart);
+                definition.energyPerMinute = needs.Number("energyPerMinute", definition.energyPerMinute);
+                definition.hydrationPerMinute = needs.Number("hydrationPerMinute", definition.hydrationPerMinute);
+                definition.runningScale = needs.Number("runningScale", definition.runningScale);
+                definition.low = needs.Number("low", definition.low);
+                definition.hungryHandlingScale = needs.Number("hungryHandlingScale", definition.hungryHandlingScale);
+                definition.thirstySwayScale = needs.Number("thirstySwayScale", definition.thirstySwayScale);
+                definition.starvingDamage = needs.Number("starvingDamage", definition.starvingDamage);
+                definition.dehydratedDamage = needs.Number("dehydratedDamage", definition.dehydratedDamage);
+                RequireNotNegative(context, "needs", { definition.energyStart, definition.hydrationStart, definition.energyPerMinute,
+                                                       definition.hydrationPerMinute, definition.runningScale, definition.low,
+                                                       definition.hungryHandlingScale, definition.thirstySwayScale,
+                                                       definition.starvingDamage, definition.dehydratedDamage });
+                if (definition.energyStart > 100.0f || definition.hydrationStart > 100.0f || definition.low > 100.0f)
+                {
+                    context.Fail("needs", "energyStart, hydrationStart and low are percentages (0..100)");
+                }
+            }
         }
         if (!context.Failed() && !definitions.parts[static_cast<std::size_t>(BodyPart::Head)].vital &&
             !definitions.parts[static_cast<std::size_t>(BodyPart::Thorax)].vital)

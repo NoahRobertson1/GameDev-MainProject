@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace game
@@ -81,7 +82,9 @@ namespace game
         Door,      // A hinged door; position is the hinge, the panel extends along +X
         Container, // A box with a hinged lid that can be searched
         Target,    // A practice target (training dummy); position is where it stands, facing +Z
-        Character  // A character from the asset catalogue, standing where it is placed (a test fixture until enemies arrive)
+        Character, // A character from the asset catalogue, standing where it is placed (a scavenger, or a test fixture)
+        Item,      // Something lying there to be picked up (an item from data/items.json); position is where it rests
+        Rest       // Somewhere to rest and save the game (a cot at a safe location): a solid box, or a model
     };
 
     // One object in a location. Positions are relative to the location's
@@ -89,7 +92,10 @@ namespace game
     struct LocationObject
     {
         LocationObjectType type = LocationObjectType::Box;
-        Vector3 position{ 0.0f, 0.0f, 0.0f }; // Box/door: centre/hinge. Container: centre of the bottom. Model: origin.
+        std::string id;                       // Doors, containers, characters: how saves name it (default: its
+                                              // type and number in the location, "container2")
+        Vector3 position{ 0.0f, 0.0f, 0.0f }; // Box/door/rest: centre/hinge/centre of the bottom.
+                                              // Container: centre of the bottom. Model: origin.
         Vector3 rotation{ 0.0f, 0.0f, 0.0f }; // Euler angles; tilted boxes are never solid (colliders only yaw)
         Vector3 size{ 1.0f, 1.0f, 1.0f };
         float scale = 1.0f;                   // Models only
@@ -98,7 +104,10 @@ namespace game
         bool visible = true;                  // Boxes: false = collision only (the look comes from a model)
         std::string model;                    // Models; doors and containers may use one instead of boxes
         float openAngle = 0.0f;               // Doors: radians when fully open (0 = default tuning)
-        std::vector<ItemStack> contents;      // Containers
+        std::vector<std::pair<std::string, int>> contents; // Containers: item keys (data/items.json) and how many...
+        int slots = 0;                        // ...in this many slots (0 = the default, or as many as the contents need)
+        std::string item;                     // Items: its key in data/items.json...
+        int quantity = 1;                     // ...and how many
         std::optional<Vector3> hinge;         // Containers: where the lid turns, relative to `position`
                                               // (default: the middle of the body's top back edge)
         std::optional<SurfaceMaterial> material; // What its collider is made of (boxes, doors, containers:
@@ -115,6 +124,7 @@ namespace game
         bool run = false;                     // ...running
         bool enemy = false;                   // Characters: a scavenger (armed): it notices the player and fights
                                               // (data/enemies.json); without a patrol it wanders round where it stands
+        float radius = 3.0f;                  // Rest: the safe location's size round it (metres)
     };
 
     struct LocationDefinition

@@ -22,6 +22,7 @@ namespace game
             b.aimTime = reader.Number("aimTime", b.aimTime);
             b.aimErrorStart = reader.Angle("aimErrorStart", b.aimErrorStart);
             b.aimErrorEnd = reader.Angle("aimErrorEnd", b.aimErrorEnd);
+            b.fogAimError = reader.Angle("fogAimError", b.fogAimError);
             b.trackingLag = reader.Number("trackingLag", b.trackingLag);
             b.shotsBeforeCover = reader.Integer("shotsBeforeCover", b.shotsBeforeCover);
             b.underFireTime = reader.Number("underFireTime", b.underFireTime);
@@ -101,6 +102,50 @@ namespace game
             return v;
         }
 
+        CarriedDefinition ReadCarried(const Json& value, const std::string& path, Context& context)
+        {
+            ObjectReader reader(value, path, context);
+            CarriedDefinition c;
+            c.slots = reader.Integer("slots", c.slots);
+            reader.ForEach("items", [&](const Json& element, const std::string& elementPath) {
+                ObjectReader entry(element, elementPath, context);
+                CarriedItem item;
+                item.item = entry.String("item", "", true);
+                item.chance = entry.Number("chance", item.chance);
+                // "count": how many, or [least, most].
+                if (const Json* count = entry.Find("count"))
+                {
+                    if (count->is_number_integer())
+                    {
+                        item.least = item.most = count->get<int>();
+                    }
+                    else if (count->is_array() && count->size() == 2 && (*count)[0].is_number_integer() && (*count)[1].is_number_integer())
+                    {
+                        item.least = (*count)[0].get<int>();
+                        item.most = (*count)[1].get<int>();
+                    }
+                    else
+                    {
+                        context.Fail(Join(elementPath, "count"), "expected a number or [least, most]");
+                    }
+                }
+                if (!context.Failed() && (item.least < 1 || item.most < item.least))
+                {
+                    context.Fail(Join(elementPath, "count"), "must be at least 1 (and most at least least)");
+                }
+                if (!context.Failed() && (item.chance < 0.0f || item.chance > 1.0f))
+                {
+                    context.Fail(Join(elementPath, "chance"), "must be between 0 and 1");
+                }
+                c.items.push_back(std::move(item));
+            });
+            if (!context.Failed() && c.slots < 1)
+            {
+                context.Fail(Join(path, "slots"), "must be at least 1");
+            }
+            return c;
+        }
+
         PerceptionDefinition ReadPerception(const Json& value, const std::string& path, Context& context)
         {
             ObjectReader reader(value, path, context);
@@ -111,7 +156,11 @@ namespace game
             p.peripheralAngle = reader.Angle("peripheralAngle", p.peripheralAngle);
             p.peripheralRate = reader.Number("peripheralRate", p.peripheralRate);
             p.sightRange = reader.Number("sightRange", p.sightRange);
-            p.haze = reader.Number("haze", p.haze);
+            p.minClarity = reader.Number("minClarity", p.minClarity);
+            if (!context.Failed() && (p.minClarity < 0.0f || p.minClarity >= 1.0f))
+            {
+                context.Fail(Join(path, "minClarity"), "must be from 0 up to (not including) 1");
+            }
             p.spotTime = reader.Number("spotTime", p.spotTime);
             p.spotTimePerMetre = reader.Number("spotTimePerMetre", p.spotTimePerMetre);
             p.stillRate = reader.Number("stillRate", p.stillRate);
@@ -172,6 +221,10 @@ namespace game
             if (const Json* voice = reader.Find("voice"))
             {
                 definitions.behaviour.voice = ReadVoice(*voice, "voice", context);
+            }
+            if (const Json* carried = reader.Find("carried"))
+            {
+                definitions.carried = ReadCarried(*carried, "carried", context);
             }
         }
         if (context.Failed())

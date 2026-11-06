@@ -33,6 +33,14 @@
             "usedFor": "terrain: rock (steep slopes, ridge crests)"
         },
         {
+            "name": "fabric061",
+            "kind": "ambientcg-texture",
+            "id": "Fabric061",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "hunter's hut: the cot's canvas and blanket"
+        },
+        {
             "name": "woodsiding008",
             "kind": "ambientcg-texture",
             "id": "WoodSiding008",
@@ -2527,6 +2535,235 @@
                     "start": 0.34,
                     "length": 1.66
                 }
+            ]
+        },
+        {
+            "name": "ammo_box",
+            "kind": "polyhaven-model",
+            "id": "ammo_box",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "items: 7.92 mm rounds lying about",
+            "outputs": [
+                {
+                    "name": "ammo_box",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.3
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "medical_box",
+            "kind": "polyhaven-model",
+            "id": "medical_box",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "items: the medical kit",
+            "outputs": [
+                {
+                    "name": "medical_box",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        },
+                        {
+                            "decimate": 0.3
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "medical_tape",
+            "kind": "polyhaven-model",
+            "id": "medical_tape",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "items: bandages",
+            "outputs": [
+                {
+                    "name": "bandage_roll",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "russian_food_cans_01",
+            "kind": "polyhaven-model",
+            "id": "russian_food_cans_01",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "items: canned fish",
+            "outputs": [
+                {
+                    "name": "can_fish",
+                    "objects": [
+                        "russian_food_cans_01_can_fish"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "long_life_food",
+            "kind": "polyhaven-model",
+            "id": "long_life_food",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "items: canned beans",
+            "outputs": [
+                {
+                    "name": "can_beans",
+                    "objects": [
+                        "long_life_food_beans"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "plastic_bottle_gallon",
+            "kind": "polyhaven-model",
+            "id": "plastic_bottle_gallon",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "items: a water jug",
+            "outputs": [
+                {
+                    "name": "water_jug",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 0.35
+                        },
+                        {
+                            "decimate": 0.08
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "plastic_thermos",
+            "kind": "polyhaven-model",
+            "id": "plastic_thermos",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "items: a thermos of tea",
+            "outputs": [
+                {
+                    "name": "thermos",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 0.6
+                        },
+                        {
+                            "decimate": 0.15
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "office_notepads",
+            "kind": "polyhaven-model",
+            "id": "office_notepads",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "items: a torn notepad (a document)",
+            "outputs": [
+                {
+                    "name": "notepad",
+                    "objects": [
+                        "office_notepads_yellow_pad"
+                    ],
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "clipboard",
+            "kind": "polyhaven-model",
+            "id": "clipboard",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "items: a supply list on a clipboard (a document)",
+            "outputs": [
+                {
+                    "name": "clipboard",
+                    "pivot": "base",
+                    "levels": [
+                        {
+                            "decimate": 0.5
+                        },
+                        {
+                            "decimate": 0.12
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "splint",
+            "kind": "built-model",
+            "script": "build_splint.py",
+            "textures": [
+                "wood027"
+            ],
+            "usedFor": "items: the splint",
+            "outputs": [
+                {
+                    "name": "splint",
+                    "objects": [
+                        "splint"
+                    ],
+                    "pivot": "origin",
+                    "levels": [
+                        {
+                            "decimate": 1.0
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "hunters_hut",
+            "kind": "built-model",
+            "script": "build_hut.py",
+            "textures": [ "woodsiding008", "corrugatedsteel006a", "planks037a", "fabric061" ],
+            "usedFor": "the hunter's hut (the safe location near the start), and its cot as a separate model",
+            "outputs": [
+                { "name": "hunters_hut", "exclude": [ "cot_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "cot", "objects": [ "cot_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
             ]
         }
     ]

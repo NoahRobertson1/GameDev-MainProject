@@ -17,11 +17,19 @@
 #include "combat/SpentCases.h"
 #include "core/AssetPaths.h"
 #include "core/Log.h"
+#include "data/InteractionTuning.h"
 #include "health/BodyHealth.h"
 #include "health/HealthLoader.h"
+#include "health/Needs.h"
 #include "interaction/Interaction.h"
+#include "items/Inventory.h"
+#include "items/ItemLoader.h"
+#include "items/ItemUse.h"
+#include "items/Items.h"
+#include "save/SaveGame.h"
 #include "navigation/NavAgent.h"
 #include "player/PlayerBody.h"
+#include "ui/UiFont.h"
 #include "world/HitMesh.h"
 #include "world/RegionBuilder.h"
 #include "world/RegionLoader.h"
@@ -37,6 +45,7 @@
 #include <cmath>
 #include <cstddef>
 #include <format>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -64,6 +73,9 @@ namespace game
 
         // The player and another person are kept at least this far apart (metres, both bodies' radii).
         constexpr float PeopleApart = 0.7f;
+
+        // Walking while using something (a bandage, a tin): this much slower.
+        constexpr float UseMoveSpeedScale = 0.6f;
 
         // The player cannot walk through the living: they are pushed back out
         // of anyone they walk into (and the walls kept out of again).
@@ -185,7 +197,11 @@ namespace game
         struct RendererScope
         {
             std::optional<Renderer>& renderer;
-            ~RendererScope() { renderer.reset(); }
+            ~RendererScope()
+            {
+                renderer.reset();
+                UnloadUiFonts();
+            }
         } rendererScope{ renderer };
 
         audio.Open();
@@ -250,11 +266,32 @@ namespace game
 
     void Application::UpdateMainMenu()
     {
+        mainMenu.SetOptions(worldBuilt && !PlayerDead(), HasSave());
         switch (mainMenu.Update(input))
         {
-        case MainMenuChoice::Play:
+        case MainMenuChoice::Resume:
             ChangeState(GameState::Playing);
             break;
+        case MainMenuChoice::Continue:
+            ChangeState(GameState::Playing);
+            if (state == GameState::Playing && !LoadSave())
+            {
+                StartOver();
+                hud.ShowMessage("Your save couldn't be read.", 3.0f);
+            }
+            break;
+        case MainMenuChoice::NewGame:
+        {
+            // A new game leaves the old save behind (the menu has asked).
+            std::error_code ignored;
+            std::filesystem::remove(SavePath(), ignored);
+            ChangeState(GameState::Playing);
+            if (state == GameState::Playing)
+            {
+                StartOver();
+            }
+            break;
+        }
         case MainMenuChoice::Quit:
             quitRequested = true;
             break;
@@ -265,10 +302,43 @@ namespace game
 
     void Application::UpdatePlaying(float frameSeconds)
     {
-        if (input.IsPressed(InputAction::Quit))
+        // The inventory screen takes the mouse and Esc while it is open. It
+        // closes on dying, and searching stops on walking away.
+        if (inventoryScreen.IsOpen() && (PlayerDead() || flyCamera))
+        {
+            SetInventoryOpen(false);
+        }
+        if (searching != InvalidEntity)
+        {
+            const Interactable* interactable = world.Interactables().Get(searching);
+            const float reach = interactable != nullptr ? interactable->range + DefaultInteractionTuning.lootWalkAway : 0.0f;
+            if (interactable == nullptr ||
+                Vector3Distance(EyePosition(world, player, playerSettings), SearchPoint(world, searching)) > reach)
+            {
+                SetInventoryOpen(false);
+            }
+        }
+        if (inventoryScreen.IsOpen())
+        {
+            InventoryInput pointer;
+            pointer.mouse = input.GetMousePosition();
+            pointer.clicked = input.IsPressed(InputAction::UiClick);
+            pointer.held = input.IsDown(InputAction::UiClick);
+            pointer.released = input.IsReleased(InputAction::UiClick);
+            pointer.toggle = input.IsPressed(InputAction::ToggleInventory);
+            pointer.back = input.IsPressed(InputAction::Quit);
+            const InventoryRequest request = inventoryScreen.Update(
+                pointer, PlayerInventoryView(), { static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight()) });
+            CarryOut(request);
+        }
+        else if (input.IsPressed(InputAction::Quit))
         {
             ChangeState(GameState::MainMenu);
             return;
+        }
+        else if (input.IsPressed(InputAction::ToggleInventory) && !PlayerDead() && !flyCamera && world.Inventories().Has(player))
+        {
+            SetInventoryOpen(true);
         }
 
         if (input.IsPressed(InputAction::ToggleDebugOverlay))
@@ -286,13 +356,37 @@ namespace game
             renderer->ToggleShadows();
         }
 
-        if (PlayerDead() && input.IsPressed(InputAction::MenuConfirm))
+        // The death screen: once its buttons are up, the mouse is free to click them.
+        if (PlayerDead() && !flyCamera && deathTime >= 0.0)
         {
-            RespawnPlayer(); // From the death screen
+            const float since = static_cast<float>(world.GetSimulationTime() - deathTime);
+            if (since >= Hud::DeathButtonsAfter)
+            {
+                if (IsCursorHidden())
+                {
+                    EnableCursor();
+                }
+                const Vector2 screen{ static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight()) };
+                const DeathChoice choice = input.IsPressed(InputAction::UiClick) ? Hud::DeathButtonAt(input.GetMousePosition(), screen)
+                                                                                  : DeathChoice::None;
+                if (choice == DeathChoice::MainMenu)
+                {
+                    ChangeState(GameState::MainMenu);
+                    return;
+                }
+                if (choice == DeathChoice::TryAgain || input.IsPressed(InputAction::MenuConfirm))
+                {
+                    TryAgain();
+                }
+            }
         }
         if (input.IsPressed(InputAction::DebugHurt))
         {
             hurtRequested = true;
+        }
+        if (input.IsPressed(InputAction::DebugLoadSave) && !LoadSave())
+        {
+            hud.ShowMessage("No save to go back to.", 2.0f);
         }
         if (input.IsPressed(InputAction::DebugSendHere))
         {
@@ -306,6 +400,15 @@ namespace game
         if (input.IsPressed(InputAction::TogglePerceptionDebug))
         {
             config.showPerception = !config.showPerception;
+        }
+        if (input.IsPressed(InputAction::TogglePeaceful))
+        {
+            config.peaceful = !config.peaceful;
+            if (config.peaceful)
+            {
+                ForgetPlayer(world);
+            }
+            hud.ShowMessage(config.peaceful ? "Peaceful: the scavengers ignore you (F6)" : "The scavengers can notice you again (F6)", 2.5f);
         }
 
         if (input.IsPressed(InputAction::ToggleFlyCamera))
@@ -331,6 +434,15 @@ namespace game
         if (flyCamera)
         {
             camera.Update(input, frameSeconds);
+        }
+        else if (inventoryScreen.IsOpen()) // (Only while alive: see above)
+        {
+            // Looking through the inventory: the mouse is on the screen, the
+            // hands busy; walking still works, but not running.
+            turnRate = { 0.0f, 0.0f };
+            playerCommand.forward = input.Axis(InputAction::MoveBackward, InputAction::MoveForward);
+            playerCommand.right = input.Axis(InputAction::MoveLeft, InputAction::MoveRight);
+            playerCommand.crouch = input.IsDown(InputAction::Crouch);
         }
         else if (PlayerController* controller = world.Players().Get(player); controller != nullptr && !PlayerDead())
         {
@@ -386,6 +498,25 @@ namespace game
                     HurtPlayer(injury);
                 }
             }
+            if (config.restAtFrame > 0 && currentFrame == config.restAtFrame)
+            {
+                // As if E were pressed on the nearest safe location.
+                EntityID nearest = InvalidEntity;
+                float nearestDistance = 0.0f;
+                const Vector3 at = world.Transforms().Get(player)->position;
+                world.SafeLocations().ForEach([&](EntityID entity, const SafeLocation&) {
+                    const float distance = Vector3Distance(at, world.Transforms().Get(entity)->position);
+                    if (nearest == InvalidEntity || distance < nearestDistance)
+                    {
+                        nearest = entity;
+                        nearestDistance = distance;
+                    }
+                });
+                if (nearest != InvalidEntity)
+                {
+                    RestAt(nearest);
+                }
+            }
             fireRequested = fireRequested || scripted(config.scriptedFireFrames);
             reloadRequested = reloadRequested || scripted(config.scriptedReloadFrames);
             aimHeld = aimHeld || config.scriptedAim;
@@ -432,13 +563,13 @@ namespace game
 
         // What is the player looking at right now? (For the on-screen prompt.)
         interactionPrompt.clear();
-        if (!flyCamera && !PlayerDead())
+        if (!flyCamera && !PlayerDead() && !inventoryScreen.IsOpen())
         {
             if (const PlayerController* controller = world.Players().Get(player))
             {
                 const EntityID target = FindInteractionTarget(world, collision, EyePosition(world, player, playerSettings),
                                                               LookDirection(*controller));
-                interactionPrompt = InteractionPrompt(world, target);
+                interactionPrompt = InteractionPrompt(world, target, &items);
             }
         }
         hud.Update(frameSeconds, PlayerHudStatus());
@@ -455,6 +586,7 @@ namespace game
 
         if (state == GameState::Playing)
         {
+            inventoryScreen.Close();
             EnableCursor();
             audio.SetAmbienceActive(false);
         }
@@ -500,6 +632,16 @@ namespace game
         }
 
         state = next;
+        if (next == GameState::Playing && std::exchange(config.continueSave, false) && !LoadSave())
+        {
+            Log::Warning("--continue: no save to start from; starting at the beginning");
+        }
+        if (next == GameState::Playing && config.openInventory)
+        {
+            SetInventoryOpen(true); // Development: --inventory
+            inventoryScreen.Choose(*config.openInventory % 100, *config.openInventory >= 100);
+            config.openInventory.reset();
+        }
     }
 
     bool Application::BuildWorld()
@@ -515,13 +657,15 @@ namespace game
             loadedCombat ? LoadHealthDefinitions(Assets::DataRoot(), "health.json", messages) : std::nullopt;
         std::optional<EnemyDefinitions> loadedEnemies =
             loadedHealth ? LoadEnemyDefinitions(Assets::DataRoot(), "enemies.json", messages) : std::nullopt;
+        std::optional<ItemDefinitions> loadedItems =
+            loadedEnemies ? LoadItemDefinitions(Assets::DataRoot(), "items.json", messages) : std::nullopt;
         std::optional<SoundBankDefinition> loadedSounds =
-            loadedEnemies ? LoadSoundBank(Assets::DataRoot(), "sounds.json", messages) : std::nullopt;
+            loadedItems ? LoadSoundBank(Assets::DataRoot(), "sounds.json", messages) : std::nullopt;
         for (const std::string& warning : messages.warnings)
         {
             Log::Warning("{}", warning);
         }
-        if (!loadedCatalogue || !loadedRegion || !loadedCombat || !loadedHealth || !loadedEnemies || !loadedSounds)
+        if (!loadedCatalogue || !loadedRegion || !loadedCombat || !loadedHealth || !loadedEnemies || !loadedItems || !loadedSounds)
         {
             Log::Error("{}", messages.error);
             return false;
@@ -531,6 +675,11 @@ namespace game
         combat = std::move(*loadedCombat);
         health = *loadedHealth;
         enemies = *loadedEnemies;
+        items = std::move(*loadedItems);
+        for (const std::string& weapon : LinkWeapons(items, std::span<const FirearmDefinition>(&combat.rifle, 1)))
+        {
+            Log::Warning("items.json: no firearm in weapons.json is the weapon \"{}\" (its \"item\"); it cannot be used", weapon);
+        }
         audio.Load(*loadedSounds, Assets::Root());
 
         const std::filesystem::path directory = Assets::DataPath(region.directory);
@@ -566,7 +715,18 @@ namespace game
         }
         if (player != InvalidEntity)
         {
-            world.Firearms().Set(player, MakeFirearm(combat.rifle, combat.startingReserve));
+            GiveStartingKit();
+            for (const auto& [key, quantity] : config.givenItems) // Development: --give
+            {
+                if (items.Find(ItemIdFromName(key)) == nullptr)
+                {
+                    Log::Warning("--give: no item \"{}\" in items.json", key);
+                }
+                else if (const int left = AddToInventory(*world.Inventories().Get(player), items, { ItemIdFromName(key), quantity }); left > 0)
+                {
+                    Log::Warning("--give: no room for {} of the {}", left, key);
+                }
+            }
         }
         for (const CharacterDefinition& definition : catalogue.characters)
         {
@@ -655,16 +815,29 @@ namespace game
             }
         });
         PrepareScavengers(world, enemies, combat.rifle);
+        // What each scavenger carries: its spare rounds, and things by chance.
+        for (const CarriedItem& carried : enemies.carried.items)
+        {
+            if (items.Find(ItemIdFromName(carried.item)) == nullptr)
+            {
+                Log::Warning("enemies.json: no item \"{}\" in items.json (left out)", carried.item);
+            }
+        }
+        std::uint32_t carriedRandom = 0x2545F491u;
+        world.Brains().ForEach([&](EntityID entity, const Brain&) {
+            const Firearm* firearm = world.Firearms().Get(entity);
+            const ItemID weapon = firearm != nullptr ? ItemIdFromName(firearm->definition.item) : InvalidItem;
+            world.Inventories().Set(entity, MakeCarried(items, enemies.carried.slots, weapon, firearm != nullptr ? firearm->reserve : 0,
+                                                        enemies.carried.items, carriedRandom));
+        });
         if (player != InvalidEntity)
         {
-            const Transform* transform = world.Transforms().Get(player);
-            spawnPosition = transform->position;
-            spawnYaw = world.Players().Get(player)->yaw;
             spawnTime = world.GetSimulationTime();
             if (!world.BodyHealths().Has(player))
             {
                 world.BodyHealths().Set(player, MakeBodyHealth(health));
             }
+            GiveStartingNeeds();
             if (config.scriptedInjuryFrame == 0)
             {
                 for (const ScriptedInjury& injury : config.scriptedInjuries)
@@ -677,6 +850,32 @@ namespace game
         const auto hitMeshStart = std::chrono::steady_clock::now();
         HitMeshLibrary hitMeshes(catalogue, Assets::Root());
         const std::size_t withHitMeshes = AttachHitMeshes(world, hitMeshes);
+        // Items the locations name that items.json does not have: reported, and left out.
+        for (const LocationPlacement& placement : region.locations)
+        {
+            for (const LocationObject& object : placement.location.objects)
+            {
+                std::vector<std::string> keys;
+                for (const auto& [key, quantity] : object.contents)
+                {
+                    keys.push_back(key);
+                }
+                if (object.type == LocationObjectType::Item)
+                {
+                    keys.push_back(object.item);
+                }
+                for (const std::string& key : keys)
+                {
+                    if (items.Find(ItemIdFromName(key)) == nullptr)
+                    {
+                        Log::Warning("{}: no item \"{}\" in items.json (left out)", placement.file, key);
+                    }
+                }
+            }
+        }
+        MeasureItems(items, hitMeshes);
+        PrepareItems(world, items);
+        renderer->MakeItemIcons(items);
         const double hitMeshSeconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - hitMeshStart).count();
         for (const std::string& warning : hitMeshes.Warnings())
         {
@@ -702,6 +901,11 @@ namespace game
         renderer->SetGrassBlocker([this](float x, float z) {
             return collision.OverlapsCharacter({ x, terrain.Height(x, z), z }, 0.12f, 0.6f, -0.6f);
         });
+
+        const auto copyStart = std::chrono::steady_clock::now();
+        builtWorld.ResetTo(world); // Saves are laid over this
+        Log::Info("  kept a copy of the world as built, for loading saves onto ({:.1f} ms)",
+                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - copyStart).count());
 
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
         Log::Info("Region '{}' built in {:.2f} s: {} entities, {} location objects, {} scattered objects, {} collision shapes",
@@ -759,9 +963,27 @@ namespace game
         }
         if (!config.peaceful)
         {
-            UpdatePerception(world, collision, stepSeconds);
+            UpdatePerception(world, collision, stepSeconds, &region.lighting); // Seeing through the same fog as the player
+        }
+        // The scavengers' spare rounds are those in their inventories.
+        std::vector<EntityID> holders;
+        world.Inventories().ForEach([&](EntityID entity, const Inventory&) {
+            if (entity != player)
+            {
+                holders.push_back(entity);
+            }
+        });
+        for (const EntityID holder : holders)
+        {
+            LoadReserve(world, holder, items);
         }
         UpdateBehaviour(world, navGrid, collision, stepSeconds);
+        for (const EntityID holder : holders)
+        {
+            SpendReserve(world, holder, items);
+        }
+        MakeBodiesSearchable(world); // The newly dead
+        PrepareItems(world, items); // Rifles the dead let fall
         UpdateNavAgents(world, navGrid, collision, navigationSettings, stepSeconds);
         UpdateInteractables(world, stepSeconds);
         UpdatePracticeTargets(world, stepSeconds);
@@ -780,9 +1002,15 @@ namespace game
             return;
         }
 
-        // Injuries: limping on a hurt leg, and nothing at all once dead.
+        // Injuries: limping on a hurt leg, and nothing at all once dead;
+        // hunger and thirst make the hands slow and the aim shaky.
         BodyHealth* body = world.BodyHealths().Get(player);
-        const InjuryEffects injuries = body != nullptr ? Effects(*body) : InjuryEffects{};
+        Needs* needs = world.NeedsStore().Get(player);
+        InjuryEffects injuries = body != nullptr ? Effects(*body) : InjuryEffects{};
+        if (body != nullptr && needs != nullptr)
+        {
+            injuries = Combine(injuries, NeedsEffects(*needs, body->definition.needs));
+        }
         PlayerCommand command = playerCommand;
         if (PlayerDead())
         {
@@ -790,7 +1018,30 @@ namespace game
         }
         command.speedScale *= injuries.moveSpeedScale;
         command.run = command.run && injuries.canRun;
+
+        // Using something (a bandage, a tin): the hands are busy and the
+        // walk slow. Running, or going for the rifle, stops it.
+        if (world.ItemUses().Has(player))
+        {
+            if (command.run || fireRequested || reloadRequested || aimHeld)
+            {
+                StopUsing(world, player);
+            }
+            else
+            {
+                command.speedScale *= UseMoveSpeedScale;
+            }
+        }
+        if (const ItemUseStep use = UpdateItemUse(world, player, items, stepSeconds); use.finished != InvalidItem)
+        {
+            world.EmitSound("item_pickup", Vector3Add(world.Transforms().Get(player)->position, { 0.0f, 1.0f, 0.0f }), 0.5f, true);
+        }
         UpdatePlayer(world, player, collision, command, playerSettings, stepSeconds);
+        if (const PlayerController* moved = world.Players().Get(player); moved != nullptr && body != nullptr && needs != nullptr)
+        {
+            const float speed = std::hypot(moved->velocity.x, moved->velocity.z);
+            UpdateNeeds(*needs, *body, stepSeconds, speed > (playerSettings.walkSpeed + playerSettings.runSpeed) * 0.5f);
+        }
         KeepOutOfPeople(world, player, collision, playerSettings);
         EmitPlayerSounds(world, player, collision, playerSettings, playerSounds);
 
@@ -825,8 +1076,10 @@ namespace game
             fire.aim = aimHeld;
             // Running (faster than a walk), the rifle is carried low.
             const float speed = std::hypot(controller->velocity.x, controller->velocity.z);
-            fire.lower = command.run && command.forward > 0.0f && controller->grounded &&
-                         speed > (playerSettings.walkSpeed + playerSettings.runSpeed) * 0.5f;
+            fire.lower = (command.run && command.forward > 0.0f && controller->grounded &&
+                          speed > (playerSettings.walkSpeed + playerSettings.runSpeed) * 0.5f) ||
+                         inventoryScreen.IsOpen() || // Carried low while rummaging...
+                         world.ItemUses().Has(player); // ...or using something
 
             FirearmHolder pose;
             pose.eye = EyePosition(world, player, playerSettings);
@@ -848,7 +1101,10 @@ namespace game
             Firearm& firearm = *world.Firearms().Get(player);
             firearm.swayScale = injuries.swayScale;
             firearm.handlingScale = injuries.handlingScale;
+            // Rounds to load come out of the inventory.
+            LoadReserve(world, player, items);
             const FirearmStep step = UpdateFirearm(world, player, fire, pose, stepSeconds);
+            SpendReserve(world, player, items);
             controller->pitch = std::clamp(controller->pitch + step.pitch, -playerSettings.maxPitchDown, playerSettings.maxPitch);
             controller->yaw += step.yaw;
         }
@@ -873,10 +1129,19 @@ namespace game
                                                               LookDirection(*controller));
                 if (target != InvalidEntity)
                 {
-                    const std::string feedback = Interact(world, target, player);
+                    const std::string feedback = Interact(world, target, player, &items);
                     if (!feedback.empty())
                     {
                         hud.ShowMessage(feedback);
+                    }
+                    if (SearchedSlots(world, target) != nullptr)
+                    {
+                        SetInventoryOpen(true, target); // Searched beside the inventory
+                    }
+                    if (const Interactable* interactable = world.Interactables().Get(target);
+                        interactable != nullptr && interactable->kind == InteractionKind::Rest)
+                    {
+                        RestAt(target);
                     }
                 }
             }
@@ -1018,7 +1283,8 @@ namespace game
             status.firearm = true;
             status.magazine = firearm->magazine;
             status.chambered = firearm->chambered;
-            status.reserve = firearm->reserve;
+            const Inventory* carried = world.Inventories().Get(player);
+            status.reserve = carried != nullptr ? CountItem(*carried, AmmunitionFor(*carried, items)) : firearm->reserve; // What is carried
             status.crosshair = firearm->aimBlend < 0.5f;
         }
         if (const BodyHealth* body = world.BodyHealths().Get(player))
@@ -1027,14 +1293,27 @@ namespace game
             for (std::size_t i = 0; i < BodyPartCount; ++i)
             {
                 const BodyPart part = static_cast<BodyPart>(i);
-                status.body[i].fraction = CurrentHealth(*body, part) / MaximumHealth(*body, part);
+                status.body[i].health = CurrentHealth(*body, part);
+                status.body[i].maxHealth = MaximumHealth(*body, part);
+                status.body[i].fraction = status.body[i].health / status.body[i].maxHealth;
                 status.body[i].bleeding = body->parts[i].bleeding;
                 status.body[i].fractured = body->parts[i].fractured;
             }
             status.health = TotalHealth(*body);
             status.maxHealth = TotalMaximumHealth(*body);
             status.hits = body->hits;
+            if (const Needs* needs = world.NeedsStore().Get(player))
+            {
+                status.needs.shown = true;
+                status.needs.energy = needs->energy;
+                status.needs.hydration = needs->hydration;
+                status.needs.hungry = Hungry(*needs, body->definition.needs);
+                status.needs.starving = Starving(*needs);
+                status.needs.thirsty = Thirsty(*needs, body->definition.needs);
+                status.needs.dehydrated = Dehydrated(*needs);
+            }
         }
+        status.useProgress = UseProgress(world, player).value_or(-1.0f);
         status.showHealth = input.IsDown(InputAction::ShowHealth);
         return status;
     }
@@ -1062,6 +1341,10 @@ namespace game
             return "Bled out";
         case DamageKind::Fall:
             return "Killed by a fall";
+        case DamageKind::Hunger:
+            return "Starved";
+        case DamageKind::Thirst:
+            return "Died of thirst";
         }
         return "Killed";
     }
@@ -1094,51 +1377,317 @@ namespace game
                   part.fractured ? ", bone broken" : "", body->dead ? " - killed" : "");
     }
 
-    void Application::RespawnPlayer()
+    void Application::GiveStartingKit()
     {
-        PlayerController* controller = world.Players().Get(player);
-        Transform* transform = world.Transforms().Get(player);
-        if (controller == nullptr || transform == nullptr)
+        world.Inventories().Set(player, MakeStartingInventory(items));
+        const ItemDefinition* weapon = items.Find(world.Inventories().Get(player)->weapon);
+        if (weapon != nullptr && weapon->firearm)
+        {
+            world.Firearms().Set(player, MakeFirearm(*weapon->firearm, 0)); // Its spare rounds are in the inventory
+        }
+        else
+        {
+            world.Firearms().Remove(player);
+            world.Inventories().Get(player)->weapon = InvalidItem;
+        }
+    }
+
+    std::filesystem::path Application::SavePath() const
+    {
+        return config.saveFile.empty() ? Assets::Root() / "saves" / "save.json" : std::filesystem::path(config.saveFile);
+    }
+
+    void Application::RestAt(EntityID place)
+    {
+        if (PlayerDead())
         {
             return;
         }
-        transform->position = spawnPosition;
-        PlayerController fresh;
-        fresh.yaw = spawnYaw;
-        fresh.previousPosition = spawnPosition;
-        *controller = fresh;
+        // Not while they are hunting: a save in the middle of a fight could be one there is no getting out of.
+        if (PlayerHunted(world))
+        {
+            hud.ShowMessage("You can't rest with them hunting you.", 2.5f);
+            return;
+        }
+        StopUsing(world, player);
+        const auto start = std::chrono::steady_clock::now();
+        SaveGame save = CaptureSave(world, player, items);
+        save.region = config.regionFile;
+        if (const StableId* name = world.StableIds().Get(place))
+        {
+            save.place = name->id;
+        }
+        std::string error;
+        if (!WriteSaveFile(SavePath(), save, error))
+        {
+            Log::Error("Saving: {}", error);
+            hud.ShowMessage("Couldn't save.", 2.5f);
+            return;
+        }
+        Log::Info("Saved to {} ({} characters, {} containers, {} doors, {} things lying about; {:.1f} ms)", SavePath().string(),
+                  save.characters.size(), save.containers.size(), save.doors.size(), save.pickups.size(),
+                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        hud.ShowMessage("Saved.", 2.0f);
+    }
 
-        if (BodyHealth* body = world.BodyHealths().Get(player))
+    bool Application::LoadSave()
+    {
+        const auto start = std::chrono::steady_clock::now();
+        std::string error;
+        const std::optional<SaveGame> save = ReadSaveFile(SavePath(), error);
+        if (!save)
         {
-            const std::uint32_t random = body->randomState;
-            *body = MakeBodyHealth(health);
-            body->randomState = random;
+            Log::Warning("Loading: {}", error);
+            return false;
         }
-        if (world.Firearms().Has(player))
+        if (save->region != config.regionFile)
         {
-            world.Firearms().Set(player, MakeFirearm(combat.rifle, combat.startingReserve));
+            Log::Warning("Loading: the save was made in {}, not {}", save->region, config.regionFile);
+            return false;
         }
-        world.Ragdolls().Remove(player);
-        if (CharacterBody* character = world.Characters().Get(player))
+        SetInventoryOpen(false);
+        world.ResetTo(builtWorld);
+        for (const std::string& warning : ApplySave(world, player, *save, items))
         {
-            const CharacterBody old = *character;
-            *character = CharacterBody{};
-            character->character = old.character;
-            character->scale = old.scale;
-            character->yaw = spawnYaw + PI;
-            character->previousYaw = character->yaw;
-            character->previousPosition = spawnPosition;
+            Log::Warning("Loading: {}", warning);
         }
+        PrepareItems(world, items);
+        MakeBodiesSearchable(world);
+        collision.UpdateMovable(world);
+        ResetPlay();
+        Log::Info("Loaded the save from {} (made at {}; {:.1f} ms)", SavePath().string(), save->place.empty() ? "?" : save->place,
+                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+        return true;
+    }
+
+    bool Application::HasSave() const
+    {
+        std::error_code ignored;
+        return std::filesystem::is_regular_file(SavePath(), ignored);
+    }
+
+    void Application::TryAgain()
+    {
+        if (HasSave() && LoadSave())
+        {
+            return;
+        }
+        StartOver();
+    }
+
+    void Application::StartOver()
+    {
+        // Everything as the region built it: the player back at the start
+        // with what they start with, the dead alive again, the loot back.
+        SetInventoryOpen(false);
+        world.ResetTo(builtWorld);
+        collision.UpdateMovable(world);
+        ResetPlay();
+        const Vector3 at = world.Transforms().Get(player)->position;
+        Log::Info("Starting over at ({:.2f}, {:.2f}, {:.2f})", at.x, at.y, at.z);
+    }
+
+    void Application::ResetPlay()
+    {
         fireRequested = false;
         reloadRequested = false;
         interactRequested = false;
         hurtRequested = false;
+        aimHeld = false;
         lastShotsFired = 0;
         lastShotTime = -100.0;
         turnRate = { 0.0f, 0.0f };
         spawnTime = world.GetSimulationTime();
         deathTime = -1.0;
-        Log::Info("Player starts again at ({:.2f}, {:.2f}, {:.2f})", spawnPosition.x, spawnPosition.y, spawnPosition.z);
+        hud.Reset();
+        if (state == GameState::Playing)
+        {
+            DisableCursor(); // Mouse-look again (the death screen had freed it)
+        }
+        skipNextMouseLook = true;
+    }
+
+    void Application::GiveStartingNeeds()
+    {
+        Needs needs = MakeNeeds(health.needs);
+        if (config.startNeeds) // Development: --needs
+        {
+            needs.energy = std::clamp(config.startNeeds->x, 0.0f, 100.0f);
+            needs.hydration = std::clamp(config.startNeeds->y, 0.0f, 100.0f);
+        }
+        world.NeedsStore().Set(player, needs);
+    }
+
+    void Application::SetInventoryOpen(bool open, EntityID target)
+    {
+        if (open == inventoryScreen.IsOpen())
+        {
+            return;
+        }
+        if (searching != InvalidEntity)
+        {
+            StopSearching(world, searching);
+        }
+        searching = open ? target : InvalidEntity;
+        if (open)
+        {
+            inventoryScreen.Open();
+            EnableCursor();
+            interactRequested = false;
+            fireRequested = false;
+            reloadRequested = false;
+        }
+        else
+        {
+            inventoryScreen.Close();
+            if (state == GameState::Playing)
+            {
+                DisableCursor(); // Mouse-look again
+                skipNextMouseLook = true;
+            }
+        }
+    }
+
+    InventoryView Application::PlayerInventoryView() const
+    {
+        InventoryView view;
+        view.inventory = world.Inventories().Get(player);
+        view.items = &items;
+        if (const Firearm* firearm = world.Firearms().Get(player))
+        {
+            view.magazine = firearm->magazine;
+            view.chambered = firearm->chambered;
+        }
+        view.icon = [this](ItemID item) { return renderer ? renderer->ItemIcon(item) : nullptr; };
+        view.loot = searching != InvalidEntity ? SearchedSlots(world, searching) : nullptr;
+        const HudStatus status = PlayerHudStatus();
+        view.hasBody = status.hasBody;
+        view.body = status.body;
+        view.health = status.health;
+        view.maxHealth = status.maxHealth;
+        view.needs = status.needs;
+        if (const ItemUse* use = world.ItemUses().Get(player))
+        {
+            view.usingSlot = use->slot;
+            view.useProgress = status.useProgress;
+        }
+        return view;
+    }
+
+    std::pair<Vector3, float> Application::DropPlace() const
+    {
+        // Just in front of the feet (a little to one side or the other, so
+        // things dropped together don't lie in one another), on whatever is
+        // there (the floor, the ground), unless a wall is in the way: then
+        // nearer the feet.
+        constexpr float Waist = 0.5f;
+        const Vector3 feet = world.Transforms().Get(player)->position;
+        const float yaw = world.Players().Get(player)->yaw;
+        const float aside = static_cast<float>(GetRandomValue(-35, 35)) * DEG2RAD;
+        const Vector3 forward = ForwardFromYaw(yaw + aside);
+        const Vector3 waist{ feet.x, feet.y + Waist, feet.z };
+        const float most = static_cast<float>(GetRandomValue(45, 70)) * 0.01f;
+        float reach = most;
+        if (const std::optional<RayHit> wall = collision.Raycast(waist, forward, most + 0.15f))
+        {
+            reach = std::max(0.0f, wall->distance - 0.15f);
+        }
+        const Vector3 above = Vector3Add(waist, Vector3Scale(forward, reach));
+        float ground = feet.y;
+        if (const std::optional<RayHit> below = collision.Raycast(above, { 0.0f, -1.0f, 0.0f }, Waist + 1.0f))
+        {
+            ground = below->point.y;
+        }
+        return { { above.x, ground, above.z }, yaw + static_cast<float>(GetRandomValue(-40, 40)) * DEG2RAD };
+    }
+
+    void Application::CarryOut(const InventoryRequest& request)
+    {
+        using Kind = InventoryRequest::Kind;
+        Inventory* inventory = world.Inventories().Get(player);
+        if (inventory == nullptr)
+        {
+            return;
+        }
+        // The screen numbers the inventory's slots from 0 and what is searched from LootSlot.
+        const auto slotsOf = [&](int slot) -> std::vector<ItemStack>* {
+            if (InventoryScreen::IsLoot(slot))
+            {
+                return searching != InvalidEntity ? SearchedSlots(world, searching) : nullptr;
+            }
+            return slot >= 0 ? &inventory->slots : nullptr;
+        };
+        const auto indexOf = [](int slot) { return InventoryScreen::IsLoot(slot) ? slot - InventoryScreen::LootSlot : slot; };
+        switch (request.kind)
+        {
+        case Kind::None:
+            break;
+        case Kind::Close:
+            SetInventoryOpen(false);
+            break;
+        case Kind::Move:
+            if (std::vector<ItemStack>* from = slotsOf(request.from), *to = slotsOf(request.to); from != nullptr && to != nullptr)
+            {
+                MoveStack(*from, indexOf(request.from), *to, indexOf(request.to), items);
+                if (from != to)
+                {
+                    world.EmitSound("item_pickup", Vector3Add(world.Transforms().Get(player)->position, { 0.0f, 1.0f, 0.0f }), 0.7f, true);
+                }
+            }
+            break;
+        case Kind::Transfer:
+            if (std::vector<ItemStack>* from = slotsOf(request.from), *to = slotsOf(InventoryScreen::IsLoot(request.from) ? 0 : InventoryScreen::LootSlot);
+                from != nullptr && to != nullptr)
+            {
+                const ItemStack before = (*from)[static_cast<std::size_t>(indexOf(request.from))];
+                if (TransferStack(*from, indexOf(request.from), *to, items) > 0)
+                {
+                    world.EmitSound("item_pickup", Vector3Add(world.Transforms().Get(player)->position, { 0.0f, 1.0f, 0.0f }), 0.7f, true);
+                }
+                else
+                {
+                    hud.ShowMessage(std::format("No room for the {}.", StackName(items, { before.item, 1 })), 2.0f);
+                }
+            }
+            break;
+        case Kind::Drop:
+        {
+            const auto [at, yaw] = DropPlace();
+            std::vector<ItemStack>* from = slotsOf(request.from);
+            const ItemStack dropped = from != nullptr ? DropFromSlots(world, *from, indexOf(request.from), at, yaw) : ItemStack{};
+            if (dropped.item != InvalidItem)
+            {
+                world.EmitSound("item_pickup", at);
+                hud.ShowMessage("Dropped " + StackName(items, dropped) + ".");
+            }
+            break;
+        }
+        case Kind::Use:
+        {
+            const std::optional<BodyPart> part =
+                request.to >= 0 && request.to < static_cast<int>(BodyPartCount) ? std::optional{ static_cast<BodyPart>(request.to) } : std::nullopt;
+            if (const std::string why = StartUsing(world, player, items, request.from, part); !why.empty())
+            {
+                hud.ShowMessage(why, 2.0f);
+            }
+            else
+            {
+                world.EmitSound("item_pickup", Vector3Add(world.Transforms().Get(player)->position, { 0.0f, 1.0f, 0.0f }), 0.5f, true);
+            }
+            break;
+        }
+        case Kind::DropWeapon:
+        {
+            const ItemDefinition* weapon = items.Find(inventory->weapon);
+            const auto [at, yaw] = DropPlace();
+            if (LayDownWeapon(world, player, at, yaw + 1.3f) != InvalidEntity) // Across in front
+            {
+                world.EmitSound("rifle_drop", at, 0.6f);
+                hud.ShowMessage(std::format("Put down the {}.", weapon != nullptr ? weapon->name : "weapon"));
+            }
+            break;
+        }
+        }
     }
 
     void Application::SendAgentsWhereLooking(bool running)
@@ -1216,7 +1765,7 @@ namespace game
             DrawRectangle(x, y, static_cast<int>(Width * std::clamp(perception.awareness, 0.0f, 1.0f)), 6, colour);
             const char* state = perception.level == Awareness::Alert ? "!" : perception.level == Awareness::Suspicious ? "?" : "";
             const std::string label = std::format("{}{}", state, perception.seesTarget ? std::format(" sees {:.0f}%", perception.visible * 100.0f) : "");
-            DrawText(label.c_str(), x, y - 16, 14, colour);
+            DrawUiText(label.c_str(), x, y - 16, 14, colour);
         });
     }
 
@@ -1360,11 +1909,16 @@ namespace game
                 const double now = world.GetSimulationTime() + accumulator;
                 death.secondsSinceDeath = static_cast<float>(now - deathTime);
                 death.secondsSurvived = static_cast<float>(deathTime - spawnTime);
+                death.mouse = input.GetMousePosition();
                 hud.DrawDeathScreen(death, PlayerHudStatus());
             }
             else if (!flyCamera && !PlayerDead())
             {
-                hud.Draw(interactionPrompt, "E", PlayerHudStatus());
+                HudStatus status = PlayerHudStatus();
+                status.crosshair = status.crosshair && !inventoryScreen.IsOpen();
+                status.hasBody = status.hasBody && !inventoryScreen.IsOpen(); // The inventory shows it
+                hud.Draw(interactionPrompt, "E", status);
+                inventoryScreen.Draw(PlayerInventoryView());
             }
             lastFrameTriangles = renderStats.triangles + renderStats.shadowTriangles;
 

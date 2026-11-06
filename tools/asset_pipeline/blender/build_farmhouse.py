@@ -289,4 +289,6 @@ def build():
     box("door_handle", 1.0, 1.06, -0.1, 0.02, 0.07, 0.13, dark)
 
 
-build()
+# export_model.py runs this script as __build__; build_hut.py loads it for its helpers.
+if __name__ == "__build__":
+    build()

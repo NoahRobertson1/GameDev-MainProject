@@ -70,6 +70,7 @@ namespace game
             ObjectReader reader(value, path, context);
             FirearmDefinition firearm;
             firearm.name = reader.String("name", {}, true);
+            firearm.item = reader.String("item");
             firearm.viewModel = reader.String("viewModel");
             firearm.caseModel = reader.String("caseModel");
             firearm.magazineCapacity = reader.Integer("magazineCapacity", firearm.magazineCapacity);
@@ -172,7 +173,6 @@ namespace game
             {
                 definitions.rifle = ReadFirearm(*rifle, "rifle", context);
             }
-            definitions.startingReserve = reader.Integer("startingReserve", definitions.startingReserve);
             if (const Json* target = reader.Find("practiceTarget"))
             {
                 definitions.target = ReadTarget(*target, "practiceTarget", context);

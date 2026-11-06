@@ -7,6 +7,7 @@
 #include "data/CombatData.h"
 #include "data/EnemyData.h"
 #include "data/HealthData.h"
+#include "data/ItemData.h"
 #include "data/NavigationTuning.h"
 #include "navigation/NavGrid.h"
 #include "debug/DebugCamera.h"
@@ -15,6 +16,7 @@
 #include "player/PlayerSounds.h"
 #include "render/Renderer.h"
 #include "ui/Hud.h"
+#include "ui/InventoryScreen.h"
 #include "ui/MainMenu.h"
 #include "data/RegionData.h"
 #include "world/CollisionWorld.h"
@@ -22,9 +24,11 @@
 #include "world/World.h"
 
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace game
@@ -103,6 +107,14 @@ namespace game
         bool showNavigation = false; // ...and the navigation grid and paths (F9 toggles it)
         bool showPerception = false; // ...and what the scavengers have noticed (F10 toggles it)
         bool peaceful = false;       // The scavengers never notice the player
+        std::vector<std::pair<std::string, int>> givenItems; // ...carrying these too (item keys and how many)
+        std::optional<int> openInventory; // ...and to look at the inventory screen: open, this slot chosen (+100: read)
+        std::optional<Vector2> startNeeds; // ...and hunger and thirst: start with this much energy and water
+
+        // Where the game is saved (empty: saves/save.json beside data/).
+        std::string saveFile;
+        bool continueSave = false; // Development: start from the save (as Continue does)
+        std::uint64_t restAtFrame = 0; // Development: rest at the nearest safe location on this frame (0 = never)
         // ...and to watch a character (the Nth, not counting the player): the
         // fly camera follows it, at this angle round from its front (degrees,
         // positive to its left) and distance (metres).
@@ -135,7 +147,19 @@ namespace game
         void UpdatePlaying(float frameSeconds);
         void ChangeState(GameState next);
         bool BuildWorld();
-        void RespawnPlayer();       // At the spawn point, whole again, with a fresh rifle
+        void TryAgain();            // After dying: back to the save, or (with none) the start
+        void StartOver();           // The region from the start: the world as it was built
+        void ResetPlay();           // Forgets what was under way (inputs, the death, the last shot)
+        void GiveStartingKit();     // The starting inventory, and the starting weapon in the hands
+        void SetInventoryOpen(bool open, EntityID searching = InvalidEntity); // Searching: a container or body beside it
+        void GiveStartingNeeds(); // Energy and water as a person starts (or as --needs says)
+        void RestAt(EntityID place); // Saves there, unless the scavengers are hunting the player
+        bool LoadSave();             // Back to the last save (false: there is none, or it can't be read)
+        std::filesystem::path SavePath() const;
+        bool HasSave() const;
+        InventoryView PlayerInventoryView() const;
+        void CarryOut(const InventoryRequest& request); // What was asked for on the inventory screen
+        std::pair<Vector3, float> DropPlace() const;     // Where the player lays something down, and turned how
         bool PlayerDead() const;
         std::string CauseOfDeath() const;
         void HurtPlayer(const ScriptedInjury& injury);
@@ -165,6 +189,9 @@ namespace game
         DebugOverlay overlay;
         MainMenu mainMenu;
         Hud hud;
+        InventoryScreen inventoryScreen;
+        World builtWorld; // The world as the region built it: saves are laid over a copy of it
+        EntityID searching = InvalidEntity; // The container or body shown beside the inventory
 
         AssetCatalogue catalogue;
         RegionDefinition region;
@@ -173,6 +200,7 @@ namespace game
         CombatDefinitions combat;
         HealthDefinitions health;
         EnemyDefinitions enemies;
+        ItemDefinitions items;
         NavigationSettings navigationSettings;
         NavGrid navGrid;
         bool sendRequested = false;       // Debug: pressed since the last simulation step
@@ -188,8 +216,6 @@ namespace game
         bool reloadRequested = false;     // Pressed since the last simulation step
         bool aimHeld = false;
         bool hurtRequested = false;       // Debug: pressed since the last simulation step
-        Vector3 spawnPosition{ 0.0f, 0.0f, 0.0f }; // Where the player starts (and starts again after dying)
-        float spawnYaw = 0.0f;
         double spawnTime = 0.0;           // Simulation time the player last started
         double deathTime = -1.0;          // Simulation time the player died (negative while alive)
 

@@ -7,7 +7,8 @@
 // in degrees. Boxes: "position" is the centre ("visible": false makes a box
 // collision only). Doors: "position" is the bottom of the hinge edge, the
 // door extends along +X, and "model" draws it with a model instead of a box.
-// Containers: "position" is the centre of the bottom face, "size" is the body
+// Items ("item", a key from items.json, and "quantity"): "position" is where
+// it rests. Containers: "position" is the centre of the bottom face, "size" is the body
 // without its lid, and the front faces +Z; "model" draws the body with that
 // model and the lid with "<model>_lid", which turns on "hinge" (the lid's own
 // back bottom edge, relative to "position").
@@ -40,9 +41,14 @@
         // Front door, hinged on the left of the doorway, swinging inwards
         { "type": "door", "model": "farmhouse_door", "position": [ -0.6, 0.54, 2.9 ], "size": [ 1.2, 2.2, 0.08 ], "color": "#4a382c" },
 
-        // A chest against the back wall, with something in it (items 1 and 2)
+        // A chest against the back wall, with something in it (items from items.json)
         { "type": "container", "model": "wooden_military_crate", "position": [ 2.0, 0.54, -2.4 ], "size": [ 1.24, 0.42, 0.52 ],
-          "hinge": [ 0.0, 0.4132, -0.2348 ], "contents": [ [ 1, 2 ], [ 2, 1 ] ] },
+          "hinge": [ 0.0, 0.4132, -0.2348 ], "contents": [ [ "ammo_792", 10 ], [ "bandage", 2 ] ] },
+
+        // Left lying about: a note on the floor inside, a tin on the porch, a jug by the car
+        { "type": "item", "item": "note_farmhouse", "position": [ -2.4, 0.54, -1.6 ], "yaw": 25 },
+        { "type": "item", "item": "canned_beans", "position": [ 1.4, 0.54, 4.4 ] },
+        { "type": "item", "item": "water_jug", "position": [ -7.4, 0.0, 6.9 ], "yaw": 60, "onGround": true },
 
         // An empty supply crate by the porch
         { "type": "container", "model": "wooden_crate_01", "position": [ 3.2, 0.0, 5.3 ], "yaw": -20, "size": [ 0.82, 0.32, 0.41 ],

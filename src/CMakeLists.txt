@@ -5,6 +5,7 @@ add_library(game_core STATIC
     ../data/EnemyData.h
     ../data/HealthData.h
     ../data/InteractionTuning.h
+    ../data/ItemData.h
     ../data/NavigationTuning.h
     ../data/PlayerTuning.h
     ../data/RegionData.h
@@ -57,6 +58,8 @@ add_library(game_core STATIC
     health/BodyHealth.h
     health/HealthLoader.cpp
     health/HealthLoader.h
+    health/Needs.cpp
+    health/Needs.h
     core/Application.cpp
     core/Application.h
     core/AssetPaths.cpp
@@ -75,10 +78,20 @@ add_library(game_core STATIC
     debug/DebugOverlay.h
     interaction/Interaction.cpp
     interaction/Interaction.h
+    items/Inventory.cpp
+    items/Inventory.h
+    items/ItemLoader.cpp
+    items/ItemLoader.h
+    items/ItemUse.cpp
+    items/ItemUse.h
+    items/Items.cpp
+    items/Items.h
     navigation/NavAgent.cpp
     navigation/NavAgent.h
     navigation/NavGrid.cpp
     navigation/NavGrid.h
+    save/SaveGame.cpp
+    save/SaveGame.h
     player/PlayerBody.cpp
     player/PlayerBody.h
     player/PlayerController.cpp
@@ -111,11 +124,19 @@ add_library(game_core STATIC
     render/TerrainRenderer.h
     render/ViewModel.cpp
     render/ViewModel.h
+    ui/BodyFigure.cpp
+    ui/BodyFigure.h
     ui/Hud.cpp
     ui/Hud.h
+    ui/InventoryScreen.cpp
+    ui/InventoryScreen.h
     ui/MainMenu.cpp
     ui/MainMenu.h
+    ui/UiFont.cpp
+    ui/UiFont.h
     world/CollisionWorld.cpp
+    world/Fog.cpp
+    world/Fog.h
     world/CollisionWorld.h
     world/ComponentStore.h
     world/Components.cpp

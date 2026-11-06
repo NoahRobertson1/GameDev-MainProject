@@ -1,0 +1,152 @@
+#pragma once
+
+// The save: a snapshot of everything in the world that can change, taken at
+// a safe location and put back on death (see docs and Application). It is
+// laid over the world as it was built (World::ResetTo), so what it does not
+// mention is as the region's data makes it. Things are named by their
+// StableId and items by their keys, never by entity numbers or hashes, so a
+// save still fits the world after the game is rebuilt.
+
+#include "animation/Skeleton.h"
+#include "data/HealthData.h"
+#include "data/ItemData.h"
+#include "world/Components.h"
+#include "world/Entity.h"
+
+#include <raylib.h>
+
+#include <array>
+#include <filesystem>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace game
+{
+    class World;
+
+    inline constexpr int SaveVersion = 1;
+
+    struct SavedStack
+    {
+        std::string item; // Its key (empty: an empty slot)
+        int quantity = 0;
+    };
+
+    struct SavedBody
+    {
+        struct Part
+        {
+            float current = 0.0f;
+            Bleeding bleeding = Bleeding::None;
+            float bleedingTime = 0.0f;
+            bool fractured = false;
+        };
+        std::array<Part, BodyPartCount> parts{};
+        bool dead = false;
+        DamageKind causeOfDeath = DamageKind::Bullet;
+        BodyPart fatalPart = BodyPart::Thorax;
+        std::uint32_t hits = 0;
+        BodyPart lastHitPart = BodyPart::Thorax;
+        std::uint32_t randomState = 0;
+    };
+
+    struct SavedInventory
+    {
+        std::vector<SavedStack> slots;
+        std::string weapon; // In the hands (an item key; empty: none)
+    };
+
+    struct SavedFirearm
+    {
+        bool held = false;
+        int magazine = 0;
+        bool chambered = false;
+    };
+
+    // A body gone limp, as it lies.
+    struct SavedRagdoll
+    {
+        std::vector<Vector3> points;
+        std::vector<BoneTransform> pose;
+        Matrix modelToWorld{};
+    };
+
+    struct SavedPlayer
+    {
+        Vector3 position{ 0.0f, 0.0f, 0.0f };
+        float yaw = 0.0f;
+        float pitch = 0.0f;
+        bool crouched = false;
+        SavedBody body;
+        Needs needs;
+        SavedInventory inventory;
+        SavedFirearm firearm;
+    };
+
+    struct SavedCharacter
+    {
+        std::string id;
+        Vector3 position{ 0.0f, 0.0f, 0.0f };
+        float yaw = 0.0f;
+        SavedBody body;
+        std::optional<SavedInventory> inventory; // What they carry (the scavengers)
+        SavedFirearm firearm;
+        std::optional<SavedRagdoll> ragdoll;     // Dead, as they lie
+    };
+
+    struct SavedDoor
+    {
+        std::string id;
+        bool open = false;
+        float angle = 0.0f;
+    };
+
+    struct SavedContainer
+    {
+        std::string id;
+        bool searched = false;
+        std::vector<SavedStack> contents;
+    };
+
+    // Something lying about: placed there by the region, or dropped since.
+    struct SavedPickup
+    {
+        SavedStack stack;
+        int loadedRounds = 0;
+        Vector3 position{ 0.0f, 0.0f, 0.0f };
+        Vector3 rotation{ 0.0f, 0.0f, 0.0f };
+    };
+
+    struct SaveGame
+    {
+        int version = SaveVersion;
+        std::string region;      // The region file it was made in
+        std::string place;       // Where it was made (the safe location's StableId, if any)
+        double playedSeconds = 0.0;
+        SavedPlayer player;
+        std::vector<SavedCharacter> characters;
+        std::vector<SavedDoor> doors;
+        std::vector<SavedContainer> containers;
+        std::vector<SavedPickup> pickups;
+    };
+
+    // Takes the snapshot.
+    SaveGame CaptureSave(const World& world, EntityID player, const ItemDefinitions& items);
+
+    // Lays a save over the world, which should be as it was built (see
+    // World::ResetTo). Returns what could not be put back (things the save
+    // names that the world no longer has), for the log.
+    std::vector<std::string> ApplySave(World& world, EntityID player, const SaveGame& save, const ItemDefinitions& items);
+
+    // As JSON, and back (std::nullopt with `error` set if it is not a save
+    // this version of the game can read).
+    std::string SaveToJson(const SaveGame& save);
+    std::optional<SaveGame> SaveFromJson(std::string_view json, std::string& error);
+
+    // On disk. Written to a temporary file first and then moved over the old
+    // save, so a crash part way never leaves a broken one.
+    bool WriteSaveFile(const std::filesystem::path& file, const SaveGame& save, std::string& error);
+    std::optional<SaveGame> ReadSaveFile(const std::filesystem::path& file, std::string& error);
+}

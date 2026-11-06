@@ -60,18 +60,28 @@ namespace game
             {
                 object.type = LocationObjectType::Character;
             }
+            else if (type == "item")
+            {
+                object.type = LocationObjectType::Item;
+            }
+            else if (type == "rest")
+            {
+                object.type = LocationObjectType::Rest;
+            }
             else if (!context.Failed())
             {
-                context.Fail(Join(path, "type"), "expected \"box\", \"model\", \"door\", \"container\", \"target\" or \"character\"");
+                context.Fail(Join(path, "type"),
+                             "expected \"box\", \"model\", \"door\", \"container\", \"target\", \"character\", \"item\" or \"rest\"");
                 return;
             }
+            object.id = reader.String("id", {});
 
             object.position = reader.Vec3("position", object.position, true);
             const Vector3 degrees = reader.Vec3("rotation", { 0.0f, 0.0f, 0.0f });
             object.rotation = { degrees.x * DegreesToRadians, degrees.y * DegreesToRadians, degrees.z * DegreesToRadians };
             object.rotation.y = reader.Angle("yaw", object.rotation.y); // Shorthand for rotation [0, yaw, 0]
             const bool needsSize = object.type != LocationObjectType::Model && object.type != LocationObjectType::Target &&
-                                   object.type != LocationObjectType::Character;
+                                   object.type != LocationObjectType::Character && object.type != LocationObjectType::Item;
             object.size = reader.Vec3("size", object.size, needsSize);
             object.scale = reader.Number("scale", object.scale);
             object.color = reader.Colour("color", object.color);
@@ -84,6 +94,12 @@ namespace game
                 object.hinge = reader.Vec3("hinge", {});
             }
             object.onGround = reader.Boolean("onGround", object.type == LocationObjectType::Target || object.type == LocationObjectType::Character);
+            object.item = reader.String("item", {}, object.type == LocationObjectType::Item);
+            object.quantity = reader.Integer("quantity", object.quantity);
+            if (!context.Failed() && object.quantity < 1)
+            {
+                context.Fail(Join(path, "quantity"), "must be at least 1");
+            }
             object.walkRadius = reader.Number("walkRadius", object.walkRadius);
             object.walkSpeed = reader.Number("walkSpeed", object.walkSpeed);
             object.crouched = reader.Boolean("crouched", object.crouched);
@@ -97,13 +113,34 @@ namespace game
                 object.material = reader.Material("material", SurfaceMaterial::Wood);
             }
             reader.ForEach("contents", [&](const Json& element, const std::string& elementPath) {
-                if (!element.is_array() || element.size() != 2 || !element[0].is_number_integer() || !element[1].is_number_integer())
+                if (!element.is_array() || element.size() != 2 || !element[0].is_string() || !element[1].is_number_integer() ||
+                    element[1].get<int>() < 1)
                 {
-                    context.Fail(elementPath, "expected [item, quantity]");
+                    context.Fail(elementPath, "expected [\"item key\", quantity]");
                     return;
                 }
-                object.contents.push_back({ element[0].get<ItemID>(), element[1].get<int>() });
+                object.contents.emplace_back(element[0].get<std::string>(), element[1].get<int>());
             });
+            object.slots = reader.Integer("slots", object.slots);
+            if (object.slots < 0)
+            {
+                context.Fail(Join(path, "slots"), "must not be negative");
+            }
+            object.radius = reader.Number("radius", object.radius);
+            if (!context.Failed() && object.type == LocationObjectType::Rest && object.radius <= 0.0f)
+            {
+                context.Fail(Join(path, "radius"), "must be more than 0");
+            }
+            if (!object.id.empty())
+            {
+                for (const LocationObject& other : location.objects)
+                {
+                    if (other.id == object.id && !context.Failed())
+                    {
+                        context.Fail(Join(path, "id"), "\"" + object.id + "\" is already another object's");
+                    }
+                }
+            }
 
             if (object.solid && object.type == LocationObjectType::Box && (object.rotation.x != 0.0f || object.rotation.z != 0.0f))
             {

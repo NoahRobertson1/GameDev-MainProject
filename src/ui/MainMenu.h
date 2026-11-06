@@ -2,8 +2,8 @@
 
 #include <raylib.h>
 
-#include <array>
 #include <string>
+#include <vector>
 
 namespace game
 {
@@ -12,22 +12,49 @@ namespace game
     enum class MainMenuChoice
     {
         None,
-        Play,
+        Resume,   // Back to the game left for the menu
+        Continue, // From the save
+        NewGame,  // The region from the start (the save is lost)
         Quit
     };
 
-    // Title screen shown before entering the world. Buttons can be chosen with
-    // the mouse or with the keyboard (up/down + Enter).
+    // The keys and mouse this frame, as the menu needs them (so it can be
+    // driven without a window, in the tests).
+    struct MenuInput
+    {
+        bool up = false;
+        bool down = false;
+        bool confirm = false;
+        bool back = false;  // Esc
+        Vector2 mouse{ 0.0f, 0.0f };
+        bool mouseMoved = false;
+        bool clicked = false;
+        Vector2 screen{ 1280.0f, 720.0f };
+    };
+
+    // Title screen shown before entering the world, and when leaving it
+    // (Esc). Buttons can be chosen with the mouse or with the keyboard
+    // (up/down + Enter). Starting a new game over a save asks first.
     class MainMenu
     {
     public:
         explicit MainMenu(std::string title);
 
+        // Which buttons there are: Resume while a game is under way (the
+        // player alive), Continue while there is a save.
+        void SetOptions(bool inProgress, bool hasSave);
+
         // Returns the button the player chose this frame, or None.
         MainMenuChoice Update(const Input& input);
+        MainMenuChoice Update(const MenuInput& input);
 
         // Call between BeginDrawing() and EndDrawing().
         void Draw() const;
+
+        // The buttons shown now, and where (for the tests).
+        std::vector<std::string> Labels() const;
+        static Rectangle ButtonBounds(int index, Vector2 screen);
+        bool Confirming() const { return confirming; }
 
     private:
         struct Button
@@ -36,15 +63,12 @@ namespace game
             MainMenuChoice choice;
         };
 
-        static constexpr std::array<Button, 2> Buttons{ {
-            { "Play Game", MainMenuChoice::Play },
-            { "Quit", MainMenuChoice::Quit },
-        } };
-
-        // Laid out from the current window size, so it follows window resizes.
-        static Rectangle ButtonBounds(int index);
+        std::vector<Button> Buttons() const;
 
         std::string title;
+        bool inProgress = false;
+        bool hasSave = false;
+        bool confirming = false; // A new game was asked for over a save: sure?
         int selected = 0;
     };
 }

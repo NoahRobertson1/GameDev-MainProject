@@ -28,7 +28,10 @@
         // Shooting east down a level lane, 20 m from the spawn point.
         { "file": "locations/practice_range.json", "position": [ 30, 50 ], "yaw": -90 },
         // Deep in the trees north-east of the farm, off the road.
-        { "file": "locations/forest_camp.json", "position": [ 55, -75 ], "yaw": 20 }
+        { "file": "locations/forest_camp.json", "position": [ 55, -75 ], "yaw": 20 },
+        // The safe location: a hunter's hut in the trees just behind the
+        // spawn point, its doorway facing the road.
+        { "file": "locations/hunters_hut.json", "position": [ -36, 74 ], "yaw": 70 }
     ],
 
     "roads": [

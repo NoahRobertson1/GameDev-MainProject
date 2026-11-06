@@ -514,7 +514,7 @@ namespace game
             CHECK(combat->rifle.magazineCapacity == 5);
             CHECK(combat->rifle.viewModel == "k98k");
             CHECK(Near(combat->rifle.hipSpread, 2.0f * 3.14159265f / 180.0f, 1e-4f)); // Degrees in the file
-            CHECK(combat->startingReserve > 0);
+            CHECK(combat->rifle.item == "k98k");
             // Two body hits defeat a practice target, one does not.
             CHECK(combat->rifle.damage < combat->target.health);
             CHECK(combat->rifle.damage * 2.0f >= combat->target.health);
@@ -529,7 +529,7 @@ namespace game
         CHECK(messages.error.find("magazineCapacity") != std::string::npos);
 
         LoadMessages missing;
-        CHECK(!ParseCombatDefinitions(R"({ "startingReserve": 3 })", "weapons.json", missing));
+        CHECK(!ParseCombatDefinitions(R"({ "practiceTarget": {} })", "weapons.json", missing));
         CHECK(missing.error.find("rifle") != std::string::npos);
 
         LoadMessages typo;

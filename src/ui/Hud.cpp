@@ -1,5 +1,7 @@
 #include "ui/Hud.h"
 
+#include "ui/UiFont.h"
+
 #include <raylib.h>
 
 #include <algorithm>
@@ -30,36 +32,7 @@ namespace game
         constexpr Color PromptColor{ 235, 232, 220, 255 };
         constexpr Color KeyBackground{ 30, 30, 28, 190 };
         constexpr Color TextShadow{ 0, 0, 0, 160 };
-
-        // Body parts: whole, half gone, nearly gone; destroyed parts are black.
-        constexpr Color HealthyColor{ 196, 204, 186, 255 };
-        constexpr Color HurtColor{ 222, 178, 72, 255 };
-        constexpr Color CriticalColor{ 196, 48, 36, 255 };
-        constexpr Color DestroyedColor{ 18, 16, 16, 255 };
         constexpr Color BleedingColor{ 200, 20, 20, 255 };
-        constexpr Color OutlineColor{ 10, 10, 10, 255 };
-
-        // The body figure, seen from behind (the left arm on the left), in
-        // units of a 60 x 122 box.
-        struct PartShape
-        {
-            float x, y, width, height;
-            bool round; // The head
-        };
-        constexpr std::array<PartShape, BodyPartCount> Shapes{ {
-            { 21.0f, 0.0f, 18.0f, 18.0f, true },   // Head
-            { 17.0f, 21.0f, 26.0f, 31.0f, false }, // Thorax
-            { 18.0f, 54.0f, 24.0f, 20.0f, false }, // Stomach
-            { 4.0f, 22.0f, 11.0f, 46.0f, false },  // Left arm
-            { 45.0f, 22.0f, 11.0f, 46.0f, false }, // Right arm
-            { 17.0f, 76.0f, 12.0f, 46.0f, false }, // Left leg
-            { 31.0f, 76.0f, 12.0f, 46.0f, false }, // Right leg
-        } };
-        constexpr float FigureWidth = 60.0f;
-        constexpr float FigureHeight = 122.0f;
-
-        constexpr std::array<const char*, BodyPartCount> PartNames{ "head", "thorax", "stomach", "left arm",
-                                                                    "right arm", "left leg", "right leg" };
 
         Color WithAlpha(Color color, float alpha)
         {
@@ -68,26 +41,17 @@ namespace game
 
         void DrawShadowedText(const char* text, int x, int y, int fontSize, Color color)
         {
-            DrawText(text, x + 1, y + 1, fontSize, Color{ TextShadow.r, TextShadow.g, TextShadow.b,
+            DrawUiText(text, x + 1, y + 1, fontSize, Color{ TextShadow.r, TextShadow.g, TextShadow.b,
                                                           static_cast<unsigned char>(TextShadow.a * color.a / 255) });
-            DrawText(text, x, y, fontSize, color);
-        }
-
-        Color PartColor(const HudBodyPart& part)
-        {
-            if (part.fraction <= 0.0f)
-            {
-                return DestroyedColor;
-            }
-            const float f = std::clamp(part.fraction, 0.0f, 1.0f);
-            return f >= 0.5f ? ColorLerp(HurtColor, HealthyColor, (f - 0.5f) * 2.0f) : ColorLerp(CriticalColor, HurtColor, f * 2.0f);
+            DrawUiText(text, x, y, fontSize, color);
         }
 
         bool Hurt(const HudStatus& status)
         {
-            return std::any_of(status.body.begin(), status.body.end(), [](const HudBodyPart& part) {
-                return part.fraction < 1.0f || part.bleeding != Bleeding::None || part.fractured;
-            });
+            return !NeedsConditions(status.needs).empty() ||
+                   std::any_of(status.body.begin(), status.body.end(), [](const HudBodyPart& part) {
+                       return part.fraction < 1.0f || part.bleeding != Bleeding::None || part.fractured;
+                   });
         }
 
         bool Changed(const HudStatus& a, const HudStatus& b)
@@ -101,7 +65,8 @@ namespace game
                     return true;
                 }
             }
-            return a.hits != b.hits;
+            return a.hits != b.hits || a.needs.hungry != b.needs.hungry || a.needs.starving != b.needs.starving ||
+                   a.needs.thirsty != b.needs.thirsty || a.needs.dehydrated != b.needs.dehydrated;
         }
 
         // A red glow round the edges of the screen.
@@ -150,53 +115,6 @@ namespace game
         }
     }
 
-    void Hud::DrawBody(const HudStatus& status, float x, float y, float scale, float alpha) const
-    {
-        const float pulse = 0.6f + 0.4f * std::sin(time * 6.0f);
-        for (std::size_t i = 0; i < BodyPartCount; ++i)
-        {
-            const PartShape& shape = Shapes[i];
-            const HudBodyPart& part = status.body[i];
-            const Rectangle box{ x + shape.x * scale, y + shape.y * scale, shape.width * scale, shape.height * scale };
-            const Color fill = WithAlpha(PartColor(part), alpha);
-            const Color outline = WithAlpha(part.fraction <= 0.0f ? CriticalColor : OutlineColor, alpha);
-            if (shape.round)
-            {
-                const Vector2 centre{ box.x + box.width * 0.5f, box.y + box.height * 0.5f };
-                DrawCircleV(centre, box.width * 0.5f, fill);
-                DrawCircleLinesV(centre, box.width * 0.5f, outline);
-            }
-            else
-            {
-                DrawRectangleRounded(box, 0.35f, 4, fill);
-                DrawRectangleRoundedLinesEx(box, 0.35f, 4, std::max(1.0f, scale), outline);
-            }
-
-            // A broken bone: a white crack across the limb.
-            if (part.fractured)
-            {
-                const Vector2 from{ box.x + box.width * 0.15f, box.y + box.height * 0.45f };
-                const Vector2 middle{ box.x + box.width * 0.6f, box.y + box.height * 0.52f };
-                const Vector2 to{ box.x + box.width * 0.85f, box.y + box.height * 0.6f };
-                const Vector2 bend{ box.x + box.width * 0.45f, box.y + box.height * 0.56f };
-                for (const auto& [colour, width] : { std::pair{ OutlineColor, 3.5f }, std::pair{ Color{ 245, 245, 240, 255 }, 1.6f } })
-                {
-                    DrawLineEx(from, bend, width * scale, WithAlpha(colour, alpha));
-                    DrawLineEx(bend, middle, width * scale, WithAlpha(colour, alpha));
-                    DrawLineEx(middle, to, width * scale, WithAlpha(colour, alpha));
-                }
-            }
-            // Bleeding: a pulsing drop on the part (bigger for a heavy bleed).
-            if (part.bleeding != Bleeding::None)
-            {
-                const float radius = (part.bleeding == Bleeding::Heavy ? 4.5f : 3.0f) * scale;
-                const Vector2 centre{ box.x + box.width * 0.5f, box.y + box.height * (shape.round ? 0.5f : 0.3f) };
-                DrawCircleV(centre, radius + scale, WithAlpha(OutlineColor, alpha));
-                DrawCircleV(centre, radius, WithAlpha(BleedingColor, alpha * pulse));
-            }
-        }
-    }
-
     void Hud::Draw(const std::string& prompt, const std::string& interactKey, const HudStatus& status) const
     {
         const int centreX = GetScreenWidth() / 2;
@@ -212,13 +130,25 @@ namespace game
             DrawCircle(centreX, centreY, 2.0f, CrosshairColor);
         }
 
+        if (status.useProgress >= 0.0f)
+        {
+            // Using something: a thin bar filling under the middle of the view.
+            constexpr int BarWidth = 120;
+            constexpr int BarHeight = 4;
+            const int x = centreX - BarWidth / 2;
+            const int y = centreY + 36;
+            DrawRectangle(x - 1, y - 1, BarWidth + 2, BarHeight + 2, Color{ 0, 0, 0, 140 });
+            DrawRectangle(x, y, static_cast<int>(static_cast<float>(BarWidth) * std::clamp(status.useProgress, 0.0f, 1.0f)), BarHeight,
+                          CrosshairColor);
+        }
+
         if (status.firearm)
         {
             // Bottom right: "4 + 1" (magazine + chamber) over the loose rounds carried.
             const std::string loaded = status.chambered ? std::format("{} + 1", status.magazine) : std::to_string(status.magazine);
             const std::string reserve = std::format("{} spare", status.reserve);
-            const int loadedWidth = MeasureText(loaded.c_str(), AmmoFontSize);
-            const int reserveWidth = MeasureText(reserve.c_str(), AmmoLabelFontSize);
+            const int loadedWidth = MeasureUiText(loaded.c_str(), AmmoFontSize);
+            const int reserveWidth = MeasureUiText(reserve.c_str(), AmmoLabelFontSize);
             const int right = GetScreenWidth() - Margin;
             const int bottom = GetScreenHeight() - Margin;
             DrawShadowedText(loaded.c_str(), right - loadedWidth, bottom - AmmoFontSize - AmmoLabelFontSize - 4, AmmoFontSize,
@@ -245,45 +175,29 @@ namespace game
             {
                 const float scale = std::max(0.75f, static_cast<float>(GetScreenHeight()) / 720.0f) * BodyScale;
                 const float x = static_cast<float>(Margin);
-                const float y = static_cast<float>(GetScreenHeight() - Margin) - FigureHeight * scale;
-                std::vector<std::pair<std::string, Color>> lines;
-                for (std::size_t i = 0; i < BodyPartCount; ++i)
+                const float y = static_cast<float>(GetScreenHeight() - Margin) - BodyFigureHeight * scale;
+                std::vector<std::pair<std::string, Color>> lines = BodyConditions(status.body);
+                for (auto& line : NeedsConditions(status.needs))
                 {
-                    const HudBodyPart& part = status.body[i];
-                    if (part.bleeding == Bleeding::Heavy)
-                    {
-                        lines.emplace_back(std::format("Heavy bleeding: {}", PartNames[i]), Color{ 235, 80, 70, 255 });
-                    }
-                    else if (part.bleeding == Bleeding::Light)
-                    {
-                        lines.emplace_back(std::format("Bleeding: {}", PartNames[i]), Color{ 225, 130, 110, 255 });
-                    }
-                    if (part.fractured)
-                    {
-                        lines.emplace_back(std::format("Fracture: {}", PartNames[i]), PromptColor);
-                    }
-                    if (part.fraction <= 0.0f)
-                    {
-                        lines.emplace_back(std::format("Destroyed: {}", PartNames[i]), Color{ 160, 156, 150, 255 });
-                    }
+                    lines.push_back(std::move(line));
                 }
                 const std::string total = std::format("{:.0f} / {:.0f}", std::ceil(status.health), status.maxHealth);
 
                 // A dark panel behind it all, so it reads over a bright view.
-                int textWidth = MeasureText(total.c_str(), AmmoFontSize);
+                int textWidth = MeasureUiText(total.c_str(), AmmoFontSize);
                 for (const auto& [text, colour] : lines)
                 {
-                    textWidth = std::max(textWidth, MeasureText(text.c_str(), ConditionFontSize));
+                    textWidth = std::max(textWidth, MeasureUiText(text.c_str(), ConditionFontSize));
                 }
-                const int textX = static_cast<int>(x + (FigureWidth + 12.0f) * scale);
+                const int textX = static_cast<int>(x + (BodyFigureWidth + 12.0f) * scale);
                 const float textHeight = static_cast<float>(AmmoFontSize + 6 + static_cast<int>(lines.size()) * (ConditionFontSize + 4));
-                const float panelTop = std::min(y, y + FigureHeight * scale - textHeight) - 8.0f;
+                const float panelTop = std::min(y, y + BodyFigureHeight * scale - textHeight) - 8.0f;
                 const Rectangle panel{ x - 8.0f, panelTop, static_cast<float>(textX + textWidth) - x + 16.0f,
-                                       y + FigureHeight * scale + 8.0f - panelTop };
+                                       y + BodyFigureHeight * scale + 8.0f - panelTop };
                 DrawRectangleRounded(panel, 0.08f, 6, WithAlpha(Color{ 0, 0, 0, 110 }, alpha));
-                DrawBody(status, x, y, scale, alpha);
+                DrawBodyFigure(status.body, x, y, scale, alpha, time);
 
-                int textY = static_cast<int>(y + FigureHeight * scale) - ConditionFontSize;
+                int textY = static_cast<int>(y + BodyFigureHeight * scale) - ConditionFontSize;
                 for (auto line = lines.rbegin(); line != lines.rend(); ++line)
                 {
                     DrawShadowedText(line->first.c_str(), textX, textY, ConditionFontSize, WithAlpha(line->second, alpha));
@@ -296,15 +210,15 @@ namespace game
         if (!prompt.empty())
         {
             // [E] Open door
-            const int keyWidth = MeasureText(interactKey.c_str(), PromptFontSize) + 12;
-            const int textWidth = MeasureText(prompt.c_str(), PromptFontSize);
+            const int keyWidth = MeasureUiText(interactKey.c_str(), PromptFontSize) + 12;
+            const int textWidth = MeasureUiText(prompt.c_str(), PromptFontSize);
             const int totalWidth = keyWidth + 8 + textWidth;
             const int x = centreX - totalWidth / 2;
             const int y = centreY + 28;
 
             DrawRectangle(x, y - 4, keyWidth, PromptFontSize + 8, KeyBackground);
             DrawRectangleLines(x, y - 4, keyWidth, PromptFontSize + 8, PromptColor);
-            DrawText(interactKey.c_str(), x + 6, y, PromptFontSize, PromptColor);
+            DrawUiText(interactKey.c_str(), x + 6, y, PromptFontSize, PromptColor);
             DrawShadowedText(prompt.c_str(), x + keyWidth + 8, y, PromptFontSize, PromptColor);
         }
 
@@ -312,7 +226,7 @@ namespace game
         {
             const float alpha = std::min(1.0f, messageSecondsLeft / MessageFadeSeconds);
             const Color color{ PromptColor.r, PromptColor.g, PromptColor.b, static_cast<unsigned char>(255.0f * alpha) };
-            const int width = MeasureText(message.c_str(), MessageFontSize);
+            const int width = MeasureUiText(message.c_str(), MessageFontSize);
             DrawShadowedText(message.c_str(), centreX - width / 2, GetScreenHeight() - 90, MessageFontSize, color);
         }
     }
@@ -341,7 +255,7 @@ namespace game
         int y = static_cast<int>(static_cast<float>(height) * 0.2f);
 
         const auto centred = [&](const std::string& line, int size, Color color) {
-            DrawShadowedText(line.c_str(), (width - MeasureText(line.c_str(), size)) / 2, y, size, WithAlpha(color, text));
+            DrawShadowedText(line.c_str(), (width - MeasureUiText(line.c_str(), size)) / 2, y, size, WithAlpha(color, text));
             y += size + static_cast<int>(12.0f * scale);
         };
         centred("YOU DIED", titleSize, Color{ 210, 40, 32, 255 });
@@ -353,10 +267,58 @@ namespace game
         if (status.hasBody)
         {
             const float bodyScale = 1.4f * scale;
-            DrawBody(status, (static_cast<float>(width) - FigureWidth * bodyScale) * 0.5f, static_cast<float>(y) + 16.0f * scale,
-                     bodyScale, text);
-            y += static_cast<int>((FigureHeight + 40.0f) * bodyScale);
+            DrawBodyFigure(status.body, (static_cast<float>(width) - BodyFigureWidth * bodyScale) * 0.5f, static_cast<float>(y) + 16.0f * scale,
+                     bodyScale, text, time);
+            y += static_cast<int>((BodyFigureHeight + 40.0f) * bodyScale);
         }
-        centred("[Enter] Try again        [Esc] Main menu", smallSize, PromptColor);
+
+        // Buttons, once the rest has faded in.
+        if (death.secondsSinceDeath >= DeathButtonsAfter)
+        {
+            const Vector2 screen{ static_cast<float>(width), static_cast<float>(height) };
+            const int size = static_cast<int>(20.0f * scale);
+            for (int i = 0; i < 2; ++i)
+            {
+                const Rectangle bounds = DeathButton(i, screen);
+                const bool hovered = CheckCollisionPointRec(death.mouse, bounds);
+                DrawRectangleRec(bounds, hovered ? Color{ 78, 96, 70, 230 } : Color{ 44, 52, 46, 200 });
+                DrawRectangleLinesEx(bounds, 1.0f, Color{ 120, 130, 110, 200 });
+                const char* label = i == 0 ? "Try again" : "Main menu";
+                DrawUiText(label, static_cast<int>(bounds.x + (bounds.width - static_cast<float>(MeasureUiText(label, size))) * 0.5f),
+                           static_cast<int>(bounds.y + (bounds.height - static_cast<float>(size)) * 0.5f), size, PromptColor);
+            }
+        }
+    }
+
+    Rectangle Hud::DeathButton(int index, Vector2 screen)
+    {
+        const float scale = screen.y / 720.0f;
+        const float width = 180.0f * scale;
+        const float height = 40.0f * scale;
+        const float gap = 20.0f * scale;
+        const float left = screen.x * 0.5f - width - gap * 0.5f + static_cast<float>(index) * (width + gap);
+        return { left, screen.y * 0.82f, width, height };
+    }
+
+    DeathChoice Hud::DeathButtonAt(Vector2 point, Vector2 screen)
+    {
+        if (CheckCollisionPointRec(point, DeathButton(0, screen)))
+        {
+            return DeathChoice::TryAgain;
+        }
+        if (CheckCollisionPointRec(point, DeathButton(1, screen)))
+        {
+            return DeathChoice::MainMenu;
+        }
+        return DeathChoice::None;
+    }
+
+    void Hud::Reset()
+    {
+        seenStatus = false;
+        damageFlash = 0.0f;
+        bodyHighlight = 0.0f;
+        message.clear();
+        messageSecondsLeft = 0.0f;
     }
 }

@@ -17,6 +17,7 @@ namespace game
         const EntityID entity = world.CreateEntity();
         world.Transforms().Set(entity, Transform{ position });
         world.ItemPickups().Set(entity, ItemPickup{ stack });
+        world.Interactables().Set(entity, Interactable{ InteractionKind::Pickup, DefaultInteractionTuning.pickupReach });
         return entity;
     }
 
