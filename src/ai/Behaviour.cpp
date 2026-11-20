@@ -1,5 +1,6 @@
 #include "ai/Behaviour.h"
 
+#include "ai/Groups.h"
 #include "ai/Perception.h"
 #include "combat/Firearms.h"
 #include "core/Log.h"
@@ -33,6 +34,7 @@ namespace game
         constexpr float RecoilLoss = 0.7f;    // Seconds of settled aim a shot's recoil costs
         constexpr float LostInOpen = 1.5f;    // Seconds without seeing the player, standing in the open, before it takes cover
         constexpr float GiveUpOnCover = 15.0f; // Seconds running to cover before it settles where it is
+        constexpr float FallBackFor = 90.0f;   // ...and running home, its group having fallen back
 
         float NextRandom(std::uint32_t& state)
         {
@@ -121,6 +123,7 @@ namespace game
             case BrainState::ToCover: return "taking cover";
             case BrainState::InCover: return "in cover";
             case BrainState::Search: return "searching";
+            case BrainState::FallBack: return "falling back";
             case BrainState::Dead: return "dead";
             }
             return "?";
@@ -158,6 +161,8 @@ namespace game
             {
             case BrainState::Calm:
                 // Back to its patrol (from the nearest point), or to wandering.
+                brain.flanked = false;
+                brain.fellBack = false;
                 c.agent.route = brain.route;
                 c.agent.running = false;
                 c.agent.crouched = false;
@@ -178,7 +183,7 @@ namespace game
                 }
                 break;
             case BrainState::Investigate:
-                SendTo(c.world, c.entity, c.perception.lastKnown, false);
+                SendTo(c.world, c.entity, c.perception.known.position, false);
                 brain.pause = brain.definition.investigateLook;
                 break;
             case BrainState::Engage:
@@ -188,7 +193,18 @@ namespace game
             case BrainState::ToCover:
             {
                 const float radius = brain.definition.coverRadius * (brain.retreating ? 1.6f : 1.0f);
-                if (const std::optional<CoverSpot> cover = FindCover(c.grid, c.query, c.position, c.perception.lastKnown, radius,
+                // A flanker, once in each fight, goes for cover off to one side of them instead of the nearest.
+                Vector3 coverFrom = c.position;
+                if (RoleOf(c.world, c.entity) == GroupRole::Flanker && !brain.flanked && !brain.retreating)
+                {
+                    brain.flanked = true;
+                    const Vector3 side = FlankPoint(c.world, c.entity, c.perception.known.position);
+                    if (const int cell = c.grid.NearestWalkable(side, 6.0f); cell >= 0)
+                    {
+                        coverFrom = c.grid.CellCentre(cell);
+                    }
+                }
+                if (const std::optional<CoverSpot> cover = FindCover(c.grid, c.query, coverFrom, c.perception.known.position, radius,
                                                                      brain.definition.coverMinDistance, brain.lastCover,
                                                                      brain.retreating))
                 {
@@ -221,22 +237,58 @@ namespace game
                 break;
             case BrainState::Search:
             {
-                // Where they were last seen, then round about it.
+                // Where they are expected to have got to (on the way they were
+                // seen going), then round about it: wider the less sure it is.
+                const double now = c.world.GetSimulationTime();
+                const Vector3 expected = Expected(c.perception.known, c.perception.definition, now);
+                const float unsure = Uncertainty(c.perception.known, c.perception.definition, now);
+                const float radius = std::clamp(unsure, brain.definition.searchRadius, brain.definition.searchRadius * 3.0f);
                 brain.searchPoints.clear();
                 for (int i = 0; i < brain.definition.searchPoints; ++i)
                 {
                     const float angle = NextRandom(brain.randomState) * TwoPi;
-                    const float distance = brain.definition.searchRadius * (0.4f + 0.6f * NextRandom(brain.randomState));
-                    const Vector3 near{ c.perception.lastKnown.x + std::cos(angle) * distance, c.perception.lastKnown.y,
-                                        c.perception.lastKnown.z + std::sin(angle) * distance };
+                    const float distance = radius * (0.4f + 0.6f * NextRandom(brain.randomState));
+                    const Vector3 near{ expected.x + std::cos(angle) * distance, expected.y, expected.z + std::sin(angle) * distance };
                     const int cell = c.grid.NearestWalkable(near, 3.0f);
                     if (cell >= 0)
                     {
                         brain.searchPoints.push_back(c.grid.CellCentre(cell));
                     }
                 }
-                brain.searchPoints.insert(brain.searchPoints.begin(), c.perception.lastKnown);
+                if (const int cell = c.grid.NearestWalkable(expected, 3.0f); cell >= 0)
+                {
+                    brain.searchPoints.insert(brain.searchPoints.begin(), c.grid.CellCentre(cell));
+                }
+                else
+                {
+                    brain.searchPoints.insert(brain.searchPoints.begin(), c.perception.known.position);
+                }
                 std::reverse(brain.searchPoints.begin(), brain.searchPoints.end()); // Taken from the back
+                break;
+            }
+            case BrainState::FallBack:
+            {
+                // Home, to cover there from where they are thought to be (each to its own side of home).
+                const Group* group = GroupOf(c.world, c.entity);
+                Vector3 home = group != nullptr ? group->home : brain.home;
+                const float angle = static_cast<float>(c.entity) * 2.4f;
+                if (const int cell = c.grid.NearestWalkable({ home.x + std::cos(angle) * 4.0f, home.y, home.z + std::sin(angle) * 4.0f }, 5.0f);
+                    cell >= 0)
+                {
+                    home = c.grid.CellCentre(cell);
+                }
+                brain.cover = home;
+                brain.peekFrom = home;
+                brain.canPeek = true;
+                if (const std::optional<CoverSpot> cover = FindCover(c.grid, c.query, home, c.perception.known.position, brain.definition.coverRadius,
+                                                                     brain.definition.coverMinDistance, std::nullopt, false))
+                {
+                    brain.cover = cover->hide;
+                    brain.peekFrom = cover->peek;
+                    brain.canPeek = cover->canPeek;
+                }
+                brain.lastCover.reset();
+                SendTo(c.world, c.entity, brain.cover, true);
                 break;
             }
             case BrainState::Dead:
@@ -267,6 +319,9 @@ namespace game
                 {
                     Say(c, VoiceLine::Moving);
                 }
+                break;
+            case BrainState::FallBack:
+                Say(c, VoiceLine::Moving);
                 break;
             case BrainState::Search:
                 Say(c, VoiceLine::Searching);
@@ -426,6 +481,14 @@ namespace game
         std::size_t speaker = 0;
         world.Brains().ForEach([&](EntityID entity, Brain& brain) {
             brain.definition = enemies.behaviour;
+            if (const GroupMember* member = world.GroupMembers().Get(entity))
+            {
+                if (Group* group = world.Groups().Get(member->group))
+                {
+                    group->definition = enemies.group;
+                    group->waitLeft = enemies.group.homeWait; // At home to begin with
+                }
+            }
             brain.voice = voices.empty() ? std::string() : voices[speaker++ % voices.size()];
             Perception perception;
             perception.definition = enemies.perception;
@@ -519,7 +582,7 @@ namespace game
             }
 
             // What it aims at: the player's chest when it sees them, otherwise where it thinks they are.
-            Vector3 target = perception->lastKnown;
+            Vector3 target = perception->known.position;
             target.y += 1.2f;
             if (sees && controller != nullptr)
             {
@@ -536,9 +599,23 @@ namespace game
             bool wantReload = false;
             const float turnSpeed = perception->definition.turnSpeed;
 
+            // Its group has lost too many and fallen back: away from home, it breaks off and runs back there
+            // (once in a fight); at home it holds, and does not go out looking.
+            const Group* own = GroupOf(world, entity);
+            const bool holding = own != nullptr && own->fallenBack;
+            if (holding && alert && !brain.fellBack &&
+                (brain.state == BrainState::Engage || brain.state == BrainState::ToCover || brain.state == BrainState::InCover ||
+                 brain.state == BrainState::Search) &&
+                Flat(c.position, own->home) > own->definition.fallBackRadius)
+            {
+                brain.fellBack = true;
+                Enter(c, BrainState::FallBack);
+            }
+
             switch (brain.state)
             {
             case BrainState::Calm:
+            {
                 if (alert)
                 {
                     brain.sinceSeen = 0.0f; // Just found out: it gives them a while to show themselves
@@ -547,17 +624,71 @@ namespace game
                 }
                 if (perception->level == Awareness::Suspicious && perception->knowsWhere)
                 {
+                    if (perception->known.kind == InformationSource::Told && LeavesItToTheScout(world, entity))
+                    {
+                        // Only told of it, and the scout is going to look: it stops and watches that way.
+                        agent->hold = true;
+                        agent->hasDestination = false;
+                        agent->path.clear();
+                        Face(*body, c.position, perception->known.position, turnSpeed, deltaSeconds);
+                        break;
+                    }
                     Enter(c, BrainState::Investigate);
                     break;
                 }
-                if (brain.route.empty() && !agent->hasDestination)
+                // With its group: going where the group goes, and staying round where it has stopped.
+                if (const Group* group = GroupOf(world, entity); group != nullptr && IsLiving(world, group->leader))
+                {
+                    const bool moving = group->state == GroupState::Traveling || group->state == GroupState::Regrouping;
+                    const bool atHome = group->routeIndex == 0;
+                    if (moving)
+                    {
+                        // To its place: the leader ahead, the others in a column behind (running if left behind).
+                        bool wait = false;
+                        const Vector3 place = PlaceInGroup(world, entity, wait);
+                        agent->route.clear();
+                        agent->hold = wait;
+                        if (wait)
+                        {
+                            agent->hasDestination = false; // Standing till the others are up: nowhere to go meanwhile
+                            agent->path.clear();
+                        }
+                        const float away = Flat(place, c.position);
+                        const bool leads = group->leader == entity;
+                        if (!wait && away > (leads ? 1.0f : 2.0f) && (!agent->hasDestination || Flat(agent->destination, place) > 2.5f))
+                        {
+                            if (const int cell = grid.NearestWalkable(place, 5.0f); cell >= 0)
+                            {
+                                SendTo(world, entity, grid.CellCentre(cell), !leads && away > group->definition.catchUpDistance);
+                            }
+                        }
+                        break;
+                    }
+                    agent->hold = false;
+                    if (atHome && !brain.route.empty())
+                    {
+                        if (agent->route.empty())
+                        {
+                            Enter(c, BrainState::Calm); // Home again: back to its own patrol
+                        }
+                    }
+                    else
+                    {
+                        agent->route.clear(); // Stopped somewhere on the way: it wanders round there
+                    }
+                    brain.home = group->objective;
+                }
+                const bool stopped = agent->route.empty() && !brain.route.empty(); // On the group's round, away from its own patrol
+                const Group* with = GroupOf(world, entity);
+                const float wander = with != nullptr && with->routeIndex != 0 ? with->definition.stopRadius : behaviour.wanderRadius;
+                if ((brain.route.empty() || stopped) && !agent->hasDestination)
                 {
                     // Wandering: somewhere else round home, after a pause.
                     brain.pause -= deltaSeconds;
                     if (brain.pause <= 0.0f)
                     {
                         const float angle = NextRandom(brain.randomState) * TwoPi;
-                        const float distance = behaviour.wanderRadius * std::sqrt(NextRandom(brain.randomState));
+                        const float distance = wander * std::sqrt(NextRandom(brain.randomState));
                         const int cell = grid.NearestWalkable({ brain.home.x + std::cos(angle) * distance, brain.home.y,
                                                                 brain.home.z + std::sin(angle) * distance }, 3.0f);
                         if (cell >= 0)
@@ -568,6 +699,7 @@ namespace game
                     }
                 }
                 break;
+            }
 
             case BrainState::Investigate:
                 if (alert)
@@ -576,9 +708,9 @@ namespace game
                     Enter(c, sees ? BrainState::Engage : BrainState::ToCover);
                     break;
                 }
-                if (agent->hasDestination && Flat(agent->destination, perception->lastKnown) > 3.0f)
+                if (agent->hasDestination && Flat(agent->destination, perception->known.position) > 3.0f)
                 {
-                    SendTo(world, entity, perception->lastKnown, false); // Heard something else
+                    SendTo(world, entity, perception->known.position, false); // Heard something else
                 }
                 if (!agent->hasDestination)
                 {
@@ -713,7 +845,7 @@ namespace game
                         }
                     }
                 }
-                if (brain.sinceSeen > behaviour.lostSightTime && !brain.retreating)
+                if (brain.sinceSeen > behaviour.lostSightTime && !brain.retreating && !holding)
                 {
                     Enter(c, BrainState::Search);
                 }
@@ -754,10 +886,22 @@ namespace game
                         }
                         // Running to where they were last seen, then walking round about.
                         const Vector3 next = brain.searchPoints.back();
-                        SendTo(world, entity, next, Flat(next, perception->lastKnown) < 0.5f);
+                        SendTo(world, entity, next, Flat(next, perception->known.position) < 0.5f);
                         brain.searchPoints.pop_back();
                         brain.pause = behaviour.searchLook;
                     }
+                }
+                break;
+
+            case BrainState::FallBack:
+                agent->crouched = false;
+                if (!alert)
+                {
+                    Enter(c, BrainState::Calm);
+                }
+                else if (!agent->hasDestination || brain.stateTime > FallBackFor)
+                {
+                    Enter(c, BrainState::InCover); // Home (or as near as it got)
                 }
                 break;
 

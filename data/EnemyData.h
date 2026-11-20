@@ -77,10 +77,29 @@ namespace game
         float footstepSuspicion = 0.6f; // A footstep right beside it (less further off)
         float doorSuspicion = 0.7f;     // A door opened or shut nearby
         float heardError = 0.12f;       // Where a sound came from is only known to within this share of its distance
-        // Fighting together: one that can see the player calls out where
-        // they are to the others within this many metres. Further off, the
-        // others hear its shots and come towards it.
-        float callRadius = 50.0f;
+        // Fighting together: the members of a group pass on what they know
+        // when near one another (GroupDefinition); further off, and between
+        // groups, they hear each other's shots and come towards them.
+
+        // Information: what it knows of where the player is gets less sure
+        // with time, as they may have moved: its uncertainty (metres) is how
+        // far off it was when learned, plus driftSpeed for every second
+        // since, up to maxUncertainty. Something new is believed over what it
+        // has when it is no less sure. Confidence (0..1) is e^-(uncertainty /
+        // confidenceRange): 1 seen now, about a third once 25 m unsure.
+        float driftSpeed = 1.5f;        // Metres per second (a careful walk)
+        float maxUncertainty = 60.0f;
+        float confidenceRange = 25.0f;
+        float toldError = 3.0f;         // Told where by another: this much less exact than they knew it
+        float teammateShotError = 20.0f; // Another's shots heard: the player is somewhere about there, give or take this
+        float leadTime = 3.0f;          // Seen moving: for this long after, they are expected to have kept going that way
+
+        // Their dead: one lying within this far, in its central view and not
+        // hidden by anything (or the fog), is noticed at a look. Unless it is
+        // already alerted that alerts it: the player is, or was, somewhere
+        // within bodyError metres of there.
+        float bodySightRange = 30.0f;
+        float bodyError = 25.0f;
 
         // Memory: once alerted (it has seen the player clearly, been shot at,
         // or heard a shot), it knows something is up for this long after it
@@ -124,6 +143,44 @@ namespace game
         VoiceDefinition voice;          // The file's own "voice" section
     };
 
+    // How the members of a group work together (see ai/Groups).
+    struct GroupDefinition
+    {
+        // A member within this many metres of another passes on what it
+        // knows of the player (when it knows better), and how alarmed it is.
+        float shareRadius = 25.0f;
+
+        // Going somewhere together: the leader walks to the group's
+        // objective and the others follow in a loose column behind.
+        float formationSpacing = 3.0f;  // Metres between one row and the next (two abreast, 2 m either side)
+        float catchUpDistance = 10.0f;  // A follower this far from its place runs to it
+        float waitForDistance = 25.0f;  // The leader stops while a follower is further behind than this
+        float arriveRadius = 5.0f;      // The leader this near the objective: the group is there
+        float homeWait = 90.0f;         // Seconds it stays at home before setting off round its route...
+        float stopWait = 30.0f;         // ...and at each stop on the way (a route may say otherwise)
+        float stopRadius = 10.0f;       // At a stop, its members wander this far round it
+        // After a disturbance (something looked into, a fight, a search), once
+        // every member is calm again, they come back together on the leader
+        // before carrying on with what the group was doing.
+        float regroupRadius = 12.0f;    // All within this of the leader: together again
+        float regroupTime = 45.0f;      // ...or after this long, carrying on regardless
+
+        // Roles. The scout walks this far ahead of the leader when the
+        // group travels, and goes to look when the others have only been
+        // told of something (they stop and watch that way meanwhile). In a
+        // fight the flanker goes for cover off to one side of where the
+        // player is thought to be, about this far from them.
+        float scoutLead = 12.0f;
+        float flankDistance = 30.0f;
+
+        // Losses. Once its leader knows of this share of the group dead, it
+        // falls back: those further than fallBackRadius from home run back
+        // there, and from then on it stays at home (no more rounds) and holds
+        // there, not going out to search.
+        float fallBackLosses = 0.5f;
+        float fallBackRadius = 20.0f;
+    };
+
     // What each carries besides its rifle, found on the body once it is
     // dead: its spare rounds (BehaviourDefinition::reserveRounds) and each
     // of `items` by chance, in this many slots.
@@ -137,6 +194,7 @@ namespace game
     {
         PerceptionDefinition perception;
         BehaviourDefinition behaviour;
+        GroupDefinition group;
         CarriedDefinition carried;
     };
 }

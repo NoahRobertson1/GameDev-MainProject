@@ -314,3 +314,4 @@ The Karabiner 98k rifle held in first person (`assets/models/k98k/`: the rifle, 
 | claude-opus-5-5 | 2026-10-26 | I used the model to add a health system including bleeding and fractures, a death "animation", and a death screen. |
 | claude-opus-5-5 | 2026-10-27 | I used the model to overhaul many of the animations, add pathing to the AI, AI behavior including: finding cover, combat, and searching. It lastely added new audio such as grunts. |
 | claude-opus-5-5 | 2026-11-05 | I used the model to implement item definitions, inventory, looting, designated save locations, and save/load. I also had it update some AI behaviors. |
+| claude-opus-5-5 | 2026-11-19 | I used the model to implement group behavior between the enemies. |

@@ -35,7 +35,25 @@
         "footstepSuspicion": 0.6,
         "doorSuspicion": 0.7,
         "heardError": 0.12,
-        "callRadius": 50,
+        // What it knows of where you are is an estimate that gets less sure:
+        // off by up to its error when learned (nothing when seen, 12% of the
+        // distance when heard, toldError more when told by another), plus
+        // driftSpeed metres for every second since (you may have moved), up
+        // to maxUncertainty. Something new is believed when it is no less
+        // sure than what it has. Having seen you moving, for leadTime seconds
+        // it expects you to have kept going that way.
+        "driftSpeed": 1.5,
+        "maxUncertainty": 60,
+        "confidenceRange": 25,
+        "toldError": 3,
+        "teammateShotError": 20,
+        "leadTime": 3,
+
+        // Their dead: one of them lying within bodySightRange metres, in view,
+        // is noticed. Unless already alerted, the finder is then: you are (or
+        // were) somewhere within bodyError metres of the body.
+        "bodySightRange": 30,
+        "bodyError": 25,
 
         "memory": 45,
         "updateInterval": 0.1,
@@ -79,6 +97,48 @@
         "searchLook": 3,
         "retreatHealth": 0.45,
         "reserveRounds": 20
+    },
+
+    // Groups: the scavengers of a location are one group unless its data
+    // says otherwise ("group" and "role" on its characters). A member
+    // within shareRadius metres of another passes on what it knows of where
+    // you are, when it knows better (3 m less exactly: toldError above), and
+    // how alarmed it is. Further apart they know only what they each saw
+    // and heard.
+    //
+    // Going about its round (a "route" in region.json) the leader walks to
+    // each stop and the others follow two abreast, formationSpacing metres
+    // row to row; one further than catchUpDistance from its place runs, and
+    // the leader waits for anyone more than waitForDistance behind. It stays
+    // homeWait seconds at home and stopWait at each stop, its members
+    // wandering stopRadius round it. After a disturbance, once all are calm,
+    // they come back to within regroupRadius of the leader (or carry on
+    // after regroupTime seconds) and go on to where they were going.
+    //
+    // Roles: the scout walks scoutLead metres ahead of the leader, and goes
+    // to look when the others have only been told of something. In a fight
+    // the flanker takes cover off to one side of where you are thought to
+    // be, about flankDistance metres from you.
+    //
+    // Losses: once its leader knows that fallBackLosses of the group (a
+    // share: 0.5 is half) are dead, the group falls back. Those more than
+    // fallBackRadius metres from home run back there; from then on it stays
+    // at home and holds there instead of going out to search.
+    "group": {
+        "shareRadius": 25,
+        "formationSpacing": 3,
+        "catchUpDistance": 10,
+        "waitForDistance": 25,
+        "arriveRadius": 5,
+        "homeWait": 90,
+        "stopWait": 30,
+        "stopRadius": 10,
+        "regroupRadius": 12,
+        "regroupTime": 45,
+        "scoutLead": 12,
+        "flankDistance": 30,
+        "fallBackLosses": 0.5,
+        "fallBackRadius": 20
     },
 
     // What each carries besides its rifle, found on the body: its spare

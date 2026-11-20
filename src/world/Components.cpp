@@ -30,6 +30,47 @@ namespace game
         return false;
     }
 
+    std::string_view ToString(GroupRole role)
+    {
+        switch (role)
+        {
+        case GroupRole::Leader: return "leader";
+        case GroupRole::Scout: return "scout";
+        case GroupRole::Flanker: return "flanker";
+        case GroupRole::Rifleman: break;
+        }
+        return "rifleman";
+    }
+
+    bool GroupRoleFromString(std::string_view name, GroupRole& role)
+    {
+        for (const GroupRole each : { GroupRole::Rifleman, GroupRole::Leader, GroupRole::Scout, GroupRole::Flanker })
+        {
+            if (name == ToString(each))
+            {
+                role = each;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    std::string_view ToString(GroupState state)
+    {
+        switch (state)
+        {
+        case GroupState::Patrolling: return "patrolling";
+        case GroupState::Traveling: return "travelling";
+        case GroupState::Investigating: return "investigating";
+        case GroupState::Searching: return "searching";
+        case GroupState::Combat: return "fighting";
+        case GroupState::Regrouping: return "regrouping";
+        case GroupState::FallingBack: return "fallen back";
+        case GroupState::Resting: return "resting";
+        }
+        return "patrolling";
+    }
+
     std::string_view ToString(FirearmAction action)
     {
         switch (action)

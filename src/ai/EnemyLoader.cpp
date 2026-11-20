@@ -172,7 +172,24 @@ namespace game
             p.footstepSuspicion = reader.Number("footstepSuspicion", p.footstepSuspicion);
             p.doorSuspicion = reader.Number("doorSuspicion", p.doorSuspicion);
             p.heardError = reader.Number("heardError", p.heardError);
-            p.callRadius = reader.Number("callRadius", p.callRadius);
+            p.driftSpeed = reader.Number("driftSpeed", p.driftSpeed);
+            p.maxUncertainty = reader.Number("maxUncertainty", p.maxUncertainty);
+            p.confidenceRange = reader.Number("confidenceRange", p.confidenceRange);
+            p.toldError = reader.Number("toldError", p.toldError);
+            p.teammateShotError = reader.Number("teammateShotError", p.teammateShotError);
+            p.leadTime = reader.Number("leadTime", p.leadTime);
+            if (!context.Failed() && (p.driftSpeed < 0.0f || p.maxUncertainty < 0.0f || p.confidenceRange <= 0.0f || p.toldError < 0.0f ||
+                                      p.teammateShotError < 0.0f || p.leadTime < 0.0f))
+            {
+                context.Fail(path, "driftSpeed, maxUncertainty, toldError, teammateShotError and leadTime must not be negative, and "
+                                   "confidenceRange must be more than 0");
+            }
+            p.bodySightRange = reader.Number("bodySightRange", p.bodySightRange);
+            p.bodyError = reader.Number("bodyError", p.bodyError);
+            if (!context.Failed() && (p.bodySightRange < 0.0f || p.bodyError < 0.0f))
+            {
+                context.Fail(path, "bodySightRange and bodyError must not be negative");
+            }
             p.memory = reader.Number("memory", p.memory);
             p.updateInterval = reader.Number("updateInterval", p.updateInterval);
             p.turnSpeed = reader.Angle("turnSpeed", p.turnSpeed);
@@ -221,6 +238,34 @@ namespace game
             if (const Json* voice = reader.Find("voice"))
             {
                 definitions.behaviour.voice = ReadVoice(*voice, "voice", context);
+            }
+            if (const Json* group = reader.Find("group"))
+            {
+                ObjectReader groupReader(*group, "group", context);
+                GroupDefinition& g = definitions.group;
+                g.shareRadius = groupReader.Number("shareRadius", g.shareRadius);
+                g.formationSpacing = groupReader.Number("formationSpacing", g.formationSpacing);
+                g.catchUpDistance = groupReader.Number("catchUpDistance", g.catchUpDistance);
+                g.waitForDistance = groupReader.Number("waitForDistance", g.waitForDistance);
+                g.arriveRadius = groupReader.Number("arriveRadius", g.arriveRadius);
+                g.homeWait = groupReader.Number("homeWait", g.homeWait);
+                g.stopWait = groupReader.Number("stopWait", g.stopWait);
+                g.stopRadius = groupReader.Number("stopRadius", g.stopRadius);
+                g.regroupRadius = groupReader.Number("regroupRadius", g.regroupRadius);
+                g.regroupTime = groupReader.Number("regroupTime", g.regroupTime);
+                g.scoutLead = groupReader.Number("scoutLead", g.scoutLead);
+                g.flankDistance = groupReader.Number("flankDistance", g.flankDistance);
+                g.fallBackLosses = groupReader.Number("fallBackLosses", g.fallBackLosses);
+                g.fallBackRadius = groupReader.Number("fallBackRadius", g.fallBackRadius);
+                for (const float value : { g.shareRadius, g.formationSpacing, g.catchUpDistance, g.waitForDistance, g.arriveRadius, g.homeWait,
+                                           g.stopWait, g.stopRadius, g.regroupRadius, g.regroupTime, g.scoutLead, g.flankDistance,
+                                           g.fallBackLosses, g.fallBackRadius })
+                {
+                    if (!context.Failed() && value < 0.0f)
+                    {
+                        context.Fail("group", "its distances and times must not be negative");
+                    }
+                }
             }
             if (const Json* carried = reader.Find("carried"))
             {

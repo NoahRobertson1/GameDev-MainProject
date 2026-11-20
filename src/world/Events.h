@@ -7,6 +7,8 @@
 
 #include <cstdint>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace game
 {
@@ -48,6 +50,40 @@ namespace game
         float radius = 10.0f; // Metres at which it can just be heard
         EntityID source = InvalidEntity;
         double time = 0.0;    // Simulation time it happened
+    };
+
+    // Something that happened in the world, as the AI Director records it
+    // (see ai/Director): the truth, kept for some minutes. Nobody acts on
+    // these directly; each person acts on what they saw, heard or were told.
+    enum class WorldEventType
+    {
+        Gunshot,
+        Footstep,       // Someone walking about: one event per walker, moved along as they go
+        DoorOpened,     // A door or a lid, opened or shut
+        PlayerSighted,  // A scavenger made out the player
+        EnemyKilled,
+        PlayerKilled,
+        BodyDiscovered  // Someone found one of the dead
+    };
+
+    std::string_view ToString(WorldEventType type);
+
+    struct WorldEvent
+    {
+        WorldEventType type = WorldEventType::Gunshot;
+        Vector3 location{ 0.0f, 0.0f, 0.0f };
+        EntityID source = InvalidEntity;  // Who did it (fired, walked, saw, killed, found)
+        EntityID subject = InvalidEntity; // Who it was done to (seen, killed, found), if anyone
+        double time = 0.0;                // Simulation time it happened (a footstep event: was last heard)
+        float radius = 0.0f;              // Metres it could be heard from (0: silent)
+    };
+
+    // What the Director has taken note of so far, so each thing is recorded once.
+    struct DirectorState
+    {
+        double noisesUpTo = -1.0;       // Noises up to this time are recorded
+        std::vector<EntityID> dead;     // Whose deaths are
+        std::vector<std::pair<EntityID, double>> lastSaw; // When each scavenger last had the player in sight
     };
 
     // A bullet striking something, for effects (dust, splinters, holes).

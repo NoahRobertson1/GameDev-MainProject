@@ -1,5 +1,6 @@
 #include "ai/Perception.h"
 
+#include "core/Log.h"
 #include "world/Fog.h"
 #include "world/World.h"
 #include "world/WorldQuery.h"
@@ -9,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 #include <vector>
 
 namespace game
@@ -40,13 +42,17 @@ namespace game
             return { point.x + std::cos(angle) * distance, point.y, point.z + std::sin(angle) * distance };
         }
 
-        // It knows (or thinks it knows) where the player is.
-        void Know(Perception& perception, Vector3 where, bool seen, double now)
+        // Something heard, felt or told: the player is within `error` metres of `where`
+        // (the estimate itself is a guess within that).
+        AIInformation Estimate(Vector3 where, float error, InformationSource kind, EntityID source, double now, std::uint32_t& random)
         {
-            perception.knowsWhere = true;
-            perception.lastKnown = where;
-            perception.lastKnownTime = now;
-            perception.lastKnownSeen = seen;
+            AIInformation learned;
+            learned.position = Guess(where, error, random);
+            learned.error = error;
+            learned.time = now;
+            learned.kind = kind;
+            learned.source = source;
+            return learned;
         }
 
         void Alert(Perception& perception)
@@ -63,6 +69,35 @@ namespace game
                 perception.level = Awareness::Suspicious;
             }
         }
+    }
+
+    float Uncertainty(const AIInformation& known, const PerceptionDefinition& definition, double now)
+    {
+        const float age = static_cast<float>(std::max(now - known.time, 0.0));
+        return std::min(known.error + definition.driftSpeed * age, std::max(definition.maxUncertainty, known.error));
+    }
+
+    float Confidence(const AIInformation& known, const PerceptionDefinition& definition, double now)
+    {
+        return std::exp(-Uncertainty(known, definition, now) / std::max(definition.confidenceRange, 0.01f));
+    }
+
+    Vector3 Expected(const AIInformation& known, const PerceptionDefinition& definition, double now)
+    {
+        const float age = static_cast<float>(std::clamp(now - known.time, 0.0, static_cast<double>(definition.leadTime)));
+        return Vector3Add(known.position, Vector3Scale(known.velocity, age));
+    }
+
+    bool Learn(Perception& perception, const AIInformation& learned, double now)
+    {
+        if (perception.knowsWhere && !learned.seen &&
+            learned.error > Uncertainty(perception.known, perception.definition, now))
+        {
+            return false; // What it has is surer
+        }
+        perception.knowsWhere = true;
+        perception.known = learned;
+        return true;
     }
 
     float SpotRate(const PerceptionDefinition& definition, float distance, float angle, float visible, float speed, float crouch,
@@ -108,6 +143,45 @@ namespace game
         return { std::sin(yaw), 0.0f, std::cos(yaw) };
     }
 
+    Vector3 BodyPosition(const World& world, EntityID corpse)
+    {
+        if (const Ragdoll* ragdoll = world.Ragdolls().Get(corpse); ragdoll != nullptr && !ragdoll->points.empty())
+        {
+            Vector3 sum{ 0.0f, 0.0f, 0.0f };
+            for (const Vector3& point : ragdoll->points)
+            {
+                sum = Vector3Add(sum, point);
+            }
+            return Vector3Scale(sum, 1.0f / static_cast<float>(ragdoll->points.size()));
+        }
+        const Transform* transform = world.Transforms().Get(corpse);
+        return transform != nullptr ? Vector3{ transform->position.x, transform->position.y + 0.3f, transform->position.z }
+                                    : Vector3{ 0.0f, 0.0f, 0.0f };
+    }
+
+    bool NoticeBody(World& world, EntityID finder, EntityID corpse)
+    {
+        Perception* perception = world.Perceptions().Get(finder);
+        if (perception == nullptr || finder == corpse ||
+            std::find(perception->bodies.begin(), perception->bodies.end(), corpse) != perception->bodies.end())
+        {
+            return false;
+        }
+        perception->bodies.push_back(corpse);
+        if (perception->level == Awareness::Alert)
+        {
+            return true; // In the middle of a fight: one more thing it knows
+        }
+        const double now = world.GetSimulationTime();
+        const Vector3 where = BodyPosition(world, corpse);
+        std::uint32_t random = static_cast<std::uint32_t>(finder) * 2654435761u + static_cast<std::uint32_t>(now * 1000.0) + 7u;
+        Alert(*perception);
+        Learn(*perception, Estimate(where, perception->definition.bodyError, InformationSource::Found, corpse, now, random), now);
+        world.RecordEvent(WorldEventType::BodyDiscovered, where, finder, corpse);
+        Log::Info("Scavenger {} finds {} dead at ({:.0f}, {:.0f})", finder, corpse, where.x, where.z);
+        return true;
+    }
+
     void ForgetPlayer(World& world)
     {
         const double heard = world.Noises().empty() ? -1.0 : world.Noises().back().time;
@@ -130,6 +204,16 @@ namespace game
         const BodyHealth* playerHealth = player != InvalidEntity ? world.BodyHealths().Get(player) : nullptr;
         const bool targetAlive = playerTransform != nullptr && controller != nullptr && (playerHealth == nullptr || !playerHealth->dead);
 
+        // Their dead, and where each lies.
+        std::vector<std::pair<EntityID, Vector3>> dead;
+        world.Brains().ForEach([&](EntityID entity, const Brain&) {
+            const BodyHealth* health = world.BodyHealths().Get(entity);
+            if (health != nullptr && health->dead)
+            {
+                dead.emplace_back(entity, BodyPosition(world, entity));
+            }
+        });
+
         world.Perceptions().ForEach([&](EntityID entity, Perception& perception) {
             const PerceptionDefinition& definition = perception.definition;
             const BodyHealth* health = world.BodyHealths().Get(entity);
@@ -151,7 +235,8 @@ namespace game
                     Alert(perception);
                     perception.shotAtTime = now;
                     const float distance = Vector3Distance(eye, playerTransform->position);
-                    Know(perception, Guess(playerTransform->position, definition.heardError * distance * 0.5f, random), false, now);
+                    Learn(perception, Estimate(playerTransform->position, definition.heardError * distance * 0.5f, InformationSource::Felt,
+                                               player, now, random), now);
                 }
             }
 
@@ -174,11 +259,10 @@ namespace game
                     // (unless it knows better), and hears where the player is when it gets within call.
                     if (noise.kind == NoiseKind::Gunshot && world.Perceptions().Has(noise.source))
                     {
+                        // The player is somewhere about there, no more than that.
                         Alert(perception);
-                        if (!perception.knowsWhere || now - perception.lastKnownTime > 2.0)
-                        {
-                            Know(perception, Guess(noise.position, definition.heardError * distance, random), false, now);
-                        }
+                        Learn(perception, Estimate(noise.position, definition.heardError * distance + definition.teammateShotError,
+                                                   InformationSource::Heard, noise.source, now, random), now);
                     }
                     continue;
                 }
@@ -188,7 +272,7 @@ namespace game
                 case NoiseKind::Gunshot:
                     Alert(perception);
                     perception.shotAtTime = now;
-                    Know(perception, Guess(noise.position, definition.heardError * distance, random), false, now);
+                    Learn(perception, Estimate(noise.position, definition.heardError * distance, InformationSource::Heard, player, now, random), now);
                     break;
                 case NoiseKind::BulletImpact:
                     // A bullet striking near it: shot at. Where from is roughly known (the shooter).
@@ -197,15 +281,17 @@ namespace game
                     if (playerTransform != nullptr)
                     {
                         const float away = Vector3Distance(eye, playerTransform->position);
-                        Know(perception, Guess(playerTransform->position, definition.heardError * away, random), false, now);
+                        Learn(perception, Estimate(playerTransform->position, definition.heardError * away, InformationSource::Felt, player,
+                                                   now, random), now);
                     }
                     break;
                 case NoiseKind::Footstep:
                 case NoiseKind::Door:
                     Suspect(perception, (noise.kind == NoiseKind::Footstep ? definition.footstepSuspicion : definition.doorSuspicion) * loudness);
-                    if (perception.level != Awareness::Unaware && (!perception.lastKnownSeen || now - perception.lastKnownTime > 1.0))
+                    if (perception.level != Awareness::Unaware)
                     {
-                        Know(perception, Guess(noise.position, definition.heardError * distance, random), false, now);
+                        Learn(perception, Estimate(noise.position, definition.heardError * distance, InformationSource::Heard, player, now, random),
+                              now);
                     }
                     break;
                 }
@@ -260,7 +346,15 @@ namespace game
                     }
                     if (perception.level != Awareness::Unaware)
                     {
-                        Know(perception, playerTransform->position, true, now);
+                        // Seen: exactly where, and which way they are going.
+                        AIInformation sight;
+                        sight.position = playerTransform->position;
+                        sight.velocity = { controller->velocity.x, 0.0f, controller->velocity.z };
+                        sight.time = now;
+                        sight.seen = true;
+                        sight.kind = InformationSource::Seen;
+                        sight.source = entity;
+                        Learn(perception, sight, now);
                     }
                 }
                 else if (perception.level != Awareness::Alert)
@@ -272,52 +366,39 @@ namespace game
                         perception.knowsWhere = false;
                     }
                 }
+
+                // Their dead: any lying where it can see them (one that got back up is no longer).
+                std::erase_if(perception.bodies, [&](EntityID known) {
+                    return std::none_of(dead.begin(), dead.end(), [&](const auto& body) { return body.first == known; });
+                });
+                for (const auto& [corpse, where] : dead)
+                {
+                    if (corpse == entity || std::find(perception.bodies.begin(), perception.bodies.end(), corpse) != perception.bodies.end())
+                    {
+                        continue;
+                    }
+                    const Vector3 ray = Vector3Subtract(where, eye);
+                    const float distance = Vector3Length(ray);
+                    const Vector3 level{ ray.x, 0.0f, ray.z };
+                    if (distance > definition.bodySightRange ||
+                        (Vector3Length(level) > 1.0f && Vector3Angle(FacingOf(world, entity), Vector3Normalize(level)) > definition.viewAngle) ||
+                        (fog != nullptr && FogClarity(*fog, eye, where) < definition.minClarity) ||
+                        query.Raycast(eye, ray, std::max(distance - 0.5f, 0.0f)).has_value())
+                    {
+                        continue;
+                    }
+                    NoticeBody(world, entity, corpse);
+                }
             }
 
             // Memory: alerted, until it has gone long enough without seeing or hearing them.
-            if (perception.level == Awareness::Alert && perception.knowsWhere && now - perception.lastKnownTime > definition.memory)
+            if (perception.level == Awareness::Alert && perception.knowsWhere && now - perception.known.time > definition.memory)
             {
                 perception.level = Awareness::Unaware;
                 perception.awareness = 0.0f;
                 perception.knowsWhere = false;
             }
 
-        });
-
-        // Calling out: those who can see the player tell the others nearby where they are.
-        struct Caller
-        {
-            EntityID entity;
-            Vector3 eye;
-            Vector3 where;
-        };
-        std::vector<Caller> callers;
-        world.Perceptions().ForEach([&](EntityID entity, const Perception& perception) {
-            if (perception.seesTarget && perception.level == Awareness::Alert && perception.knowsWhere)
-            {
-                callers.push_back({ entity, EyeOf(world, entity), perception.lastKnown });
-            }
-        });
-        if (callers.empty())
-        {
-            return;
-        }
-        world.Perceptions().ForEach([&](EntityID entity, Perception& perception) {
-            const BodyHealth* health = world.BodyHealths().Get(entity);
-            if (perception.seesTarget || (health != nullptr && health->dead) || world.Ragdolls().Has(entity))
-            {
-                return;
-            }
-            const Vector3 eye = EyeOf(world, entity);
-            for (const Caller& caller : callers)
-            {
-                if (caller.entity != entity && Vector3Distance(eye, caller.eye) <= perception.definition.callRadius)
-                {
-                    Alert(perception);
-                    Know(perception, caller.where, false, now);
-                    break;
-                }
-            }
         });
     }
 }

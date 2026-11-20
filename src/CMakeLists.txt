@@ -13,6 +13,10 @@ add_library(game_core STATIC
     ../data/TerrainGeneratorData.h
     ai/Behaviour.cpp
     ai/Behaviour.h
+    ai/Director.cpp
+    ai/Director.h
+    ai/Groups.cpp
+    ai/Groups.h
     ai/CharacterSounds.cpp
     ai/CharacterSounds.h
     ai/EnemyLoader.cpp

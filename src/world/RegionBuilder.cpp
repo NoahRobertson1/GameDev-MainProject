@@ -11,6 +11,8 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace game
 {
@@ -152,6 +154,33 @@ namespace game
             int containers = 0;
             int characters = 0;
             int rests = 0;
+            std::vector<std::pair<std::string, EntityID>> groups; // The location's groups so far, by name
+            // The scavenger joins its group (made the first time it is named).
+            const auto join = [&](EntityID entity, const LocationObject& object, Vector3 at) {
+                const std::string groupName = object.group.empty() ? placementName : placementName + ":" + object.group;
+                auto found = std::find_if(groups.begin(), groups.end(), [&](const auto& group) { return group.first == groupName; });
+                if (found == groups.end())
+                {
+                    const EntityID group = world.CreateEntity();
+                    Group made;
+                    made.name = groupName;
+                    made.home = at;
+                    made.objective = at;
+                    world.Groups().Set(group, std::move(made));
+                    world.StableIds().Set(group, StableId{ placementName + "/group:" + (object.group.empty() ? "all" : object.group) });
+                    groups.emplace_back(groupName, group);
+                    found = groups.end() - 1;
+                }
+                GroupRole role = GroupRole::Rifleman;
+                GroupRoleFromString(object.role, role);
+                Group& group = *world.Groups().Get(found->second);
+                group.members.push_back(entity);
+                if (role == GroupRole::Leader || group.leader == InvalidEntity)
+                {
+                    group.leader = group.leader != InvalidEntity && role != GroupRole::Leader ? group.leader : entity;
+                }
+                world.GroupMembers().Set(entity, GroupMember{ found->second, role });
+            };
             const auto name = [&](EntityID entity, const LocationObject& object, const char* type, int& count) {
                 ++count;
                 world.StableIds().Set(entity, StableId{ placementName + "/" + (object.id.empty() ? type + std::to_string(count) : object.id) });
@@ -285,6 +314,7 @@ namespace game
                             brain.route = agent.route;
                             brain.randomState = (0x6C8E9CF5u ^ (static_cast<std::uint32_t>(entity) * 2654435761u)) | 1u;
                             world.Brains().Set(entity, brain);
+                            join(entity, object, position);
                         }
                     }
                     else if (object.walkRadius > 0.0f && object.walkSpeed > 0.0f)
@@ -298,6 +328,18 @@ namespace game
                     break;
                 }
                 }
+            }
+            // The round the location's own group walks (its home, then each stop).
+            const auto ownGroup = std::find_if(groups.begin(), groups.end(), [&](const auto& group) { return group.first == placementName; });
+            if (ownGroup != groups.end())
+            {
+                Group& group = *world.Groups().Get(ownGroup->second);
+                group.route.push_back(group.home);
+                for (const Vector2 stop : placement.route)
+                {
+                    group.route.push_back({ stop.x, terrain.Height(stop.x, stop.y), stop.y });
+                }
+                group.stopWait = placement.routeWait;
             }
             return placement.location.objects.size();
         }

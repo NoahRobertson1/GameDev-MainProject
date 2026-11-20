@@ -28,7 +28,11 @@
         // Shooting east down a level lane, 20 m from the spawn point.
         { "file": "locations/practice_range.json", "position": [ 30, 50 ], "yaw": -90 },
         // Deep in the trees north-east of the farm, off the road.
-        { "file": "locations/forest_camp.json", "position": [ 55, -75 ], "yaw": 20 },
+        // Its group of four walks a round from the camp: out to the road, down it
+        // to north of the farmhouse, and back through the forest, staying a
+        // while at each stop ("routeWait" seconds; at home, as enemies.json says).
+        { "file": "locations/forest_camp.json", "position": [ 55, -75 ], "yaw": 20,
+          "route": [ [ 22, -97 ], [ -4, -28 ], [ 42, -38 ] ], "routeWait": 30 },
         // The safe location: a hunter's hut in the trees just behind the
         // spawn point, its doorway facing the road.
         { "file": "locations/hunters_hut.json", "position": [ -36, 74 ], "yaw": 70 }

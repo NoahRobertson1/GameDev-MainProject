@@ -108,6 +108,12 @@ namespace game
             object.run = reader.Boolean("run", object.run);
             object.enemy = reader.Boolean("enemy", object.enemy);
             object.armed = object.armed || object.enemy;
+            object.group = reader.String("group", {});
+            object.role = reader.String("role", {});
+            if (GroupRole role; !context.Failed() && !object.role.empty() && !GroupRoleFromString(object.role, role))
+            {
+                context.Fail(Join(path, "role"), "expected \"leader\", \"scout\", \"flanker\" or \"rifleman\"");
+            }
             if (reader.Find("material") != nullptr)
             {
                 object.material = reader.Material("material", SurfaceMaterial::Wood);
@@ -315,6 +321,8 @@ namespace game
                 placement.file = reader.String("file", {}, true);
                 placement.position = reader.Vec2("position", placement.position, true);
                 placement.yaw = reader.Angle("yaw", placement.yaw);
+                placement.route = reader.Points("route");
+                placement.routeWait = reader.Number("routeWait", placement.routeWait);
                 region.locations.push_back(std::move(placement));
             });
 

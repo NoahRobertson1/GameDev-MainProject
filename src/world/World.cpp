@@ -43,6 +43,8 @@ namespace game
         needs = other.needs;
         itemUses = other.itemUses;
         stableIds = other.stableIds;
+        groups = other.groups;
+        groupMembers = other.groupMembers;
         safeLocations = other.safeLocations;
         colliders = other.colliders;
         players = other.players;
@@ -63,6 +65,8 @@ namespace game
         brains = other.brains;
         projectiles = other.projectiles;
         spentCases = other.spentCases;
+        worldEvents = other.worldEvents;
+        director = other.director;
         soundCues.clear();
         noises.clear();
         impacts.clear();
@@ -77,7 +81,7 @@ namespace game
         }
 
         const std::initializer_list<IComponentStore*> stores{
-            &transforms, &renderables, &modelRenderables, &spins, &itemPickups, &inventories, &needs, &itemUses, &stableIds, &safeLocations,
+            &transforms, &renderables, &modelRenderables, &spins, &itemPickups, &inventories, &needs, &itemUses, &stableIds, &groups, &groupMembers, &safeLocations,
             &colliders, &players, &interactables, &doors, &containers, &healths, &hitboxes, &practiceTargets,
             &firearms, &characters, &walkCircles, &bodyHealths, &revivals, &ragdolls, &navAgents, &perceptions, &brains,
         };
@@ -103,6 +107,7 @@ namespace game
         UpdateSpins(deltaSeconds);
         simulationTime += deltaSeconds;
         std::erase_if(noises, [&](const NoiseEvent& noise) { return simulationTime - noise.time > NoiseMemorySeconds; });
+        std::erase_if(worldEvents, [&](const WorldEvent& event) { return simulationTime - event.time > EventMemorySeconds; });
     }
 
     void World::EmitSound(std::string_view name, Vector3 position, float volume, bool attached)
@@ -123,6 +128,12 @@ namespace game
     void World::EmitNoise(NoiseKind kind, Vector3 position, float radius, EntityID source)
     {
         noises.push_back(NoiseEvent{ kind, position, radius, source, simulationTime });
+    }
+
+    WorldEvent& World::RecordEvent(WorldEventType type, Vector3 location, EntityID source, EntityID subject, float radius)
+    {
+        worldEvents.push_back(WorldEvent{ type, location, source, subject, simulationTime, radius });
+        return worldEvents.back();
     }
 
     std::vector<ImpactEvent> World::TakeImpacts()

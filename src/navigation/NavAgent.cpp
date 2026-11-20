@@ -201,6 +201,21 @@ namespace game
                         agent.stuckTime += deltaSeconds;
                         if (agent.stuckTime > settings.stuckTime)
                         {
+                            // Boxed in behind a door standing open? It pushes it to (and opens it
+                            // again if its way then goes through).
+                            std::vector<EntityID> doors;
+                            world.Doors().ForEach([&](EntityID doorEntity, const Door& door) {
+                                const Transform* hinge = world.Transforms().Get(doorEntity);
+                                if (door.open && hinge != nullptr && Flat(position, hinge->position) <= settings.doorReach + 1.2f &&
+                                    std::fabs(hinge->position.y - position.y) < 2.5f)
+                                {
+                                    doors.push_back(doorEntity);
+                                }
+                            });
+                            for (const EntityID doorEntity : doors)
+                            {
+                                Interact(world, doorEntity, entity);
+                            }
                             agent.path.clear();
                             agent.stuckTime = 0.0f;
                             if (++agent.replans > MaxReplans)

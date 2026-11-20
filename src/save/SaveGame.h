@@ -12,6 +12,7 @@
 #include "data/ItemData.h"
 #include "world/Components.h"
 #include "world/Entity.h"
+#include "world/Events.h"
 
 #include <raylib.h>
 
@@ -85,6 +86,23 @@ namespace game
         SavedFirearm firearm;
     };
 
+    // What a scavenger had noticed: how alarmed it was, where it thought
+    // the player was (if anywhere) and which of its dead it knew of. Times
+    // are kept as how long ago, since the clock runs on through a load.
+    struct SavedKnowledge
+    {
+        Awareness level = Awareness::Unaware;
+        float awareness = 0.0f;
+        bool knowsWhere = false;
+        Vector3 position{ 0.0f, 0.0f, 0.0f };
+        Vector3 velocity{ 0.0f, 0.0f, 0.0f };
+        float error = 0.0f;
+        double age = 0.0;                  // Seconds before the save it was learned
+        bool seen = false;
+        InformationSource kind = InformationSource::Heard;
+        std::vector<std::string> bodies;   // By StableId
+    };
+
     struct SavedCharacter
     {
         std::string id;
@@ -94,6 +112,31 @@ namespace game
         std::optional<SavedInventory> inventory; // What they carry (the scavengers)
         SavedFirearm firearm;
         std::optional<SavedRagdoll> ragdoll;     // Dead, as they lie
+        std::optional<SavedKnowledge> knowledge; // What they had noticed (the scavengers)
+    };
+
+    // A group: where on its round it was, who led, and its losses.
+    struct SavedGroup
+    {
+        std::string id;
+        GroupState state = GroupState::Patrolling; // Patrolling, travelling or regrouping (saves are made while all is calm)
+        std::size_t routeIndex = 0;
+        float waitLeft = 0.0f;
+        float regrouping = 0.0f;
+        bool fallenBack = false;
+        std::string leader;                // By StableId
+        std::vector<std::string> fallen;
+    };
+
+    // Something the Director had on record ("player" names the player).
+    struct SavedEvent
+    {
+        WorldEventType type = WorldEventType::Gunshot;
+        Vector3 location{ 0.0f, 0.0f, 0.0f };
+        std::string source;
+        std::string subject;
+        double age = 0.0;                  // Seconds before the save
+        float radius = 0.0f;
     };
 
     struct SavedDoor
@@ -130,6 +173,8 @@ namespace game
         std::vector<SavedDoor> doors;
         std::vector<SavedContainer> containers;
         std::vector<SavedPickup> pickups;
+        std::vector<SavedGroup> groups;
+        std::vector<SavedEvent> events;
     };
 
     // Takes the snapshot.

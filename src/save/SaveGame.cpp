@@ -319,6 +319,104 @@ namespace game
                                                      m.m13, m.m14, m.m15 }) } };
         }
 
+        constexpr const char* PlayerName = "player";
+
+        const char* AwarenessName(Awareness level)
+        {
+            return level == Awareness::Alert ? "alert" : level == Awareness::Suspicious ? "suspicious" : "unaware";
+        }
+
+        Awareness ToAwareness(const std::string& name)
+        {
+            return name == "alert" ? Awareness::Alert : name == "suspicious" ? Awareness::Suspicious : Awareness::Unaware;
+        }
+
+        constexpr InformationSource Sources[]{ InformationSource::Seen, InformationSource::Heard, InformationSource::Felt,
+                                               InformationSource::Told, InformationSource::Found };
+
+        const char* SourceName(InformationSource kind)
+        {
+            switch (kind)
+            {
+            case InformationSource::Seen: return "seen";
+            case InformationSource::Heard: return "heard";
+            case InformationSource::Felt: return "felt";
+            case InformationSource::Told: return "told";
+            case InformationSource::Found: return "found";
+            }
+            return "heard";
+        }
+
+        InformationSource ToSource(const std::string& name)
+        {
+            for (const InformationSource kind : Sources)
+            {
+                if (name == SourceName(kind))
+                {
+                    return kind;
+                }
+            }
+            return InformationSource::Heard;
+        }
+
+        GroupState ToGroupState(const std::string& name)
+        {
+            for (const GroupState state : { GroupState::Patrolling, GroupState::Traveling, GroupState::Regrouping })
+            {
+                if (name == ToString(state))
+                {
+                    return state;
+                }
+            }
+            return GroupState::Patrolling;
+        }
+
+        WorldEventType ToEventType(const std::string& name)
+        {
+            for (const WorldEventType type : { WorldEventType::Gunshot, WorldEventType::Footstep, WorldEventType::DoorOpened,
+                                               WorldEventType::PlayerSighted, WorldEventType::EnemyKilled, WorldEventType::PlayerKilled,
+                                               WorldEventType::BodyDiscovered })
+            {
+                if (name == ToString(type))
+                {
+                    return type;
+                }
+            }
+            throw std::runtime_error("unknown event \"" + name + "\"");
+        }
+
+        Json KnowledgeJson(const SavedKnowledge& knowledge)
+        {
+            Json json = { { "level", AwarenessName(knowledge.level) }, { "awareness", knowledge.awareness }, { "bodies", knowledge.bodies } };
+            if (knowledge.knowsWhere)
+            {
+                json["where"] = { { "position", Vec(knowledge.position) }, { "velocity", Vec(knowledge.velocity) },
+                                  { "error", knowledge.error },          { "age", knowledge.age },
+                                  { "seen", knowledge.seen },            { "kind", SourceName(knowledge.kind) } };
+            }
+            return json;
+        }
+
+        SavedKnowledge ToKnowledge(const Json& json)
+        {
+            SavedKnowledge knowledge;
+            knowledge.level = ToAwareness(json.value("level", std::string("unaware")));
+            knowledge.awareness = json.value("awareness", 0.0f);
+            knowledge.bodies = json.value("bodies", std::vector<std::string>{});
+            if (json.contains("where"))
+            {
+                const Json& where = json.at("where");
+                knowledge.knowsWhere = true;
+                knowledge.position = ToVec(where.at("position"));
+                knowledge.velocity = ToVec(where.at("velocity"));
+                knowledge.error = where.value("error", 0.0f);
+                knowledge.age = where.value("age", 0.0);
+                knowledge.seen = where.value("seen", false);
+                knowledge.kind = ToSource(where.value("kind", std::string("heard")));
+            }
+            return knowledge;
+        }
+
         SavedRagdoll ToRagdoll(const Json& json)
         {
             SavedRagdoll ragdoll;
@@ -379,6 +477,22 @@ namespace game
         save.player.firearm = Save(world.Firearms().Get(player));
 
         // Everyone else, the doors and the containers, by name.
+        const double now = world.GetSimulationTime();
+        const auto nameOf = [&](EntityID entity) {
+            const StableId* name = world.StableIds().Get(entity);
+            return entity == player ? std::string(PlayerName) : name != nullptr ? name->id : std::string();
+        };
+        const auto namesOf = [&](const std::vector<EntityID>& entities) {
+            std::vector<std::string> names;
+            for (const EntityID entity : entities)
+            {
+                if (std::string name = nameOf(entity); !name.empty())
+                {
+                    names.push_back(std::move(name));
+                }
+            }
+            return names;
+        };
         world.StableIds().ForEach([&](EntityID entity, const StableId& name) {
             if (const Door* door = world.Doors().Get(entity))
             {
@@ -407,9 +521,48 @@ namespace game
                 {
                     character.ragdoll = SavedRagdoll{ ragdoll->points, ragdoll->pose, ragdoll->modelToWorld };
                 }
+                if (const Perception* perception = world.Perceptions().Get(entity))
+                {
+                    SavedKnowledge knowledge;
+                    knowledge.level = perception->level;
+                    knowledge.awareness = perception->awareness;
+                    knowledge.knowsWhere = perception->knowsWhere;
+                    if (perception->knowsWhere)
+                    {
+                        knowledge.position = perception->known.position;
+                        knowledge.velocity = perception->known.velocity;
+                        knowledge.error = perception->known.error;
+                        knowledge.age = std::max(now - perception->known.time, 0.0);
+                        knowledge.seen = perception->known.seen;
+                        knowledge.kind = perception->known.kind;
+                    }
+                    knowledge.bodies = namesOf(perception->bodies);
+                    character.knowledge = std::move(knowledge);
+                }
                 save.characters.push_back(std::move(character));
             }
+            if (const Group* group = world.Groups().Get(entity))
+            {
+                SavedGroup saved;
+                saved.id = name.id;
+                saved.state = group->state == GroupState::Traveling || group->state == GroupState::Regrouping ? group->state
+                                                                                                              : GroupState::Patrolling;
+                saved.routeIndex = group->routeIndex;
+                saved.waitLeft = group->waitLeft;
+                saved.regrouping = group->regrouping;
+                saved.fallenBack = group->fallenBack;
+                saved.leader = nameOf(group->leader);
+                saved.fallen = namesOf(group->fallen);
+                save.groups.push_back(std::move(saved));
+            }
         });
+
+        // What the Director has on record.
+        for (const WorldEvent& event : world.WorldEvents())
+        {
+            save.events.push_back({ event.type, event.location, nameOf(event.source), nameOf(event.subject), std::max(now - event.time, 0.0),
+                                    event.radius });
+        }
 
         // Everything lying about.
         world.ItemPickups().ForEach([&](EntityID entity, const ItemPickup& pickup) {
@@ -569,6 +722,118 @@ namespace game
             }
         }
 
+        // What the scavengers had noticed, where each group was on its round, and its losses.
+        const double now = world.GetSimulationTime();
+        const auto entityOf = [&](const std::string& id) {
+            const auto found = named.find(id);
+            return id == PlayerName ? player : found != named.end() ? found->second : InvalidEntity;
+        };
+        const auto entitiesOf = [&](const std::vector<std::string>& ids) {
+            std::vector<EntityID> entities;
+            for (const std::string& id : ids)
+            {
+                if (const EntityID entity = entityOf(id); entity != InvalidEntity)
+                {
+                    entities.push_back(entity);
+                }
+            }
+            return entities;
+        };
+        for (const SavedCharacter& saved : save.characters)
+        {
+            Perception* perception = world.Perceptions().Get(entityOf(saved.id));
+            if (perception == nullptr || !saved.knowledge)
+            {
+                continue;
+            }
+            const SavedKnowledge& knowledge = *saved.knowledge;
+            perception->knowsWhere = knowledge.knowsWhere;
+            // (Alerted with no idea where would never calm down.)
+            perception->level = knowledge.level == Awareness::Alert && !knowledge.knowsWhere ? Awareness::Unaware : knowledge.level;
+            perception->awareness = perception->level == Awareness::Unaware && knowledge.level == Awareness::Alert ? 0.0f : knowledge.awareness;
+            if (knowledge.knowsWhere)
+            {
+                perception->known = {};
+                perception->known.position = knowledge.position;
+                perception->known.velocity = knowledge.velocity;
+                perception->known.error = knowledge.error;
+                perception->known.time = now - knowledge.age;
+                perception->known.seen = knowledge.seen;
+                perception->known.kind = knowledge.kind;
+            }
+            perception->bodies = entitiesOf(knowledge.bodies);
+        }
+        for (const SavedGroup& saved : save.groups)
+        {
+            Group* group = world.Groups().Get(find(saved.id, "group"));
+            if (group == nullptr)
+            {
+                continue;
+            }
+            group->routeIndex = group->route.empty() ? 0 : std::min(saved.routeIndex, group->route.size() - 1);
+            if (!group->route.empty())
+            {
+                group->objective = group->route[group->routeIndex];
+            }
+            group->state = saved.state;
+            group->waitLeft = saved.waitLeft;
+            group->regrouping = saved.regrouping;
+            group->fallenBack = saved.fallenBack;
+            group->disturbed = false;
+            group->fallen = entitiesOf(saved.fallen);
+            if (const EntityID leader = entityOf(saved.leader);
+                std::find(group->members.begin(), group->members.end(), leader) != group->members.end())
+            {
+                group->leader = leader;
+            }
+        }
+        if (save.groups.empty())
+        {
+            // A save from before groups were kept: their dead are old news to them, not something to be alarmed at afresh.
+            world.Groups().ForEach([&](EntityID, Group& group) {
+                for (const EntityID member : group.members)
+                {
+                    const BodyHealth* health = world.BodyHealths().Get(member);
+                    if (health != nullptr && health->dead)
+                    {
+                        group.fallen.push_back(member);
+                    }
+                }
+                for (const EntityID member : group.members)
+                {
+                    if (Perception* perception = world.Perceptions().Get(member))
+                    {
+                        perception->bodies = group.fallen;
+                        std::erase(perception->bodies, member);
+                    }
+                }
+            });
+        }
+
+        // The Director's record, and who it already has down as dead.
+        std::vector<WorldEvent>& events = world.WorldEvents();
+        events.clear();
+        for (const SavedEvent& saved : save.events)
+        {
+            WorldEvent event;
+            event.type = saved.type;
+            event.location = saved.location;
+            event.source = entityOf(saved.source);
+            event.subject = entityOf(saved.subject);
+            event.time = now - saved.age;
+            event.radius = saved.radius;
+            events.push_back(event);
+        }
+        std::sort(events.begin(), events.end(), [](const WorldEvent& a, const WorldEvent& b) { return a.time < b.time; });
+        world.Director() = DirectorState{};
+        world.Director().noisesUpTo = now;
+        world.BodyHealths().ForEach([&](EntityID entity, const BodyHealth& health) {
+            if (health.dead)
+            {
+                world.Director().dead.push_back(entity);
+            }
+        });
+
         // What lies about: as the save has it, and only that.
         std::vector<EntityID> lying;
         world.ItemPickups().ForEach([&](EntityID entity, const ItemPickup&) { lying.push_back(entity); });
@@ -622,6 +887,10 @@ namespace game
             {
                 entry["ragdoll"] = RagdollJson(*character.ragdoll);
             }
+            if (character.knowledge)
+            {
+                entry["knows"] = KnowledgeJson(*character.knowledge);
+            }
             characters.push_back(std::move(entry));
         }
         json["characters"] = std::move(characters);
@@ -650,6 +919,32 @@ namespace game
                                 { "rotation", Vec(pickup.rotation) } });
         }
         json["pickups"] = std::move(pickups);
+
+        Json groups = Json::array();
+        for (const SavedGroup& group : save.groups)
+        {
+            groups.push_back({ { "id", group.id },
+                               { "state", std::string(ToString(group.state)) },
+                               { "stop", group.routeIndex },
+                               { "waitLeft", group.waitLeft },
+                               { "regrouping", group.regrouping },
+                               { "fallenBack", group.fallenBack },
+                               { "leader", group.leader },
+                               { "fallen", group.fallen } });
+        }
+        json["groups"] = std::move(groups);
+
+        Json events = Json::array();
+        for (const SavedEvent& event : save.events)
+        {
+            events.push_back({ { "type", std::string(ToString(event.type)) },
+                               { "location", Vec(event.location) },
+                               { "source", event.source },
+                               { "subject", event.subject },
+                               { "age", event.age },
+                               { "radius", event.radius } });
+        }
+        json["events"] = std::move(events);
         return json.dump(1, '\t');
     }
 
@@ -700,6 +995,10 @@ namespace game
                 {
                     character.ragdoll = ToRagdoll(entry.at("ragdoll"));
                 }
+                if (entry.contains("knows"))
+                {
+                    character.knowledge = ToKnowledge(entry.at("knows"));
+                }
                 save.characters.push_back(std::move(character));
             }
             for (const Json& entry : json.value("doors", Json::array()))
@@ -716,6 +1015,25 @@ namespace game
                                          entry.value("loadedRounds", 0),
                                          ToVec(entry.at("position")),
                                          ToVec(entry.at("rotation")) });
+            }
+            for (const Json& entry : json.value("groups", Json::array()))
+            {
+                SavedGroup group;
+                group.id = entry.at("id").get<std::string>();
+                group.state = ToGroupState(entry.value("state", std::string("patrolling")));
+                group.routeIndex = entry.value("stop", std::size_t{ 0 });
+                group.waitLeft = entry.value("waitLeft", 0.0f);
+                group.regrouping = entry.value("regrouping", 0.0f);
+                group.fallenBack = entry.value("fallenBack", false);
+                group.leader = entry.value("leader", std::string());
+                group.fallen = entry.value("fallen", std::vector<std::string>{});
+                save.groups.push_back(std::move(group));
+            }
+            for (const Json& entry : json.value("events", Json::array()))
+            {
+                save.events.push_back({ ToEventType(entry.at("type").get<std::string>()), ToVec(entry.at("location")),
+                                        entry.value("source", std::string()), entry.value("subject", std::string()),
+                                        entry.value("age", 0.0), entry.value("radius", 0.0f) });
             }
             return save;
         }

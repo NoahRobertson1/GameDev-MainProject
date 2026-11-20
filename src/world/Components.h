@@ -211,6 +211,31 @@ namespace game
         Alert       // Knows the player is there (saw them clearly, was shot at, heard a shot)
     };
 
+    // How someone came to know where the player is.
+    enum class InformationSource : std::uint8_t
+    {
+        Seen,
+        Heard, // A shot, footsteps, a door
+        Felt,  // Shot at, or hit
+        Told,  // By another scavenger
+        Found  // One of their dead found lying there: the player is, or was, about
+    };
+
+    // What someone knows (or thinks they know) of where the player is: an
+    // estimate, never the truth handed over. Exact when seen; off by up to
+    // `error` when heard or told; and less sure every second since, as the
+    // player may have moved (see ai/Perception: Uncertainty, Confidence).
+    struct AIInformation
+    {
+        Vector3 position{ 0.0f, 0.0f, 0.0f }; // Where they are thought to have been...
+        Vector3 velocity{ 0.0f, 0.0f, 0.0f }; // ...and how they were moving, if that was seen (else nothing)
+        float error = 0.0f;                   // Metres the position may have been off when it was learned
+        double time = -1.0;                   // Simulation time it was learned
+        bool seen = false;                    // Seen there, not just heard or told
+        InformationSource kind = InformationSource::Heard;
+        EntityID source = InvalidEntity;      // Who it came from (the scavenger who said, or whose shots were heard)
+    };
+
     // What a scavenger has noticed of the player (see ai/Perception): how
     // aware of them it is, whether it sees them now, and where it last
     // saw or heard them. Its definition is copied in, so the component stands alone.
@@ -222,14 +247,74 @@ namespace game
         bool seesTarget = false;       // Can see the player right now
         float visible = 0.0f;          // How much of the player it can see (0..1)...
         float clarity = 1.0f;          // ...and how much of that shows through the fog (0..1)
-        bool knowsWhere = false;       // Has somewhere the player was last seen or heard...
-        Vector3 lastKnown{ 0.0f, 0.0f, 0.0f }; // ...this place (exact if seen; a guess if heard)
-        double lastKnownTime = -1.0;   // Simulation time it was last seen or heard there
-        bool lastKnownSeen = false;    // Seen there, not just heard
+        bool knowsWhere = false;       // Has an idea where the player is...
+        AIInformation known;           // ...this (exact if seen; a guess if heard or told)
         double noisesUpTo = -1.0;      // Noises up to this time have been listened to
         std::uint32_t hitsSeen = 0;    // Its BodyHealth's hits it has reacted to
         float nextLook = 0.0f;         // Seconds to its next look
         double shotAtTime = -1.0;      // Simulation time the player last shot (heard, near it, or hitting it)
+        std::vector<EntityID> bodies;  // Their dead it knows of (seen lying there, near when they died, or told)
+    };
+
+    // What a member does for its group. Behavioural, not a class of enemy.
+    enum class GroupRole : std::uint8_t
+    {
+        Rifleman, // Everyone else
+        Leader,   // Sets what the group is doing
+        Scout,    // Goes ahead, and first to look into things
+        Flanker   // Comes round the side in a fight
+    };
+
+    std::string_view ToString(GroupRole role);
+    // Returns false (leaving `role` alone) for an unknown name.
+    bool GroupRoleFromString(std::string_view name, GroupRole& role);
+
+    // A scavenger's place in a group (see ai/Groups).
+    struct GroupMember
+    {
+        EntityID group = InvalidEntity; // The entity with the Group
+        GroupRole role = GroupRole::Rifleman;
+    };
+
+    // What a group as a whole is doing.
+    enum class GroupState : std::uint8_t
+    {
+        Patrolling,    // About its own business: round its patrol, or wandering where it lives
+        Traveling,     // On the way to somewhere else
+        Investigating, // Looking into something noticed
+        Searching,     // Lost the player: looking for them
+        Combat,
+        Regrouping,    // Coming back together
+        FallingBack,   // Half of it lost: back home, and holding there
+        Resting
+    };
+
+    std::string_view ToString(GroupState state);
+
+    // A group of scavengers: who is in it, who leads, what it is doing and
+    // what it knows (its blackboard). The members think for themselves and
+    // act on what they have each seen, heard or been told; near one
+    // another they pass that on (see ai/Groups).
+    struct Group
+    {
+        std::string name;                 // "forest_camp"
+        std::vector<EntityID> members;    // In the order they were placed (the dead stay listed)
+        EntityID leader = InvalidEntity;  // The one given that role, while alive; then the next still living
+        Vector3 home{ 0.0f, 0.0f, 0.0f }; // Where it lives
+        Vector3 objective{ 0.0f, 0.0f, 0.0f }; // Where it is going, or what it is looking into
+        GroupState state = GroupState::Patrolling;
+        std::vector<AIInformation> knownThreats; // What the group knows of the player (the leader's)
+
+        // Its round: home, then each stop in turn and home again (just home: it stays there).
+        GroupDefinition definition;
+        std::vector<Vector3> route;
+        std::size_t routeIndex = 0;       // The stop it is at, or on its way to
+        float stopWait = -1.0f;           // Seconds at each stop (negative: the definition's)
+        float waitLeft = 0.0f;            // Seconds still to stay where it is
+        bool disturbed = false;           // Some member is looking into something, fighting or searching
+        float regrouping = 0.0f;          // Seconds spent coming back together
+        std::vector<EntityID> fallen;     // Its dead (those near them when they died know of it)
+        bool fallenBack = false;          // Lost too many: it stays at home from now on
     };
 
     // What a scavenger is doing (see ai/Behaviour).
@@ -241,6 +326,7 @@ namespace game
         ToCover,      // Running to cover
         InCover,      // Crouched behind cover: hiding, reloading, standing up to peek and shoot
         Search,       // Lost the player: looking round where they were last seen
+        FallBack,     // Its group has lost too many: running home, to cover there
         Dead
     };
 
@@ -261,6 +347,8 @@ namespace game
         std::uint32_t shotsFired = 0;     // Its firearm's count, to notice each new shot
         std::uint32_t hitsTaken = 0;      // Its BodyHealth's hits it has reacted to
         bool retreating = false;          // Hurt: hides further off and does not peek
+        bool flanked = false;             // A flanker: has gone round the side in this fight
+        bool fellBack = false;            // Has run home in this fight (its group having fallen back)
         Vector3 cover{ 0.0f, 0.0f, 0.0f }; // The cover it is going to or is in...
         std::optional<Vector3> lastCover; // ...and the last one (not chosen again straight away)
         Vector3 peekFrom{ 0.0f, 0.0f, 0.0f }; // Where it stands up to look out from (the cover, or beside it round a corner)...

@@ -10,10 +10,12 @@ add_executable(game_tests
     CameraFeelTests.cpp
     CollisionWorldTests.cpp
     CombatTests.cpp
+    DirectorTests.cpp
     ComponentStoreTests.cpp
     EntityFactoryTests.cpp
     EntityRegistryTests.cpp
     FrustumTests.cpp
+    GroupTests.cpp
     HealthTests.cpp
     HitMeshTests.cpp
     InteractionTests.cpp

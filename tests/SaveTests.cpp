@@ -216,6 +216,98 @@ namespace game
         CHECK(SaveToJson(again) == SaveToJson(loaded));
     }
 
+    TEST_CASE(SaveKeepsWhatTheGroupsWereDoingAndWhatTheyKnew)
+    {
+        const ItemDefinitions& items = Data().items;
+        World world;
+        const EntityID player = Build(world);
+        world.Brains().ForEach([&](EntityID entity, const Brain&) { world.Perceptions().Set(entity, Perception{}); });
+        World built;
+        built.ResetTo(world);
+        auto named = Named(world);
+        const EntityID leader = named.at("forest_camp/character1");
+        const EntityID scout = named.at("forest_camp/character2");
+        const EntityID rifleman = named.at("forest_camp/character3");
+        const EntityID flanker = named.at("forest_camp/character4");
+        const EntityID camp = named.at("forest_camp/group:all");
+        world.Update(300.0f);
+
+        // The camp's four out on their round, two of them dead: fallen back, the scout leading, on the way home.
+        Group& group = *world.Groups().Get(camp);
+        CHECK(group.route.size() == 4 && group.leader == leader);
+        world.BodyHealths().Get(leader)->dead = true;
+        world.BodyHealths().Get(rifleman)->dead = true;
+        group.leader = scout;
+        group.fallen = { leader, rifleman };
+        group.fallenBack = true;
+        group.state = GroupState::Traveling;
+        group.routeIndex = 0;
+        group.waitLeft = 12.5f;
+        // The scout knows of both; the flanker of one, and half heard something a while ago.
+        world.Perceptions().Get(scout)->bodies = { leader, rifleman };
+        Perception& uneasy = *world.Perceptions().Get(flanker);
+        uneasy.bodies = { rifleman };
+        uneasy.level = Awareness::Suspicious;
+        uneasy.awareness = 0.4f;
+        uneasy.knowsWhere = true;
+        uneasy.known.position = { 10.0f, 1.0f, -40.0f };
+        uneasy.known.error = 6.0f;
+        uneasy.known.time = 290.0;
+        uneasy.known.kind = InformationSource::Told;
+        // And the Director has the killing and the finding down.
+        world.RecordEvent(WorldEventType::EnemyKilled, { 30.0f, 0.0f, -95.0f }, player, rifleman);
+        world.Update(20.0f);
+        world.RecordEvent(WorldEventType::BodyDiscovered, { 30.0f, 0.0f, -95.0f }, scout, rifleman);
+
+        SaveGame save = CaptureSave(world, player, items);
+        save.region = "r";
+        std::string error;
+        const std::optional<SaveGame> read = SaveFromJson(SaveToJson(save), error);
+        CHECK(read.has_value());
+        if (!read)
+        {
+            return;
+        }
+        CHECK(read->groups.size() == 2 && read->events.size() == 2);
+
+        // Loaded some minutes later (the clock runs on): all as it was, and as long ago as it was.
+        world.Update(500.0f);
+        world.ResetTo(built);
+        CHECK(world.Groups().Get(camp)->leader == leader && world.WorldEvents().empty());
+        CHECK(ApplySave(world, player, *read, items).empty());
+        const double now = world.GetSimulationTime();
+        const Group& loaded = *world.Groups().Get(camp);
+        CHECK(loaded.fallenBack && loaded.state == GroupState::Traveling && loaded.routeIndex == 0 && Near(loaded.waitLeft, 12.5f));
+        CHECK(loaded.leader == scout && loaded.fallen.size() == 2 && loaded.fallen[1] == rifleman && !loaded.disturbed);
+        CHECK(Near(loaded.objective, loaded.route[0]));
+        CHECK(world.Perceptions().Get(scout)->bodies.size() == 2 && world.Perceptions().Get(scout)->level == Awareness::Unaware);
+        const Perception& again = *world.Perceptions().Get(flanker);
+        CHECK(again.level == Awareness::Suspicious && Near(again.awareness, 0.4f) && again.knowsWhere);
+        CHECK(again.bodies.size() == 1 && again.bodies[0] == rifleman);
+        CHECK(Near(again.known.position, { 10.0f, 1.0f, -40.0f }) && Near(again.known.error, 6.0f));
+        CHECK(again.known.kind == InformationSource::Told && Near(static_cast<float>(now - again.known.time), 30.0f, 1e-3f));
+        const std::vector<WorldEvent>& events = world.WorldEvents();
+        CHECK(events.size() == 2 && events[0].type == WorldEventType::EnemyKilled && events[0].source == player &&
+              events[0].subject == rifleman);
+        CHECK(events[1].type == WorldEventType::BodyDiscovered && events[1].source == scout);
+        CHECK(Near(static_cast<float>(now - events[0].time), 20.0f, 1e-3f) && Near(static_cast<float>(now - events[1].time), 0.0f, 1e-3f));
+        // The dead are already on the Director's record: not killed again.
+        CHECK(world.Director().dead.size() == 2);
+
+        // A save from before any of this was kept: their dead are old news to them all the same.
+        SaveGame old = *read;
+        old.groups.clear();
+        old.events.clear();
+        for (SavedCharacter& character : old.characters)
+        {
+            character.knowledge.reset();
+        }
+        world.ResetTo(built);
+        CHECK(ApplySave(world, player, old, items).empty());
+        CHECK(world.Groups().Get(camp)->fallen.size() == 2 && world.Perceptions().Get(flanker)->bodies.size() == 2);
+        CHECK(world.Perceptions().Get(flanker)->level == Awareness::Unaware);
+    }
+
     TEST_CASE(SaveFileIsReadBackTheSame)
     {
         SaveGame save;
@@ -264,6 +356,7 @@ namespace game
         CHECK(read->doors[0].open && Near(read->doors[0].angle, 1.5f));
         CHECK(read->containers[0].contents[0].item.empty() && read->containers[0].contents[1].item == "medkit");
         CHECK(read->pickups[0].loadedRounds == 3 && Near(read->pickups[0].rotation.z, 1.5707f));
+        CHECK(read->groups.empty() && read->events.empty() && !read->characters[0].knowledge);
     }
 
     TEST_CASE(SaveFromAnotherVersionOrNotASaveIsRefused)

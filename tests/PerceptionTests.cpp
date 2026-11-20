@@ -6,6 +6,7 @@
 #include "health/BodyHealth.h"
 #include "world/CollisionWorld.h"
 #include "world/EntityFactory.h"
+#include "world/Events.h"
 #include "world/Fog.h"
 #include "world/World.h"
 
@@ -95,7 +96,7 @@ namespace game
         CHECK(suspicious > 0.3f && suspicious < alert);
         CHECK(alert > 1.5f && alert < 6.0f);
         CHECK(Of(world, scavenger).seesTarget && Of(world, scavenger).visible == 1.0f);
-        CHECK(Vector3Distance(Of(world, scavenger).lastKnown, world.Transforms().Get(player)->position) < 0.01f);
+        CHECK(Vector3Distance(Of(world, scavenger).known.position, world.Transforms().Get(player)->position) < 0.01f);
 
         // Crouched it takes longer.
         World crouching;
@@ -126,6 +127,66 @@ namespace game
         blocked.Rebuild(walled);
         Watch(walled, blocked, 15.0f, [] { return false; });
         CHECK(Of(walled, blind).level == Awareness::Unaware && !Of(walled, blind).seesTarget);
+    }
+
+    TEST_CASE(ScavengersNoticeTheirDeadLyingInView)
+    {
+        // One lying dead 15 m in front of one, behind another, past a wall from a third, and too far from a fourth.
+        World world;
+        CreatePlayer(world, { 0.0f, 0.0f, -500.0f }, 0.0f);
+        const EntityID corpse = AddScavenger(world, { 0.0f, 0.0f, 15.0f }, 0.0f);
+        world.Brains().Set(corpse, Brain{});
+        BodyHealth dead = MakeBodyHealth(HealthDefinitions{});
+        dead.dead = true;
+        world.BodyHealths().Set(corpse, dead);
+        const EntityID finder = AddScavenger(world, { 0.0f, 0.0f, 0.0f }, 0.0f);
+        const EntityID turned = AddScavenger(world, { 3.0f, 0.0f, 0.0f }, Pi);
+        const EntityID blind = AddScavenger(world, { 0.0f, 0.0f, 30.0f }, Pi);
+        const EntityID distant = AddScavenger(world, { 0.0f, 0.0f, 15.0f - Senses().bodySightRange - 5.0f }, 0.0f);
+        const EntityID wall = world.CreateEntity();
+        world.Transforms().Set(wall, Transform{ { 0.0f, 1.5f, 22.0f } });
+        world.Colliders().Set(wall, Collider{ ColliderShape::Box, { 6.0f, 3.0f, 0.3f } });
+        CollisionWorld collision;
+        collision.Rebuild(world);
+        Watch(world, collision, 1.0f, [] { return false; });
+
+        const Perception& found = Of(world, finder);
+        CHECK(found.bodies.size() == 1 && found.bodies[0] == corpse);
+        CHECK(found.level == Awareness::Alert && found.knowsWhere && !found.seesTarget);
+        CHECK(found.known.kind == InformationSource::Found && found.known.error == Senses().bodyError);
+        CHECK(Vector3Distance(found.known.position, { 0.0f, 0.3f, 15.0f }) <= Senses().bodyError + 0.5f); // Somewhere about the body
+        CHECK(Of(world, turned).bodies.empty() && Of(world, turned).level == Awareness::Unaware);
+        CHECK(Of(world, blind).bodies.empty() && Of(world, distant).bodies.empty());
+        CHECK(Of(world, corpse).bodies.empty()); // The dead notice nothing
+
+        // Recorded once, by the one who found it.
+        int events = 0;
+        for (const WorldEvent& event : world.WorldEvents())
+        {
+            if (event.type == WorldEventType::BodyDiscovered)
+            {
+                ++events;
+                CHECK(event.source == finder && event.subject == corpse);
+            }
+        }
+        CHECK(events == 1);
+
+        // Calm again after a while, the same body does not alarm it twice.
+        Watch(world, collision, Senses().memory + 5.0f, [&] { return Of(world, finder).level == Awareness::Unaware; });
+        CHECK(Of(world, finder).level == Awareness::Unaware);
+        Watch(world, collision, 3.0f, [] { return false; });
+        CHECK(Of(world, finder).level == Awareness::Unaware && found.bodies.size() == 1);
+
+        // One already alerted takes note of it without more ado.
+        world.Characters().Get(turned)->yaw = 0.0f;
+        world.Perceptions().Get(turned)->level = Awareness::Alert;
+        Watch(world, collision, 0.5f, [] { return false; });
+        CHECK(Of(world, turned).bodies.size() == 1 && !Of(world, turned).knowsWhere);
+
+        // Got back up (a practice character): no longer one of the dead.
+        world.BodyHealths().Get(corpse)->dead = false;
+        Watch(world, collision, 0.5f, [] { return false; });
+        CHECK(found.bodies.empty());
     }
 
     TEST_CASE(FogHidesWhatIsFarAsTheShaderDrawsIt)
@@ -187,7 +248,7 @@ namespace game
         world.EmitNoise(NoiseKind::Footstep, { 0.0f, 0.0f, 1.0f }, 8.0f, player);
         Watch(world, collision, 0.2f, [] { return false; });
         CHECK(Of(world, scavenger).level == Awareness::Suspicious && Of(world, scavenger).knowsWhere);
-        CHECK(Vector3Distance(Of(world, scavenger).lastKnown, { 0.0f, 0.0f, 1.0f }) < 1.0f);
+        CHECK(Vector3Distance(Of(world, scavenger).known.position, { 0.0f, 0.0f, 1.0f }) < 1.0f);
 
         // Nothing more: it calms down.
         Watch(world, collision, 15.0f, [] { return false; });
@@ -202,7 +263,7 @@ namespace game
         world.EmitNoise(NoiseKind::Gunshot, { 0.0f, 1.6f, 300.0f }, 700.0f, player);
         Watch(world, collision, 0.2f, [] { return false; });
         CHECK(Of(world, scavenger).level == Awareness::Alert && Of(world, scavenger).knowsWhere);
-        CHECK(Vector3Distance(Of(world, scavenger).lastKnown, { 0.0f, 1.6f, 300.0f }) <= Senses().heardError * 300.0f + 1.0f);
+        CHECK(Vector3Distance(Of(world, scavenger).known.position, { 0.0f, 1.6f, 300.0f }) <= Senses().heardError * 300.0f + 1.0f);
 
         // It remembers for a while, then calms down.
         Watch(world, collision, Senses().memory * 0.5f, [] { return false; });
@@ -225,7 +286,7 @@ namespace game
         Wound(*world.BodyHealths().Get(scavenger), BodyPart::LeftArm, 10.0f, {}, DamageKind::Bullet, { -1.0f, 0.0f, 0.0f }, player);
         Watch(world, collision, Step, [] { return false; });
         CHECK(Of(world, scavenger).level == Awareness::Alert && Of(world, scavenger).knowsWhere);
-        CHECK(Vector3Distance(Of(world, scavenger).lastKnown, { 20.0f, 0.0f, 0.0f }) < Senses().heardError * 20.0f);
+        CHECK(Vector3Distance(Of(world, scavenger).known.position, { 20.0f, 0.0f, 0.0f }) < Senses().heardError * 20.0f);
     }
 }
 

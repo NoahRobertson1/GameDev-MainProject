@@ -56,6 +56,10 @@ namespace game
 
         ComponentStore<Inventory>& Inventories() { return inventories; }
         const ComponentStore<Inventory>& Inventories() const { return inventories; }
+        ComponentStore<Group>& Groups() { return groups; }
+        const ComponentStore<Group>& Groups() const { return groups; }
+        ComponentStore<GroupMember>& GroupMembers() { return groupMembers; }
+        const ComponentStore<GroupMember>& GroupMembers() const { return groupMembers; }
         ComponentStore<StableId>& StableIds() { return stableIds; }
         const ComponentStore<StableId>& StableIds() const { return stableIds; }
         ComponentStore<Needs>& NeedsStore() { return needs; }
@@ -136,6 +140,16 @@ namespace game
         void EmitNoise(NoiseKind kind, Vector3 position, float radius, EntityID source = InvalidEntity);
         const std::vector<NoiseEvent>& Noises() const { return noises; }
 
+        // What has happened, as the AI Director records it (see ai/Director):
+        // the last EventMemorySeconds of it, oldest first.
+        static constexpr double EventMemorySeconds = 600.0;
+        WorldEvent& RecordEvent(WorldEventType type, Vector3 location, EntityID source = InvalidEntity, EntityID subject = InvalidEntity,
+                                float radius = 0.0f);
+        const std::vector<WorldEvent>& WorldEvents() const { return worldEvents; }
+        std::vector<WorldEvent>& WorldEvents() { return worldEvents; }
+        DirectorState& Director() { return director; }
+        const DirectorState& Director() const { return director; }
+
         // Bullet impacts: queued by ballistics, taken by the renderer's effects.
         void EmitImpact(const ImpactEvent& impact) { impacts.push_back(impact); }
         std::vector<ImpactEvent> TakeImpacts();
@@ -158,6 +172,8 @@ namespace game
         ComponentStore<Inventory> inventories;
         ComponentStore<Needs> needs;
         ComponentStore<StableId> stableIds;
+        ComponentStore<Group> groups;
+        ComponentStore<GroupMember> groupMembers;
         ComponentStore<ItemUse> itemUses;
         ComponentStore<SafeLocation> safeLocations;
         ComponentStore<Collider> colliders;
@@ -182,6 +198,8 @@ namespace game
         std::vector<SpentCase> spentCases;
         std::vector<SoundCue> soundCues;
         std::vector<NoiseEvent> noises;
+        std::vector<WorldEvent> worldEvents;
+        DirectorState director;
         std::vector<ImpactEvent> impacts;
 
         double simulationTime = 0.0;

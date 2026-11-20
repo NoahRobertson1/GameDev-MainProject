@@ -43,9 +43,16 @@
         { "type": "model", "model": "boulder_01", "position": [ -6.0, 0.0, -7.5 ], "scale": 1.8, "yaw": 70, "onGround": true },
         { "type": "model", "model": "boulder_01", "position": [ 3.5, 0.0, -9.0 ], "scale": 1.6, "yaw": 0, "onGround": true },
 
-        // Scavengers (data/enemies.json): one by the fire, one walking round the camp
-        { "type": "character", "model": "scavenger_b", "position": [ 1.2, 0.0, 3.2 ], "yaw": 160, "enemy": true },
-        { "type": "character", "model": "scavenger_c", "position": [ 9.0, 0.0, -6.0 ], "enemy": true,
-          "patrol": [ [ -9.0, -4.0 ], [ -8.0, 8.5 ], [ 9.0, 9.0 ] ] }
+        // Scavengers (data/enemies.json), a group of four: the leader and a
+        // rifleman by the fire, the scout walking round the camp, the flanker
+        // out at its edge. The first two keep their ids from before the
+        // others came, so old saves still find them.
+        { "type": "character", "id": "character1", "model": "scavenger_b", "position": [ 1.2, 0.0, 3.2 ], "yaw": 160, "enemy": true,
+          "role": "leader" },
+        { "type": "character", "id": "character2", "model": "scavenger_c", "position": [ 9.0, 0.0, -6.0 ], "enemy": true,
+          "role": "scout", "patrol": [ [ -9.0, -4.0 ], [ -8.0, 8.5 ], [ 9.0, 9.0 ] ] },
+        { "type": "character", "id": "character3", "model": "scavenger_a", "position": [ -1.6, 0.0, 2.6 ], "yaw": 200, "enemy": true },
+        { "type": "character", "id": "character4", "model": "scavenger_b", "position": [ -5.0, 0.0, -4.5 ], "yaw": 40, "enemy": true,
+          "role": "flanker" }
     ]
 }

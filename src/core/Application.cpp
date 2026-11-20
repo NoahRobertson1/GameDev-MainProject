@@ -3,6 +3,8 @@
 #include "audio/SoundBank.h"
 #include "ai/Behaviour.h"
 #include "ai/CharacterSounds.h"
+#include "ai/Director.h"
+#include "ai/Groups.h"
 #include "ai/EnemyLoader.h"
 #include "ai/Perception.h"
 #include "animation/Animator.h"
@@ -955,6 +957,7 @@ namespace game
     void Application::SimulateStep(float stepSeconds)
     {
         world.Update(stepSeconds);
+        UpdateDirector(world); // What happened last step, on record
         UpdateBodyHealths(world, stepSeconds); // Bleeding
         UpdateCharacters(world, characterRigs, collision, stepSeconds);
         if (std::exchange(sendRequested, false))
@@ -965,6 +968,7 @@ namespace game
         {
             UpdatePerception(world, collision, stepSeconds, &region.lighting); // Seeing through the same fog as the player
         }
+        UpdateGroups(world, stepSeconds); // Those near one another pass it on; the groups go about their rounds
         // The scavengers' spare rounds are those in their inventories.
         std::vector<EntityID> holders;
         world.Inventories().ForEach([&](EntityID entity, const Inventory&) {
@@ -1736,10 +1740,46 @@ namespace game
             if (perception.knowsWhere)
             {
                 const Color colour = perception.level == Awareness::Alert ? RED : YELLOW;
-                const Vector3 at = perception.lastKnown;
+                const Vector3 at = perception.known.position;
                 DrawLine3D(eye, { at.x, at.y + 0.1f, at.z }, colour);
                 DrawLine3D({ at.x - 0.4f, at.y + 0.1f, at.z - 0.4f }, { at.x + 0.4f, at.y + 0.1f, at.z + 0.4f }, colour);
                 DrawLine3D({ at.x - 0.4f, at.y + 0.1f, at.z + 0.4f }, { at.x + 0.4f, at.y + 0.1f, at.z - 0.4f }, colour);
+                // How unsure of it by now (the ring), and where it expects them to have got to.
+                const double now = world.GetSimulationTime();
+                const float unsure = Uncertainty(perception.known, perception.definition, now);
+                if (unsure > 0.3f)
+                {
+                    DrawCircle3D({ at.x, at.y + 0.1f, at.z }, unsure, { 1.0f, 0.0f, 0.0f }, 90.0f, Fade(colour, 0.6f));
+                }
+                const Vector3 expected = Expected(perception.known, perception.definition, now);
+                DrawLine3D({ at.x, at.y + 0.1f, at.z }, { expected.x, expected.y + 0.1f, expected.z }, Fade(colour, 0.6f));
+            }
+        });
+        // Members of a group near enough to pass things on: joined by a line. Its round, and where it is going now.
+        world.Groups().ForEach([&](EntityID, const Group& group) {
+            for (std::size_t i = 0; group.route.size() > 1 && i < group.route.size(); ++i)
+            {
+                const Vector3 from = group.route[i];
+                const Vector3 to = group.route[(i + 1) % group.route.size()];
+                DrawLine3D({ from.x, from.y + 0.3f, from.z }, { to.x, to.y + 0.3f, to.z }, Color{ 90, 200, 255, 90 });
+            }
+            DrawCircle3D({ group.objective.x, group.objective.y + 0.3f, group.objective.z }, group.definition.arriveRadius, { 1.0f, 0.0f, 0.0f },
+                         90.0f, Color{ 90, 200, 255, 200 });
+            for (std::size_t i = 0; i < group.members.size(); ++i)
+            {
+                for (std::size_t j = i + 1; j < group.members.size(); ++j)
+                {
+                    if (!IsLiving(world, group.members[i]) || !IsLiving(world, group.members[j]))
+                    {
+                        continue;
+                    }
+                    const Vector3 a = EyeOf(world, group.members[i]);
+                    const Vector3 b = EyeOf(world, group.members[j]);
+                    if (Vector3Distance(a, b) <= enemies.group.shareRadius)
+                    {
+                        DrawLine3D(a, b, Color{ 90, 200, 255, 150 });
+                    }
+                }
             }
         });
         rlDrawRenderBatchActive();
@@ -1764,9 +1804,35 @@ namespace game
             DrawRectangle(x - 1, y - 1, Width + 2, 8, Color{ 0, 0, 0, 160 });
             DrawRectangle(x, y, static_cast<int>(Width * std::clamp(perception.awareness, 0.0f, 1.0f)), 6, colour);
             const char* state = perception.level == Awareness::Alert ? "!" : perception.level == Awareness::Suspicious ? "?" : "";
-            const std::string label = std::format("{}{}", state, perception.seesTarget ? std::format(" sees {:.0f}%", perception.visible * 100.0f) : "");
+            // Its place in its group: L leads (whoever does now), S scout, F flanker, R rifleman.
+            std::string role;
+            if (const GroupMember* member = world.GroupMembers().Get(entity))
+            {
+                const Group* group = world.Groups().Get(member->group);
+                role = group != nullptr && group->leader == entity ? "L " : member->role == GroupRole::Scout ? "S "
+                       : member->role == GroupRole::Flanker ? "F " : "R ";
+            }
+            if (const Group* group = GroupOf(world, entity); group != nullptr && group->leader == entity)
+            {
+                role = std::format("L {} ", ToString(group->state)); // The leader's says what the group is doing
+            }
+            const std::string label = std::format("{}{}{}", role, state,
+                                                  perception.seesTarget ? std::format(" sees {:.0f}%", perception.visible * 100.0f) : "");
             DrawUiText(label.c_str(), x, y - 16, 14, colour);
         });
+
+        // What the Director has on record: the latest events, newest first (down the right).
+        const std::vector<WorldEvent>& events = world.WorldEvents();
+        const double now = world.GetSimulationTime();
+        int line = 0;
+        for (auto event = events.rbegin(); event != events.rend() && line < 10; ++event, ++line)
+        {
+            const std::string text = std::format("{:.0f} s ago  {}  ({:.0f}, {:.0f})", now - event->time, ToString(event->type),
+                                                 event->location.x, event->location.z);
+            const int width = MeasureUiText(text.c_str(), 14);
+            DrawRectangle(GetScreenWidth() - width - 20, 12 + line * 18, width + 12, 18, Color{ 0, 0, 0, 140 });
+            DrawUiText(text.c_str(), GetScreenWidth() - width - 14, 14 + line * 18, 14, Color{ 225, 225, 215, 255 });
+        }
     }
 
     void Application::DrawNavigation(const Camera3D& view) const

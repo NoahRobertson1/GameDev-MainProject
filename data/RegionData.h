@@ -124,6 +124,10 @@ namespace game
         bool run = false;                     // ...running
         bool enemy = false;                   // Characters: a scavenger (armed): it notices the player and fights
                                               // (data/enemies.json); without a patrol it wanders round where it stands
+        std::string group;                    // Characters (enemies): the group it belongs to (default: one group
+                                              // per location, named after it)...
+        std::string role;                     // ...and what it does for it: "leader", "scout", "flanker" or
+                                              // "rifleman" (the default; with no leader named, the first leads)
         float radius = 3.0f;                  // Rest: the safe location's size round it (metres)
     };
 
@@ -143,6 +147,9 @@ namespace game
         std::string file;            // Relative to data/
         Vector2 position{ 0.0f, 0.0f }; // x, z; the location sits on the ground here
         float yaw = 0.0f;
+        std::vector<Vector2> route;  // The round its scavengers' group walks from here: stops [x, z] in the
+                                     // region's own coordinates, then home again (none: it stays here)
+        float routeWait = -1.0f;     // Seconds it stays at each stop (negative: as data/enemies.json says)
         LocationDefinition location; // Loaded from `file`
     };
 
