@@ -373,6 +373,10 @@ namespace game
                 });
                 for (const auto& [corpse, where] : dead)
                 {
+                    if (world.Stalkers().Has(entity))
+                    {
+                        break; // Not one of them: their dead are nothing to it
+                    }
                     if (corpse == entity || std::find(perception.bodies.begin(), perception.bodies.end(), corpse) != perception.bodies.end())
                     {
                         continue;

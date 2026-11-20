@@ -315,6 +315,14 @@ namespace game
                 region.spawnYaw = spawn.Angle("yaw", region.spawnYaw);
             }
 
+            if (const Json* stalkerValue = root.Find("stalker"))
+            {
+                ObjectReader stalker(*stalkerValue, "stalker", context);
+                region.hasStalker = true;
+                region.stalkerPosition = stalker.Vec2("position", region.stalkerPosition, true);
+                region.stalkerModel = stalker.String("model", "", true);
+            }
+
             root.ForEach("locations", [&](const Json& value, const std::string& path) {
                 ObjectReader reader(value, path, context);
                 LocationPlacement placement;

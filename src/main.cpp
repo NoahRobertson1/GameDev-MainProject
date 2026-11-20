@@ -30,6 +30,7 @@ namespace
                      "                          Development: with --screenshot, also save these frames (FILE_F1.png, ...)\n"
                      "  --fixed-frames          Development: every frame is one simulation step (1/60 s), for evenly spaced recordings\n"
                      "  --player X,Z,YAW,PITCH  Development: start the player here (degrees) instead of the spawn point\n"
+                     "  --stalker X,Z           Development: start the Stalker here instead of where the region puts it\n"
                      "  --aim                   Development: keep the sights raised\n"
                      "  --fire-at F1,F2,...     Development: fire on these frames\n"
                      "  --reload-at F1,F2,...   Development: reload on these frames\n"
@@ -197,6 +198,16 @@ namespace
                 }
                 config.startPlayer = Vector3{ (*values)[0], (*values)[1], (*values)[2] };
                 config.startPlayerPitch = (*values)[3];
+            }
+            else if (argument == "--stalker" && i + 1 < argc)
+            {
+                const std::optional<std::array<float, 2>> values = ParseNumbers<2>(argv[++i]);
+                if (!values)
+                {
+                    std::cerr << "--stalker expects X,Z\n";
+                    return std::nullopt;
+                }
+                config.startStalker = Vector2{ (*values)[0], (*values)[1] };
             }
             else if (argument == "--aim")
             {

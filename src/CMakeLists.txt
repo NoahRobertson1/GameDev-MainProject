@@ -22,6 +22,8 @@ add_library(game_core STATIC
     ai/EnemyLoader.cpp
     ai/EnemyLoader.h
     ai/Perception.cpp
+    ai/Stalker.cpp
+    ai/Stalker.h
     ai/Perception.h
     animation/Animator.cpp
     animation/Animator.h

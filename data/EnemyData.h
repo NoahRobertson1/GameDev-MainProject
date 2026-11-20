@@ -137,6 +137,11 @@ namespace game
         float searchRadius = 10.0f;     // ...round where they were last seen...
         int searchPoints = 4;           // ...at this many places...
         float searchLook = 3.0f;        // ...looking round this long at each
+        // How far it will come after the player: no further than this from
+        // where it was when it was first disturbed (it goes to look, or to
+        // search, as far as that and no further; from there it can still
+        // shoot at what it sees). Calm again, it goes back to what it was doing.
+        float chaseRadius = 70.0f;
         float retreatHealth = 0.45f;    // Hurt below this share of its health, it falls back to cover further off
         int reserveRounds = 20;         // Loose rounds it carries
 
@@ -181,6 +186,52 @@ namespace game
         float fallBackRadius = 20.0f;
     };
 
+    // The Stalker (see ai/Stalker): one figure that turns up at the edge of
+    // the fog, watches the player, and is gone when they look too long. It
+    // always knows where they are, and moves from place to place unseen.
+    struct StalkerDefinition
+    {
+        PerceptionDefinition perception; // Its eye height and how fast it turns ("perception" in its section, over the scavengers' values)
+
+        // What the player can see. Somewhere counts as in their sight when it
+        // is within viewAngle of where they face (wider than the screen, to
+        // be safe), not hidden by anything solid, and at least unseenClarity
+        // of a figure there shows through the fog. It never moves from place
+        // to place where they could see it go or arrive.
+        float viewAngle = 1.2f;
+        float unseenClarity = 0.03f;
+
+        // Away: it stays at least awayDistance from the player, for between
+        // absenceMin and absenceMax seconds (firstAppearance, the first time).
+        float firstAppearance = 60.0f;
+        float absenceMin = 90.0f;
+        float absenceMax = 240.0f;
+        float awayDistance = 150.0f;
+
+        // A visit: it turns up between watchDistanceMin and watchDistanceMax
+        // from the player, with a clear line to them, where at least
+        // watchClarity of it shows through the fog but outside their view,
+        // and stands there facing them. If they get further than observeMax
+        // or out of its sight without having seen it, it turns up somewhere
+        // new after about repositionPause seconds.
+        float watchDistanceMin = 40.0f;
+        float watchDistanceMax = 52.0f;
+        float watchClarity = 0.2f;
+        float observeMax = 70.0f;
+        float repositionPause = 12.0f;
+
+        // Seen: looked at for stareTime seconds, or come nearer than tooClose,
+        // it leaves on foot, behind something within hideRadius or straight
+        // off into the fog, and once out of sight it is gone. After
+        // visitSightings such leavings, or visitTime seconds about, the visit
+        // is over. Hit, it runs, and stays away twice absenceMax.
+        float stareTime = 2.5f;
+        float tooClose = 25.0f;
+        float hideRadius = 20.0f;
+        int visitSightings = 2;
+        float visitTime = 150.0f;
+    };
+
     // What each carries besides its rifle, found on the body once it is
     // dead: its spare rounds (BehaviourDefinition::reserveRounds) and each
     // of `items` by chance, in this many slots.
@@ -196,5 +247,6 @@ namespace game
         BehaviourDefinition behaviour;
         GroupDefinition group;
         CarriedDefinition carried;
+        StalkerDefinition stalker;
     };
 }

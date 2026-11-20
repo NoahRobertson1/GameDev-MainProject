@@ -223,6 +223,10 @@ namespace game
         Vector2 playableMax{ 250.0f, 250.0f };
         Vector2 spawnPosition{ 0.0f, 0.0f };
         float spawnYaw = 0.0f;
+        // The Stalker (see ai/Stalker), if the region has one: where it starts, and the character it is.
+        bool hasStalker = false;
+        Vector2 stalkerPosition{ 0.0f, 0.0f };
+        std::string stalkerModel;
         std::vector<LocationPlacement> locations;
         std::vector<RoadDefinition> roads;
         std::vector<WetlandDefinition> wetlands;

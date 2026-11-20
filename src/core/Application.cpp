@@ -7,6 +7,7 @@
 #include "ai/Groups.h"
 #include "ai/EnemyLoader.h"
 #include "ai/Perception.h"
+#include "ai/Stalker.h"
 #include "animation/Animator.h"
 #include "animation/CharacterAnimation.h"
 #include "animation/HitZones.h"
@@ -715,6 +716,13 @@ namespace game
             controller->pitch = std::clamp(config.startPlayerPitch * DEG2RAD, -playerSettings.maxPitchDown, playerSettings.maxPitch);
             Log::Info("Player placed at ({:.2f}, {:.2f}, {:.2f})", feet.x, feet.y, feet.z);
         }
+        if (const EntityID stalker = FindStalker(world); config.startStalker && stalker != InvalidEntity)
+        {
+            const Vector3 feet{ config.startStalker->x, terrain.Height(config.startStalker->x, config.startStalker->y), config.startStalker->y };
+            world.Transforms().Get(stalker)->position = feet;
+            world.Characters().Get(stalker)->previousPosition = feet;
+            Log::Info("Stalker placed at ({:.2f}, {:.2f}, {:.2f})", feet.x, feet.y, feet.z);
+        }
         if (player != InvalidEntity)
         {
             GiveStartingKit();
@@ -807,7 +815,7 @@ namespace game
             seed = seed * 1664525u + 1013904223u;
             body.randomState = seed | 1u;
             world.BodyHealths().Set(entity, body);
-            if (entity != player && !world.Brains().Has(entity))
+            if (entity != player && !world.Brains().Has(entity) && !world.Stalkers().Has(entity))
             {
                 world.Revivals().Set(entity, Revives{});
                 if (world.Characters().Get(entity)->animator.armed)
@@ -817,6 +825,7 @@ namespace game
             }
         });
         PrepareScavengers(world, enemies, combat.rifle);
+        PrepareStalker(world, enemies.stalker);
         // What each scavenger carries: its spare rounds, and things by chance.
         for (const CarriedItem& carried : enemies.carried.items)
         {
@@ -982,6 +991,7 @@ namespace game
             LoadReserve(world, holder, items);
         }
         UpdateBehaviour(world, navGrid, collision, stepSeconds);
+        UpdateStalker(world, navGrid, collision, stepSeconds, &region.lighting, !config.peaceful);
         for (const EntityID holder : holders)
         {
             SpendReserve(world, holder, items);
@@ -1755,6 +1765,17 @@ namespace game
                 DrawLine3D({ at.x, at.y + 0.1f, at.z }, { expected.x, expected.y + 0.1f, expected.z }, Fade(colour, 0.6f));
             }
         });
+        // The Stalker (violet): a line from it to the player (it always knows), and a pillar over it to find it by.
+        world.Stalkers().ForEach([&](EntityID entity, const Stalker& stalker) {
+            const Color colour{ 200, 110, 255, 255 };
+            const Vector3 eye = EyeOf(world, entity);
+            DrawLine3D(eye, { eye.x, eye.y + 30.0f, eye.z }, colour);
+            if (stalker.memory.knows)
+            {
+                const Vector3 at = stalker.memory.known.position;
+                DrawLine3D(eye, { at.x, at.y + 0.2f, at.z }, Fade(colour, 0.6f));
+            }
+        });
         // Members of a group near enough to pass things on: joined by a line. Its round, and where it is going now.
         world.Groups().ForEach([&](EntityID, const Group& group) {
             for (std::size_t i = 0; group.route.size() > 1 && i < group.route.size(); ++i)
@@ -1815,6 +1836,13 @@ namespace game
             if (const Group* group = GroupOf(world, entity); group != nullptr && group->leader == entity)
             {
                 role = std::format("L {} ", ToString(group->state)); // The leader's says what the group is doing
+            }
+            if (const Stalker* stalker = world.Stalkers().Get(entity))
+            {
+                // The Stalker's says what it is doing, and how sure it is of where the player is.
+                const bool waiting = stalker->state == StalkerState::Dormant || stalker->state == StalkerState::Repositioning;
+                role = waiting ? std::format("STALKER {} {:.0f} s ", ToString(stalker->state), std::max(stalker->pause, 0.0f))
+                               : std::format("STALKER {} ", ToString(stalker->state));
             }
             const std::string label = std::format("{}{}{}", role, state,
                                                   perception.seesTarget ? std::format(" sees {:.0f}%", perception.visible * 100.0f) : "");

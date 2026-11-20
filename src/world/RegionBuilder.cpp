@@ -395,6 +395,22 @@ namespace game
 
         const Vector2 spawn = region.spawnPosition;
         CreatePlayer(world, { spawn.x, terrain.Height(spawn.x, spawn.y), spawn.y }, region.spawnYaw);
+
+        if (region.hasStalker)
+        {
+            // The Stalker: a person like any other, unarmed, finding its own way (see ai/Stalker).
+            const Vector3 at{ region.stalkerPosition.x, terrain.Height(region.stalkerPosition.x, region.stalkerPosition.y),
+                              region.stalkerPosition.y };
+            const EntityID entity = world.CreateEntity();
+            world.Transforms().Set(entity, Transform{ at });
+            world.StableIds().Set(entity, StableId{ "stalker" });
+            CharacterBody body;
+            body.character = ModelIdFromName(region.stalkerModel);
+            body.previousPosition = at;
+            world.Characters().Set(entity, body);
+            world.NavAgents().Set(entity, NavAgent{});
+            world.Stalkers().Set(entity, Stalker{});
+        }
         return stats;
     }
 }

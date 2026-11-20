@@ -355,11 +355,66 @@ namespace game
         bool canPeek = false;             // ...if there is anywhere
         bool peeking = false;             // In cover: up, looking (otherwise crouched, hidden)
         int peeks = 0;                    // Peeks from this cover
+        Vector3 anchor{ 0.0f, 0.0f, 0.0f }; // Where it was when last disturbed: it goes no further than chaseRadius from here
         std::vector<Vector3> searchPoints; // Still to look at
+        bool searchStarted = false;        // Has set off for the first of them (it runs to that one)
         std::string voice;                // Which of the voices it speaks with ("" = silent)...
         float quietFor = 0.0f;            // ...and seconds before it says anything else
         bool boasted = false;             // Has said it killed the player
         std::uint32_t randomState = 0x6C8E9CF5u;
+    };
+
+    // What the Stalker is doing (see ai/Stalker).
+    enum class StalkerState : std::uint8_t
+    {
+        Dormant,         // Away, far off, between visits
+        Observing,       // Standing at a distance, watching the player
+        Following,
+        Repositioning,   // Away for a moment, about to turn up somewhere new
+        Concealing,      // Seen: leaving on foot, to be gone once out of sight
+        Searching,
+        PreparingAmbush,
+        Attacking,
+        Retreating,      // Hit: running off
+        LostContact
+    };
+
+    // What the Stalker knows of the player: where they are, always (the
+    // Director tells it), and how long since this and that.
+    struct StalkerMemory
+    {
+        bool knows = false;              // Has anyone to stalk
+        AIInformation known;             // Where they are
+
+        Vector3 lastKnownPosition{ 0.0f, 0.0f, 0.0f };
+        Vector3 estimatedPlayerVelocity{ 0.0f, 0.0f, 0.0f };
+        float positionConfidence = 0.0f;
+        float velocityConfidence = 0.0f;
+
+        float timeSinceLastSeen = 1.0e6f;      // Seconds (a great many: never) since it had a clear line to them
+        float timeSinceLastHeard = 1.0e6f;
+        float timeSinceLastEncounter = 1.0e6f; // Since it last stood watching them
+        float timeSinceLastAttack = 1.0e6f;
+    };
+
+    // The Stalker: its behaviour and what it is in the middle of. Its
+    // definition is copied in, so the component stands alone.
+    struct Stalker
+    {
+        StalkerDefinition definition;
+        StalkerState state = StalkerState::Dormant;
+        float stateTime = 0.0f;            // Seconds in this state
+        StalkerMemory memory;
+        float pause = 0.0f;                // Away: seconds until it turns up
+        float replan = 0.0f;               // Seconds until it looks again at where it is, or where to go
+        float stared = 0.0f;               // Observing: seconds the player has been looking at it
+        float unseenFor = 0.0f;            // Seconds out of the player's sight (leaving), or out of place unseen (observing)
+        float visitTime = 0.0f;            // Seconds it has been about, this visit...
+        int departures = 0;                // ...and times it has been seen and left
+        std::uint32_t hitsTaken = 0;       // Its BodyHealth's hits it has reacted to
+        bool hurt = false;                 // Hit: it stays away a long time after this
+        bool fleeing = false;              // Leaving straight away from the player, not for cover
+        std::uint32_t randomState = 0x7F4A7C15u;
     };
 
     // A test character that gets back up, healed, a while after being killed.

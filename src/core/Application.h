@@ -85,6 +85,7 @@ namespace game
         // Development: put the player at x, z (on the ground) looking along
         // yaw / pitch (degrees) instead of at the region's spawn point.
         std::optional<Vector3> startPlayer; // x, z, yaw
+        std::optional<Vector2> startStalker; // x, z
         float startPlayerPitch = 0.0f;
 
         // Development: act without input, to check the rifle in a recorded

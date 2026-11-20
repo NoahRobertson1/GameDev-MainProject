@@ -23,6 +23,10 @@
 
     "spawn": { "position": [ -15, 62 ], "yaw": -43 },
 
+    // The Stalker starts in the forest west of the road, between the farm
+    // and the western wetland (see "stalker" in enemies.json).
+    "stalker": { "position": [ -70, -30 ], "model": "scavenger_a" },
+
     "locations": [
         { "file": "locations/farmhouse.json", "position": [ 24, 20 ], "yaw": -90 },
         // Shooting east down a level lane, 20 m from the spawn point.

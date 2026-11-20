@@ -35,15 +35,16 @@ namespace game
             b.searchRadius = reader.Number("searchRadius", b.searchRadius);
             b.searchPoints = reader.Integer("searchPoints", b.searchPoints);
             b.searchLook = reader.Number("searchLook", b.searchLook);
+            b.chaseRadius = reader.Number("chaseRadius", b.chaseRadius);
             b.retreatHealth = reader.Number("retreatHealth", b.retreatHealth);
             b.reserveRounds = reader.Integer("reserveRounds", b.reserveRounds);
             if (!context.Failed())
             {
-                for (const float positive : { b.aimTime, b.hideTime, b.peekTime, b.lostSightTime, b.coverRadius, b.engageRange })
+                for (const float positive : { b.aimTime, b.hideTime, b.peekTime, b.lostSightTime, b.coverRadius, b.engageRange, b.chaseRadius })
                 {
                     if (positive <= 0.0f)
                     {
-                        context.Fail(path, "aimTime, hideTime, peekTime, lostSightTime, coverRadius and engageRange must be positive");
+                        context.Fail(path, "aimTime, hideTime, peekTime, lostSightTime, coverRadius, engageRange and chaseRadius must be positive");
                         break;
                     }
                 }
@@ -146,10 +147,11 @@ namespace game
             return c;
         }
 
-        PerceptionDefinition ReadPerception(const Json& value, const std::string& path, Context& context)
+        // `base`: what it has where the file says nothing.
+        PerceptionDefinition ReadPerception(const Json& value, const std::string& path, Context& context, const PerceptionDefinition& base = {})
         {
             ObjectReader reader(value, path, context);
-            PerceptionDefinition p;
+            PerceptionDefinition p = base;
             p.eyeHeight = reader.Number("eyeHeight", p.eyeHeight);
             p.crouchedEyeHeight = reader.Number("crouchedEyeHeight", p.crouchedEyeHeight);
             p.viewAngle = reader.Angle("viewAngle", p.viewAngle);
@@ -214,6 +216,56 @@ namespace game
             }
             return p;
         }
+
+        // The Stalker's senses are the scavengers', but for what its own section gives.
+        StalkerDefinition ReadStalker(const Json& value, const std::string& path, Context& context, const PerceptionDefinition& senses)
+        {
+            ObjectReader reader(value, path, context);
+            StalkerDefinition s;
+            s.perception = senses;
+            if (const Json* perception = reader.Find("perception"))
+            {
+                s.perception = ReadPerception(*perception, Join(path, "perception"), context, senses);
+            }
+            s.viewAngle = reader.Angle("viewAngle", s.viewAngle);
+            s.unseenClarity = reader.Number("unseenClarity", s.unseenClarity);
+            s.firstAppearance = reader.Number("firstAppearance", s.firstAppearance);
+            s.absenceMin = reader.Number("absenceMin", s.absenceMin);
+            s.absenceMax = reader.Number("absenceMax", s.absenceMax);
+            s.awayDistance = reader.Number("awayDistance", s.awayDistance);
+            s.watchDistanceMin = reader.Number("watchDistanceMin", s.watchDistanceMin);
+            s.watchDistanceMax = reader.Number("watchDistanceMax", s.watchDistanceMax);
+            s.watchClarity = reader.Number("watchClarity", s.watchClarity);
+            s.observeMax = reader.Number("observeMax", s.observeMax);
+            s.repositionPause = reader.Number("repositionPause", s.repositionPause);
+            s.stareTime = reader.Number("stareTime", s.stareTime);
+            s.tooClose = reader.Number("tooClose", s.tooClose);
+            s.hideRadius = reader.Number("hideRadius", s.hideRadius);
+            s.visitSightings = reader.Integer("visitSightings", s.visitSightings);
+            s.visitTime = reader.Number("visitTime", s.visitTime);
+            if (!context.Failed())
+            {
+                for (const float amount : { s.unseenClarity, s.firstAppearance, s.absenceMin, s.awayDistance, s.watchClarity, s.repositionPause,
+                                            s.stareTime, s.hideRadius, s.visitTime })
+                {
+                    if (amount < 0.0f)
+                    {
+                        context.Fail(path, "its distances, times and clarities must not be negative");
+                        break;
+                    }
+                }
+            }
+            if (!context.Failed() && (s.viewAngle <= 0.0f || s.visitSightings < 1 || s.absenceMax < s.absenceMin))
+            {
+                context.Fail(path, "viewAngle must be positive, visitSightings at least 1, and absenceMax no less than absenceMin");
+            }
+            if (!context.Failed() && !(s.tooClose > 0.0f && s.tooClose < s.watchDistanceMin && s.watchDistanceMin <= s.watchDistanceMax &&
+                                       s.watchDistanceMax <= s.observeMax && s.observeMax < s.awayDistance))
+            {
+                context.Fail(path, "tooClose < watchDistanceMin <= watchDistanceMax <= observeMax < awayDistance is required");
+            }
+            return s;
+        }
     }
 
     std::optional<EnemyDefinitions> ParseEnemyDefinitions(std::string_view json, std::string_view fileName, LoadMessages& messages)
@@ -270,6 +322,11 @@ namespace game
             if (const Json* carried = reader.Find("carried"))
             {
                 definitions.carried = ReadCarried(*carried, "carried", context);
+            }
+            definitions.stalker.perception = definitions.perception;
+            if (const Json* stalker = reader.Find("stalker"))
+            {
+                definitions.stalker = ReadStalker(*stalker, "stalker", context, definitions.perception);
             }
         }
         if (context.Failed())

@@ -142,6 +142,11 @@ namespace game
             }
         };
 
+        float Flat(Vector3 a, Vector3 b)
+        {
+            return Vector2Distance({ a.x, a.z }, { b.x, b.z });
+        }
+
         bool Blocked(const CollisionWorld& collision, Vector3 from, Vector3 to)
         {
             const Vector3 ray = Vector3Subtract(to, from);
@@ -190,6 +195,53 @@ namespace game
         Arena open;
         open.Build({ -25.0f, -25.0f }, { 25.0f, 25.0f });
         CHECK(!FindCover(open.grid, open.collision, { 0.0f, 0.0f, 0.0f }, threat, 20.0f, 8.0f, std::nullopt, false).has_value());
+    }
+
+    TEST_CASE(ScavengersComeAfterThePlayerOnlySoFar)
+    {
+        // Alerted to the player 200 m off (far out of sight by now): it goes to search, but only as far as it will chase.
+        Arena arena;
+        CreatePlayer(arena.world, { 0.0f, 0.0f, 600.0f }, 0.0f);
+        const EntityID scavenger = AddScavenger(arena.world, { 0.0f, 0.0f, 0.0f }, 0.0f);
+        arena.Build({ -30.0f, -30.0f }, { 30.0f, 230.0f });
+        const float limit = Enemies().behaviour.chaseRadius;
+        arena.world.Update(1.0f);
+        Perception& perception = *arena.world.Perceptions().Get(scavenger);
+        perception.level = Awareness::Alert;
+        perception.awareness = 1.0f;
+        perception.knowsWhere = true;
+        perception.known.position = { 0.0f, 0.0f, 200.0f };
+        perception.known.time = arena.world.GetSimulationTime();
+        float furthest = 0.0f;
+        bool searched = false;
+        arena.Run(44.0f, [] { return false; }, [&] {
+            furthest = std::max(furthest, Vector3Length(arena.world.Transforms().Get(scavenger)->position));
+            searched = searched || arena.world.Brains().Get(scavenger)->state == BrainState::Search;
+        });
+        CHECK(searched);
+        CHECK(furthest > limit - 15.0f); // It did go after them...
+        CHECK(furthest < limit + 6.0f);  // ...so far and no further
+        // Something suspicious heard beyond that: it goes to look only as far, too.
+        arena.Run(60.0f, [&] { return arena.world.Brains().Get(scavenger)->state == BrainState::Calm; });
+        CHECK(arena.world.Brains().Get(scavenger)->state == BrainState::Calm);
+        const Vector3 calmAt = arena.world.Transforms().Get(scavenger)->position;
+        Perception& again = *arena.world.Perceptions().Get(scavenger);
+        again.level = Awareness::Suspicious;
+        again.awareness = 0.9f;
+        again.knowsWhere = true;
+        again.known.position = { calmAt.x, 0.0f, calmAt.z + 100.0f };
+        again.known.time = arena.world.GetSimulationTime();
+        float went = 0.0f;
+        arena.Run(8.0f, [] { return false; }, [&] {
+            Perception& kept = *arena.world.Perceptions().Get(scavenger);
+            kept.awareness = 0.9f; // Kept uneasy while it walks
+            kept.level = Awareness::Suspicious;
+            kept.knowsWhere = true;
+            went = std::max(went, Flat(arena.world.Transforms().Get(scavenger)->position, calmAt));
+        });
+        const NavAgent& agent = *arena.world.NavAgents().Get(scavenger);
+        CHECK(arena.world.Brains().Get(scavenger)->state == BrainState::Investigate && went > 3.0f);
+        CHECK(agent.hasDestination && Flat(agent.destination, calmAt) < limit + 6.0f && Flat(agent.destination, calmAt) > limit - 6.0f);
     }
 
     TEST_CASE(ScavengersShootAtThePlayerTheySeeThenTakeCover)
