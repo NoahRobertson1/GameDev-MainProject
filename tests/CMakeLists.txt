@@ -33,6 +33,8 @@ add_executable(game_tests
     ScatterTests.cpp
     ShadowMapTests.cpp
     StalkerTests.cpp
+    WeaponTests.cpp
+    RiverTests.cpp
     TerrainTests.cpp
     ViewModelTests.cpp
     WorldTests.cpp

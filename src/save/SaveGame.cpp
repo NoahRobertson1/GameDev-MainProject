@@ -27,7 +27,7 @@ namespace game
         SavedStack Save(const ItemDefinitions& items, ItemStack stack)
         {
             const ItemDefinition* item = items.Find(stack.item);
-            return item != nullptr && stack.quantity > 0 ? SavedStack{ item->key, stack.quantity } : SavedStack{};
+            return item != nullptr && stack.quantity > 0 ? SavedStack{ item->key, stack.quantity, stack.loaded, stack.fitted } : SavedStack{};
         }
 
         std::string KeyOf(const ItemDefinitions& items, ItemID id)
@@ -54,7 +54,8 @@ namespace game
         ItemStack Load(const ItemDefinitions& items, const SavedStack& saved, std::vector<std::string>& warnings)
         {
             const ItemID id = IdOf(items, saved.item, warnings);
-            return id != InvalidItem && saved.quantity > 0 ? ItemStack{ id, saved.quantity } : ItemStack{};
+            return id != InvalidItem && saved.quantity > 0
+                       ? ItemStack{ id, saved.quantity, std::max(saved.loaded, 0), static_cast<Attachments>(saved.fitted) } : ItemStack{};
         }
 
         std::vector<SavedStack> Save(const ItemDefinitions& items, const std::vector<ItemStack>& slots)
@@ -128,7 +129,7 @@ namespace game
 
         SavedFirearm Save(const Firearm* firearm)
         {
-            return firearm != nullptr ? SavedFirearm{ true, firearm->magazine, firearm->chambered } : SavedFirearm{};
+            return firearm != nullptr ? SavedFirearm{ true, firearm->magazine, firearm->chambered, firearm->fitted } : SavedFirearm{};
         }
 
         // The weapon in someone's hands, from what their inventory says it is.
@@ -155,6 +156,7 @@ namespace game
             firearm.action = FirearmAction::Ready;
             firearm.actionTime = 0.0f;
             firearm.reloading = false;
+            FitAttachments(firearm, static_cast<Attachments>(saved.fitted), items.attachments);
             world.Firearms().Set(holder, firearm);
         }
 
@@ -195,13 +197,15 @@ namespace game
             case DamageKind::Fall: return "fall";
             case DamageKind::Hunger: return "hunger";
             case DamageKind::Thirst: return "thirst";
+            case DamageKind::Blade: return "blade";
             }
             return "bullet";
         }
 
         DamageKind ToDamage(const std::string& name)
         {
-            for (const DamageKind kind : { DamageKind::Bullet, DamageKind::Bleeding, DamageKind::Fall, DamageKind::Hunger, DamageKind::Thirst })
+            for (const DamageKind kind : { DamageKind::Bullet, DamageKind::Bleeding, DamageKind::Fall, DamageKind::Hunger, DamageKind::Thirst,
+                                           DamageKind::Blade })
             {
                 if (name == DamageName(kind))
                 {
@@ -226,7 +230,10 @@ namespace game
             Json slots = Json::array();
             for (const SavedStack& stack : stacks)
             {
-                slots.push_back(stack.item.empty() ? Json(nullptr) : Json::array({ stack.item, stack.quantity }));
+                // [item, quantity], and for a weapon with rounds in it or something fitted: [item, quantity, rounds, fitted].
+                slots.push_back(stack.item.empty() ? Json(nullptr)
+                                : stack.loaded != 0 || stack.fitted != 0 ? Json::array({ stack.item, stack.quantity, stack.loaded, stack.fitted })
+                                : Json::array({ stack.item, stack.quantity }));
             }
             return slots;
         }
@@ -236,7 +243,9 @@ namespace game
             std::vector<SavedStack> stacks;
             for (const Json& slot : json)
             {
-                stacks.push_back(slot.is_null() ? SavedStack{} : SavedStack{ slot.at(0).get<std::string>(), slot.at(1).get<int>() });
+                stacks.push_back(slot.is_null() ? SavedStack{}
+                                 : SavedStack{ slot.at(0).get<std::string>(), slot.at(1).get<int>(), slot.size() > 2 ? slot.at(2).get<int>() : 0,
+                                               slot.size() > 3 ? slot.at(3).get<int>() : 0 });
             }
             return stacks;
         }
@@ -291,12 +300,12 @@ namespace game
 
         Json FirearmJson(const SavedFirearm& firearm)
         {
-            return { { "held", firearm.held }, { "magazine", firearm.magazine }, { "chambered", firearm.chambered } };
+            return { { "held", firearm.held }, { "magazine", firearm.magazine }, { "chambered", firearm.chambered }, { "fitted", firearm.fitted } };
         }
 
         SavedFirearm ToFirearm(const Json& json)
         {
-            return { json.value("held", false), json.value("magazine", 0), json.value("chambered", false) };
+            return { json.value("held", false), json.value("magazine", 0), json.value("chambered", false), json.value("fitted", 0) };
         }
 
         Json RagdollJson(const SavedRagdoll& ragdoll)
@@ -915,6 +924,7 @@ namespace game
             pickups.push_back({ { "item", pickup.stack.item },
                                 { "quantity", pickup.stack.quantity },
                                 { "loadedRounds", pickup.loadedRounds },
+                                { "fitted", pickup.stack.fitted },
                                 { "position", Vec(pickup.position) },
                                 { "rotation", Vec(pickup.rotation) } });
         }
@@ -1011,7 +1021,7 @@ namespace game
             }
             for (const Json& entry : json.value("pickups", Json::array()))
             {
-                save.pickups.push_back({ { entry.at("item").get<std::string>(), entry.value("quantity", 1) },
+                save.pickups.push_back({ { entry.at("item").get<std::string>(), entry.value("quantity", 1), 0, entry.value("fitted", 0) },
                                          entry.value("loadedRounds", 0),
                                          ToVec(entry.at("position")),
                                          ToVec(entry.at("rotation")) });

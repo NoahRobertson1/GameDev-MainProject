@@ -126,6 +126,47 @@ Since 2026-10-22 every third-party asset is downloaded and processed by the asse
   * Lower levels of detail were made by decimation (removing triangles while keeping the shape). The boulder, trunk and stump were also reduced for their most detailed level; the boulder's duplicate vertices were welded first.
   * Materials were simplified to colour, roughness and normal maps (the ambient-occlusion channel of the packed `arm` textures is not used).
 
+### More rocks, cliffs, deadwood, bushes and plants (Poly Haven)
+
+| Asset | Authors | Used for |
+| --- | --- | --- |
+| [Rock Moss Set 02](https://polyhaven.com/a/rock_moss_set_02) | Kless Gyzen | Scattered mossy rocks (second set) (`assets/models/rock_moss_set_02/`) |
+| [Rock Face 01](https://polyhaven.com/a/rock_face_01) | Dario Barresi | Cliff pieces: a rock face (`assets/models/rock_face_01/`) |
+| [Rock Face 02](https://polyhaven.com/a/rock_face_02) | Dario Barresi, Rico Cilliers | Cliff pieces: a rock outcrop (`assets/models/rock_face_02/`) |
+| [Mountainside](https://polyhaven.com/a/mountainside) | Dario Barresi, Rico Cilliers | Cliff pieces: a tall rock wall (waterfall face) (`assets/models/mountainside/`) |
+| [Namaqualand Cliff 01](https://polyhaven.com/a/namaqualand_cliff_01) | Jenelle van Heerden, Rico Cilliers | Cliff pieces: a long rock wall (`assets/models/namaqualand_cliff_01/`) |
+| [Rock 07](https://polyhaven.com/a/rock_07) | Jenelle van Heerden | River stones (`assets/models/rock_07/`) |
+| [Rock 09](https://polyhaven.com/a/rock_09) | Jenelle van Heerden | River stones (`assets/models/rock_09/`) |
+| [Stone 01](https://polyhaven.com/a/stone_01) | Dario Barresi, Rico Cilliers | River stones (`assets/models/stone_01/`) |
+| [Sand Rocks Small 01](https://polyhaven.com/a/sand_rocks_small_01) | Rob Tuytel, Rico Cilliers | A patch of pebbles and small stones (river beds and banks) (`assets/models/sand_rocks_small_01/`) |
+| [Dead Tree Trunk 02](https://polyhaven.com/a/dead_tree_trunk_02) | Jenelle van Heerden, Rico Cilliers | Fallen logs: a broken trunk with its root plate (`assets/models/dead_tree_trunk_02/`) |
+| [Dry Branches Medium 01](https://polyhaven.com/a/dry_branches_medium_01) | Rico Cilliers | Fallen branches (`assets/models/dry_branches_medium_01/`) |
+| [Tree Small 02](https://polyhaven.com/a/tree_small_02) | Rico Cilliers | Dead standing trees (bare), and the leaves the broadleaf trees' cards are made from (`assets/models/tree_small_02/`) |
+| [Island Tree 02](https://polyhaven.com/a/island_tree_02) | Rob Tuytel, Rico Cilliers | Dead standing trees (bare, low and spreading) (`assets/models/island_tree_02/`) |
+| [Shrub 02](https://polyhaven.com/a/shrub_02) | Rico Cilliers | Bushes (`assets/models/shrub_02/`) |
+| [Searsia Lucida](https://polyhaven.com/a/searsia_lucida) | James Ray Cock, Jenelle van Heerden | Bushes: leafy shrubs (`assets/models/searsia_lucida/`) |
+| [Shrub 03](https://polyhaven.com/a/shrub_03) | Rico Cilliers | Undergrowth: leafy sprigs (`assets/models/shrub_03/`) |
+| [Nettle Plant](https://polyhaven.com/a/nettle_plant) | Rob Tuytel, Rico Cilliers | Undergrowth: nettles (`assets/models/nettle_plant/`) |
+| [Weed Plant 02](https://polyhaven.com/a/weed_plant_02) | Rob Tuytel, Rico Cilliers | Undergrowth: flat leafy weeds (`assets/models/weed_plant_02/`) |
+| [Celandine 01](https://polyhaven.com/a/celandine_01) | Rob Tuytel, Rico Cilliers | Flowers: celandine (yellow, damp ground) (`assets/models/celandine_01/`) |
+| [Dandelion 01](https://polyhaven.com/a/dandelion_01) | Rob Tuytel, Rico Cilliers | Flowers: dandelions (meadows and verges) (`assets/models/dandelion_01/`) |
+| [Periwinkle Plant](https://polyhaven.com/a/periwinkle_plant) | Amal Kumar | Flowers: periwinkle (forest floor) (`assets/models/periwinkle_plant/`) |
+| [Grass Medium 02](https://polyhaven.com/a/grass_medium_02) | Rico Cilliers | Undergrowth: tall grass clumps (`assets/models/grass_medium_02/`) |
+
+* **Source:** the 1k glTF version of each, with its textures. Every file was checked against Poly Haven's MD5 checksums.
+* **License:** CC0 1.0 (public domain)
+* **Downloaded on:** 2026-11-29
+* **Changes made** (by the asset pipeline in Blender 5.2):
+  * Sets were split into single plants and rocks (not every variant is used), each moved to stand on its origin.
+  * Detailed scans were reduced (the cliffs to 22-100% of their triangles, the stones and pebbles to a few percent), and lower levels of detail made by decimation or, for foliage, by removing a share of the leaf clusters.
+  * The two trees are exported without their leaves, as dead standing trees. Their leaves modelled one by one are far too many triangles for the game; instead, pictures of Tree Small 02's leafy twigs are rendered onto the cards that make the foliage of the broadleaf trees and bushes below.
+  * The cliffs, stones and pebbles are tinted towards grey to sit with the region's rock (a colour factor in the exported file; the textures are unchanged).
+  * Textures of the small plants, stones and deadwood are reduced to 512 or 256 pixels; materials were simplified to colour, roughness and normal maps.
+
+### Broadleaf trees, bushes and waterside plants
+
+Made from code for this project: `tools/asset_pipeline/blender/build_broadleaf.py` (birches, alders and leafy bushes: trunks and limbs grown from a seed, foliage as cards carrying pictures rendered from Poly Haven's Tree Small 02, CC0; the birch bark is painted by the script, the other bark is AmbientCG's Bark 012) and `build_waterside.py` (reeds, bulrushes, rushes, lily pads and mushrooms, with a texture painted by the script). No third-party geometry.
+
 ### Farmstead props (Poly Haven)
 
 | Asset | Authors | Used for |
@@ -141,6 +182,22 @@ Since 2026-10-22 every third-party asset is downloaded and processed by the asse
 * **License:** CC0 1.0 (public domain)
 * **Downloaded on:** 2026-10-22
 * **Changes made** (by the asset pipeline in Blender 5.2): the two crates' lids were exported as separate models with their origin on the hinge, so they can open in the game. The car got a lower level of detail by decimation. Materials were simplified as for the other models.
+
+### Roadside props (Poly Haven)
+
+| Asset | Authors | Used for |
+| --- | --- | --- |
+| [Portable Generator](https://polyhaven.com/a/portable_generator) | James Ray Cock | The generator at the checkpoint (`assets/models/portable_generator/`) |
+| [Metal Jerrycan Green](https://polyhaven.com/a/metal_jerrycan_green) | Ulan Cabanilla | Fuel cans at the checkpoint, the petrol station and the logging camp (`assets/models/metal_jerrycan_green/`) |
+| [Wooden Axe](https://polyhaven.com/a/wooden_axe) | Ulan Cabanilla | The axe at the logging camp (`assets/models/wooden_axe/`) |
+| [Trashbag](https://polyhaven.com/a/trashbag) | Benny Weimer | Rubbish bags at the petrol station and the shop (`assets/models/trashbag/`) |
+| [Plastic Monobloc Chair 01](https://polyhaven.com/a/plastic_monobloc_chair_01) | Kuutti Siitonen | Plastic chairs at the roadside places (`assets/models/plastic_monobloc_chair_01/`) |
+| [Cash Register 01](https://polyhaven.com/a/CashRegister_01) | Joe Seabuhr | The tills in the shop and the petrol station's kiosk (`assets/models/CashRegister_01/`) |
+
+* **Source:** the 1k glTF version of each, with its textures. Every file was checked against Poly Haven's MD5 checksums.
+* **License:** CC0 1.0 (public domain)
+* **Downloaded on:** 2026-11-29
+* **Changes made** (by the asset pipeline in Blender 5.2): each stands on its base at the origin. The generator, jerrycan and till were reduced by decimation for their most detailed level, and all but the axe got a lower level of detail the same way. Materials were simplified as for the other models.
 
 ### Items (Poly Haven)
 
@@ -213,17 +270,25 @@ These must be credited wherever the game is distributed:
 | [Ground 037](https://ambientcg.com/view?id=Ground037) | Terrain: forest floor (`assets/textures/ground037/`) |
 | [Grass 001](https://ambientcg.com/view?id=Grass001) | Terrain: grass (`assets/textures/grass001/`) |
 | [Ground 071](https://ambientcg.com/view?id=Ground071) | Terrain: mud and dirt road (`assets/textures/ground071/`) |
-| [Rock 064](https://ambientcg.com/view?id=Rock064) | Terrain: rock on steep slopes and ridges (`assets/textures/rock064/`) |
+| [Rock 064](https://ambientcg.com/view?id=Rock064) | Terrain: rock on steep slopes and ridges (`assets/textures/rock064/`); the bridge's dry-stone abutments (`assets/models/timber_bridge/textures/`) |
 | [Wood Siding 008](https://ambientcg.com/view?id=WoodSiding008) | Farmhouse and hunter's hut walls (`assets/models/farmhouse/textures/`, `assets/models/hunters_hut/textures/`) |
 | [Corrugated Steel 006 A](https://ambientcg.com/view?id=CorrugatedSteel006A) | Farmhouse and hut roofs |
-| [Planks 037 A](https://ambientcg.com/view?id=Planks037A) | Farmhouse floor, porch, door, boards and trim; the hut's floor and trim, and the cot's frame |
+| [Planks 037 A](https://ambientcg.com/view?id=Planks037A) | Farmhouse floor, porch, door, boards and trim; the hut's floor and trim, and the cot's frame; the bridge's deck and handrails (also as a greyed copy made by `build_bridge.py`) |
 | [Bricks 106 A](https://ambientcg.com/view?id=Bricks106A) | Farmhouse foundation and chimney |
+| [Bark 012](https://ambientcg.com/view?id=Bark012) | Bark of the alders and leafy bushes (`assets/models/broadleaf/`) |
 | [Wood 027](https://ambientcg.com/view?id=Wood027) | Rifle: the walnut grain of the stock and handguard, baked into `assets/models/k98k/textures/` |
-| [Fabric 061](https://ambientcg.com/view?id=Fabric061) | The cot's canvas and blanket in the hunter's hut |
+| [Fabric 061](https://ambientcg.com/view?id=Fabric061) | The cot's canvas and blanket in the hunter's hut; the checkpoint's sandbags and tent |
+| [Asphalt 012](https://ambientcg.com/view?id=Asphalt012) | The petrol station's forecourt and the shop's car park (`assets/models/gas_station/textures/`, `assets/models/convenience_store/textures/`) |
+| [Concrete 034](https://ambientcg.com/view?id=Concrete034) | Slabs, kerbs, floors and road blocks at the petrol station, the shop and the checkpoint |
+| [Painted Plaster 017](https://ambientcg.com/view?id=PaintedPlaster017) | The petrol station kiosk's and the shop's walls |
+| [Rust 004](https://ambientcg.com/view?id=Rust004) | Rusted steel at the four roadside places: canopy columns, pumps, drums, posts, machinery |
+| [Painted Metal 006](https://ambientcg.com/view?id=PaintedMetal006) | The checkpoint's booth (`assets/models/checkpoint/textures/`) |
+| [Bark 014](https://ambientcg.com/view?id=Bark014) | Felled logs at the logging camp (`assets/models/logging_camp/textures/`); the bridge's stringers and kerb logs |
+| [Cardboard 004](https://ambientcg.com/view?id=Cardboard004) | Downloaded for cardboard boxes at the roadside places; not used yet (they are plain colours) |
 
 * **Source:** the 1K JPG set of each (the 2K set of Wood 027). The archive sizes matched AmbientCG's listing.
 * **License:** CC0 1.0 (public domain)
-* **Downloaded on:** 2026-10-10 (Ground 037), 2026-10-22 (the terrain and farmhouse textures), 2026-10-24 (Wood 027), 2026-11-05 (Fabric 061)
+* **Downloaded on:** 2026-10-10 (Ground 037), 2026-10-22 (the terrain and farmhouse textures), 2026-10-24 (Wood 027), 2026-11-05 (Fabric 061), 2026-11-29 (Asphalt 012, Concrete 034, Painted Plaster 017, Rust 004, Painted Metal 006, Bark 014, Cardboard 004)
 * **Changes made:** For the terrain, the colour, OpenGL normal, roughness and ambient-occlusion maps were copied and renamed, and the game packs them into fewer textures when it loads them. The farmhouse textures are used as they are by that model, which tints some surfaces (painted trim, faded roof paint, dark window openings); the hunter's hut (`build_hut.py`) uses the same ones, tinted a little greyer, and Fabric 061 tinted olive (the cot's canvas) and grey (its blanket). Wood 027 is lightened, varied in tone, worn at the edges and darkened in the corners, then baked with the rest of the rifle's materials into its own texture atlases.
 
 ### Rifle animations (Mixamo)
@@ -268,6 +333,15 @@ Most of the game's sounds are cut from recordings in the free Sonniss "GDC Game 
 | Edward – Foleyart Collection Add-On Extended Footsteps | Tovusound | 2017 | Footsteps on grass and rock |
 | Footstep | RYK-Sounds | 2023 | Footsteps on grass, mud and wooden floors |
 | Civilian Footsteps | Levan Nadashvili | 2016 | Footsteps on dirt and wooden floors |
+| Wood | InMotionAudio | 2024 | A twig snapping where the Stalker turns up (`assets/sounds/ambience/twig_snap/`) |
+| Walther P38 semi automatic pistol | Pole Position | 2020 | The pistol's shot, and its magazine drawn and seated (`assets/sounds/weapons/pistol_shot/`, `pistol_magazine/`) |
+| Tokarev TT-33 semi-automatic pistol | Pole Position | 2020 | The pistol's slide pulled and let go |
+| Silenced Gun Sounds | Gamemaster Audio | 2018 | The pistol's shot through the suppressor |
+| Sako TRG 22 | Pole Position Production | 2016 | The rifle's shot through the suppressor |
+| Punch and Combat Sounds | Gamemaster Audio | 2018 | The knife through the air |
+| Bones & Blood – Gore Elements | Articulated Sounds | 2018 | The knife going in |
+| Mountain rivers and streams | Ivo Vicic | 2020 | The river, heard near it (`assets/sounds/ambience/river/`) |
+| MOS001 WATER, Dam | Mononeshot | 2016 | The waterfall (`assets/sounds/ambience/waterfall/`) |
 | HHDoors – Household Doors and Furnitures | SculpTunes | 2020 | Doors opening and closing (`assets/sounds/doors/`) |
 | Squeaks and Creaks Two | Russell Gorsky | 2017 | Door and lid hinge creaks |
 | Ambisonic Forest – Summer | Soundreorganized | 2018 | Ambience: single bird songs heard now and then, and a birdsong loop (`assets/sounds/ambience/`) |
@@ -293,9 +367,17 @@ Most of the game's sounds are cut from recordings in the free Sonniss "GDC Game 
 
 The farmhouse model (`assets/models/farmhouse/`) is original to this project. It is built in code by `tools/asset_pipeline/blender/build_farmhouse.py`, with the AmbientCG textures above.
 
+### Roadside places
+
+The petrol station, the roadside shop, the checkpoint and the logging camp (`assets/models/gas_station/`, `convenience_store/`, `checkpoint/`, `logging_camp/`: each one model with everything that never moves, plus its doors) and the things they share (`assets/models/place_props/`: a footlocker, a toolbox, a chest freezer and a carton, each a body and a lid, and the chocolate, lemonade, crackers and condensed milk to be found there) are original to this project. They are built in code by `build_gas_station.py`, `build_store.py`, `build_checkpoint.py`, `build_logging_camp.py` and `build_place_props.py` in `tools/asset_pipeline/blender/`, with the helpers in `places.py`, from the AmbientCG textures above (most of them scaled down to 512 pixels, and tinted) and plain colours. The Poly Haven props standing in them are listed under "Roadside props" above.
+
 ### Rifle
 
 The Karabiner 98k rifle held in first person (`assets/models/k98k/`: the rifle, its bolt, and the bolt's sleeve as separate models) is original to this project. It is built in code by `tools/asset_pipeline/blender/build_rifle.py` from the real rifle's published dimensions; its textures are baked in Blender from procedural materials (blued and polished steel, made in code) and the Wood 027 texture above. The spent 7.92×57 mm cartridge case it throws out (`assets/models/case_792x57/`) is also original: turned from the cartridge's published dimensions by `tools/asset_pipeline/blender/build_case.py`, with procedural brass baked into its textures. The practice-range training dummies are drawn from simple shapes in code, and the impact dust, holes, sparks and muzzle flash use textures generated at run time.
+
+### Pistol, knife and attachments
+
+The Makarov PM pistol (`assets/models/pm/`: its frame, slide, magazine and sight rail as separate models), its spent 9×18 mm case and box of rounds (`assets/models/ammo_9x18/`), the knife (`assets/models/knife/`, an NR-40 pattern scout's knife) and what can be fitted to the firearms (`assets/models/attachments/`: a red dot sight, a 4× scope, a suppressor and the rifle's sight rail) are original to this project. They are built in code from the real objects' published dimensions by `build_pistol.py`, `build_pistol_ammo.py`, `build_knife.py` and `build_attachments.py` in `tools/asset_pipeline/blender/`, with the rifle's helpers; their textures are baked in Blender from procedural materials made in code, plus the Wood 027 texture above for the knife's grip.
 
 ### Shaders
 

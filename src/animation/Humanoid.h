@@ -51,6 +51,9 @@ namespace game
         std::array<float, 3> ring{};
         std::array<float, 3> pinky{};
         std::array<float, 3> thumb{};
+        Vector3 thumbAim{ 0.0f, 0.0f, 0.0f }; // See HandGrip
+        Vector3 thumbTip{ 0.0f, 0.0f, 0.0f };
+        float spread = 1.0f;
     };
 
     // A grip (in a rifle's or bolt's frame) placed by that frame's matrix.
@@ -71,6 +74,8 @@ namespace game
         const FirearmHands* hands = nullptr;
         float onBolt = 0.0f;
         float loading = 0.0f;
+        bool leftHand = true; // The left hand holds it too (not a knife)
+        const Matrix* view = nullptr; // The eye's frame in model space: where a free left hand is kept (hands->free)
     };
     void HoldFirearm(PoseEditor& editor, const HumanoidBones& bones, const FirearmHold& hold, const Pose& rest);
 

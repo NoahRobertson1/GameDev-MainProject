@@ -33,6 +33,8 @@ namespace game
     {
         std::string item; // Its key (empty: an empty slot)
         int quantity = 0;
+        int loaded = 0;   // A weapon: the rounds in it...
+        int fitted = 0;   // ...and what is fitted to it (bits: see AttachmentBit)
     };
 
     struct SavedBody
@@ -64,6 +66,7 @@ namespace game
         bool held = false;
         int magazine = 0;
         bool chambered = false;
+        int fitted = 0;   // What is fitted to it (bits: see AttachmentBit)
     };
 
     // A body gone limp, as it lies.

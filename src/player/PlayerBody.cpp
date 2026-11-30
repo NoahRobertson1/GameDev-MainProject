@@ -136,16 +136,16 @@ namespace game
         {
             switch (firearm->action)
             {
-            case FirearmAction::Ready:
-                break;
             case FirearmAction::Recovering:
             case FirearmAction::OpeningBolt:
             case FirearmAction::ClosingBolt:
-                onBolt = 1.0f;
+                onBolt = firearm->definition.kind == FirearmKind::BoltAction ? 1.0f : 0.0f;
                 break;
             case FirearmAction::Loading:
                 onBolt = 1.0f;
                 loading = 1.0f;
+                break;
+            default: // Ready; a pistol's magazine and slide, a knife's strike: the hands stay where they are
                 break;
             }
             handRate = 1.0f / firearm->definition.hands.moveTime;
@@ -267,7 +267,7 @@ namespace game
             FirearmHold hold;
             hold.rifle = MatrixMultiply(*view.rifle, worldToModel);
             hold.bolt = MatrixMultiply(*view.bolt, worldToModel);
-            if (view.lowered > 0.0f)
+            if (view.lowered > 0.0f && view.twoHanded)
             {
                 // Running: moved towards where the run's own hands carry it.
                 const Matrix boltInRifle = MatrixMultiply(hold.bolt, MatrixInvert(hold.rifle));
@@ -285,6 +285,13 @@ namespace game
                 }
             }
             hold.hands = view.hands;
+            hold.leftHand = view.twoHanded;
+            Matrix viewInModel{};
+            if (view.viewFrame != nullptr)
+            {
+                viewInModel = MatrixMultiply(*view.viewFrame, worldToModel);
+                hold.view = &viewInModel;
+            }
             hold.onBolt = body->previousHandOnBolt + (body->handOnBolt - body->previousHandOnBolt) * view.alpha;
             hold.loading = body->previousHandLoading + (body->handLoading - body->previousHandLoading) * view.alpha;
             HoldFirearm(editor, bones, hold, rig->skeleton.rest);

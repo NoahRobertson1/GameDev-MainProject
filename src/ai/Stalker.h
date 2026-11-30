@@ -35,9 +35,42 @@ namespace game
     // Somewhere for it to turn up and watch the player from: at its
     // watching distance, walkable, with a clear line to them and showing
     // through the fog, but where they cannot see it right now (outside
-    // their view: it is there when they turn). std::nullopt if nowhere will do.
+    // their view: it is there when they turn). `nearer`: metres closer than
+    // its usual distance (never as near as tooClose). std::nullopt if
+    // nowhere will do.
     std::optional<Vector3> FindWatchSpot(const World& world, const NavGrid& grid, const WorldQuery& query, const Lighting* fog,
-                                         const StalkerDefinition& definition, std::uint32_t& random);
+                                         const StalkerDefinition& definition, std::uint32_t& random, float nearer = 0.0f);
+
+    // Whether a fight is on: a scavenger has had the player in sight, or
+    // fired, within the last `quiet` seconds (the Director's record).
+    bool FightGoingOn(const World& world, float quiet);
+
+    // How far the birdsong should sink right now (0: not at all), and how
+    // many seconds it takes to: the Stalker's `hush` while it is about.
+    struct StalkerHush
+    {
+        float amount = 0.0f;
+        float fade = 6.0f;
+    };
+    StalkerHush HushForStalker(const World& world);
+
+    // An ambush it could set right now: where it would wait, whether
+    // hidden there (behind something) or merely behind the player, and how
+    // it scores (see StalkerDefinition: concealment and the player's
+    // distraction; at ambushThreshold or more it goes ahead).
+    struct AmbushPlan
+    {
+        Vector3 spot{ 0.0f, 0.0f, 0.0f };
+        bool hidden = false;
+        float score = 0.0f;
+    };
+
+    // Weighs an ambush: std::nullopt unless its history allows one (seen
+    // often enough since its last attack, and long enough ago), no
+    // scavenger is near the player, and there is somewhere close that they
+    // cannot see and it can reach them from. The best such place, scored.
+    std::optional<AmbushPlan> EvaluateAmbush(const World& world, const NavGrid& grid, const WorldQuery& query, const Lighting* fog,
+                                             const Stalker& stalker, std::uint32_t& random);
 
     // One simulation step of the Stalker (call after UpdatePerception and
     // before UpdateNavAgents). It always knows where the player is, and it
@@ -54,6 +87,16 @@ namespace game
     //    it runs (retreating), and stays away a long time.
     //  - After a few such sightings, or visitTime, the visit is over and it
     //    is away again.
+    //  - Ambush: when it would turn up, and EvaluateAmbush scores well
+    //    enough, it turns up close and unseen instead (preparing ambush),
+    //    waits a moment (or for a walking player to come past), then runs at
+    //    them and stabs (attacking); after a couple of stabs, or when it
+    //    goes badly, it breaks off, runs, and is gone for a long while.
+    //  - Rhythm: while it is away the player's shots and kills bring it
+    //    sooner, a fight going on keeps it away until it is over, and an
+    //    attack keeps it away longer; each sighting brings it nearer the
+    //    next time. Turning up, a twig may snap where it stands
+    //    ("twig_snap").
     // `fog` is the region's (none: clear air). Not `active` (the player is
     // being left alone), it stays away.
     void UpdateStalker(World& world, const NavGrid& grid, const WorldQuery& query, float deltaSeconds, const Lighting* fog = nullptr,

@@ -6,10 +6,14 @@
 
 #include <rlgl.h>
 
+#include <nlohmann/json.hpp>
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 
 namespace game
 {
@@ -57,7 +61,7 @@ namespace game
         {
             rlUnloadTexture(textureId);
         }
-        Log::Info("Unloaded {} models and {} textures", models.size(), ownedTextures.size());
+        Log::Info("Unloaded {} models and {} textures ({} more were shared)", models.size(), ownedTextures.size(), texturesShared);
     }
 
     bool ModelLibrary::LoadGltf(std::string_view name, std::span<const std::string_view> levelFiles,
@@ -96,6 +100,7 @@ namespace game
                 }
             }
 
+            ShareTextures(model, path);
             PrepareModel(model);
             lodModel.levelTriangles.push_back(CountTriangles(model));
             lodModel.boundingRadius = std::max(lodModel.boundingRadius, BoundingRadius(model));
@@ -128,6 +133,97 @@ namespace game
             for (int map = 0; map <= MATERIAL_MAP_BRDF; ++map) // MATERIAL_MAP_BRDF is the last map slot
             {
                 TrackTexture(material.maps[map].texture);
+            }
+        }
+    }
+
+    void ModelLibrary::ShareTextures(Model& model, const std::string& gltfPath)
+    {
+        // raylib loads every picture a glTF names afresh. The file says which
+        // picture each material's maps came from: material i + 1 in the model
+        // is the file's material i (raylib puts its own default first).
+        nlohmann::json document;
+        try
+        {
+            std::ifstream file(gltfPath);
+            document = nlohmann::json::parse(file, nullptr, true, true);
+        }
+        catch (const std::exception&)
+        {
+            return; // Not JSON (a .glb): nothing shared
+        }
+        if (!document.contains("materials") || !document.contains("textures") || !document.contains("images"))
+        {
+            return;
+        }
+        const std::filesystem::path folder = std::filesystem::path(gltfPath).parent_path();
+        const auto pictureOf = [&](const nlohmann::json& holder, const char* key) -> std::string {
+            if (!holder.contains(key) || !holder[key].contains("index"))
+            {
+                return {};
+            }
+            const std::size_t texture = holder[key]["index"].get<std::size_t>();
+            if (texture >= document["textures"].size() || !document["textures"][texture].contains("source"))
+            {
+                return {};
+            }
+            const std::size_t image = document["textures"][texture]["source"].get<std::size_t>();
+            if (image >= document["images"].size() || !document["images"][image].contains("uri"))
+            {
+                return {};
+            }
+            const std::string uri = document["images"][image]["uri"].get<std::string>();
+            if (uri.rfind("data:", 0) == 0)
+            {
+                return {};
+            }
+            std::error_code error;
+            const std::filesystem::path whole = std::filesystem::weakly_canonical(folder / uri, error);
+            return error ? std::string() : whole.generic_string();
+        };
+        const nlohmann::json& materials = document["materials"];
+        for (std::size_t i = 0; i < materials.size() && static_cast<int>(i) + 1 < model.materialCount; ++i)
+        {
+            const nlohmann::json& source = materials[i];
+            const nlohmann::json pbr = source.value("pbrMetallicRoughness", nlohmann::json::object());
+            const std::pair<int, std::string> maps[] = {
+                { MATERIAL_MAP_ALBEDO, pictureOf(pbr, "baseColorTexture") },
+                { MATERIAL_MAP_ROUGHNESS, pictureOf(pbr, "metallicRoughnessTexture") },
+                { MATERIAL_MAP_NORMAL, pictureOf(source, "normalTexture") },
+                { MATERIAL_MAP_OCCLUSION, pictureOf(source, "occlusionTexture") },
+                { MATERIAL_MAP_EMISSION, pictureOf(source, "emissiveTexture") },
+            };
+            for (const auto& [slot, picture] : maps)
+            {
+                Texture2D& texture = model.materials[i + 1].maps[slot].texture;
+                if (picture.empty() || texture.id == 0 || texture.id == rlGetTextureIdDefault())
+                {
+                    continue;
+                }
+                const auto known = texturesByFile.find(picture);
+                if (known == texturesByFile.end())
+                {
+                    texturesByFile.emplace(picture, texture);
+                }
+                else if (known->second.id != texture.id && known->second.width == texture.width && known->second.height == texture.height)
+                {
+                    // Unless this very copy is used by another slot of this model too, it can go.
+                    bool usedElsewhere = false;
+                    for (int m = 0; m < model.materialCount && !usedElsewhere; ++m)
+                    {
+                        for (int other = 0; other <= MATERIAL_MAP_BRDF; ++other)
+                        {
+                            usedElsewhere = usedElsewhere || (model.materials[m].maps[other].texture.id == texture.id &&
+                                                              &model.materials[m].maps[other].texture != &texture);
+                        }
+                    }
+                    if (!usedElsewhere && !ownedTextures.contains(texture.id))
+                    {
+                        rlUnloadTexture(texture.id);
+                    }
+                    texture = known->second;
+                    ++texturesShared;
+                }
             }
         }
     }

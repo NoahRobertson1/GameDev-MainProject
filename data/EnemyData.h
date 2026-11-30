@@ -5,6 +5,7 @@
 // and the behaviour lives in src/ai/. Distances are metres, times seconds,
 // angles radians.
 
+#include "data/HealthData.h"
 #include "data/ItemData.h"
 
 #include <array>
@@ -230,6 +231,68 @@ namespace game
         float hideRadius = 20.0f;
         int visitSightings = 2;
         float visitTime = 150.0f;
+
+        // Ambush. When it would next turn up it weighs an ambush instead:
+        // only once it has been seen (and left) ambushAfterSightings times
+        // since its last attack, attackCooldown seconds after that attack,
+        // and with no scavenger alive within witnessDistance of the player.
+        // It looks for somewhere between ambushDistanceMin and
+        // ambushDistanceMax from them (or beside the way they are walking)
+        // that they cannot see and it can get at them from: hidden behind
+        // something (concealment 1), or failing that right behind them
+        // (0.5). The player is distracted (1) while using something or
+        // within distractedAfterShot seconds of firing, half so (0.5) while
+        // running. The two average into its score: at ambushThreshold or
+        // more, it sets the ambush.
+        float attackCooldown = 420.0f;
+        int ambushAfterSightings = 3;
+        float witnessDistance = 40.0f;
+        float ambushDistanceMin = 9.0f;
+        float ambushDistanceMax = 16.0f;
+        float distractedAfterShot = 15.0f;
+        float ambushThreshold = 0.5f;
+        // Waiting: hidden beside the way of a walking player, until they
+        // are within lungeDistance; otherwise ambushWait seconds. Seen close
+        // to, it comes at once; seen from further off, or the player gone
+        // beyond ambushAbort, it gives it up.
+        float lungeDistance = 7.0f;
+        float ambushWait = 1.5f;
+        float ambushAbort = 35.0f;
+        // The attack: it runs at the player and, within strikeRange, stabs
+        // (strikeDamage to the body or an arm, likely to bleed), again every
+        // strikeInterval seconds. After `strikes` of them, attackTime
+        // seconds, the player more than breakOffDistance off, or being hit,
+        // it breaks off and runs.
+        // Rhythm: what happens while it is away changes when it comes. Each
+        // shot the player fires brings it shotDraws seconds sooner and each
+        // kill of theirs killDraws, though never sooner than arriveAfter
+        // seconds from then. It does not turn up while a fight is on: not
+        // until fightQuiet seconds after a scavenger last had the player in
+        // sight or fired, and then arriveAfter more. After an attack it is
+        // away absenceAfterAttack seconds. Each time it has been seen and
+        // left (since its last attack) it stands bolderBy metres nearer.
+        float shotDraws = 30.0f;
+        float killDraws = 45.0f;
+        float arriveAfter = 20.0f;
+        float fightQuiet = 10.0f;
+        float absenceAfterAttack = 360.0f;
+        float bolderBy = 5.0f;
+        // Cues: turning up to watch, a twig snaps where it stands
+        // (snapChance, 0..1); setting an ambush behind the player in the
+        // open, likewise (ambushSnapChance). While it is about the birdsong
+        // sinks by `hush` (0..1), over hushFade seconds, and comes back the
+        // same way once it has gone.
+        float snapChance = 0.6f;
+        float ambushSnapChance = 0.5f;
+        float hush = 0.6f;
+        float hushFade = 6.0f;
+        float strikeRange = 1.6f;
+        float strikeDamage = 30.0f;
+        float strikeInterval = 1.2f;
+        int strikes = 2;
+        float attackTime = 12.0f;
+        float breakOffDistance = 25.0f;
+        WoundChances knifeWounds{ 0.5f, 0.35f, 0.0f };
     };
 
     // What each carries besides its rifle, found on the body once it is

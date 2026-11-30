@@ -85,6 +85,11 @@ namespace game
         // Lets the grass keep clear of solid things (call after loading the region).
         void SetGrassBlocker(GrassBlocker blocker) { grass.SetBlocker(std::move(blocker)); }
 
+        // Development: look at the held weapon and the hands on it from
+        // somewhere else: turned `x` degrees round it to the right and `y`
+        // degrees up from the player's own view, from `z` metres away.
+        void InspectHands(Vector3 fromWhere) { handInspection = fromWhere; inspectHands = true; }
+
         // Pictures of the items for the inventory: each item's model (and its
         // parts) on its own, lit as in daylight, against nothing. Call after
         // LoadRegion (the models must be loaded) and MeasureItems (each is
@@ -102,6 +107,8 @@ namespace game
         ViewSettings view;
 
     private:
+        Vector3 handInspection{ 0.0f, 0.0f, 0.5f };
+        bool inspectHands = false;
         struct ModelBatch
         {
             std::vector<std::vector<Matrix>> byLod; // Main pass: transforms per level of detail

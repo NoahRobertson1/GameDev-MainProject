@@ -181,6 +181,15 @@ namespace game
         // Left: the weapons, and about what is chosen.
         layout.weapon = { left, top, leftWidth, WeaponHeight * scale };
         layout.second = { left, layout.weapon.y + layout.weapon.height + spacing, leftWidth, SecondHeight * scale };
+        {
+            // What is fitted: a row of square boxes inside it.
+            const float inset = 6.0f * scale;
+            const float side = layout.second.height - 2.0f * inset;
+            for (std::size_t i = 0; i < layout.fitted.size(); ++i)
+            {
+                layout.fitted[i] = { layout.second.x + inset + static_cast<float>(i) * (side + inset), layout.second.y + inset, side, side };
+            }
+        }
         const float detailsTop = layout.second.y + layout.second.height + spacing;
         layout.details = { left, detailsTop, leftWidth, DetailsHeight * scale };
         const float buttonY = layout.details.y + layout.details.height - (ButtonHeight + Gap) * scale;
@@ -225,6 +234,13 @@ namespace game
         {
             return WeaponSlot;
         }
+        for (std::size_t i = 0; i < layout.fitted.size(); ++i)
+        {
+            if (CheckCollisionPointRec(point, layout.fitted[i]))
+            {
+                return FittedSlot - static_cast<int>(i);
+            }
+        }
         for (std::size_t i = 0; i < layout.slots.size(); ++i)
         {
             if (CheckCollisionPointRec(point, layout.slots[i]))
@@ -258,6 +274,11 @@ namespace game
         {
             return view.items->Find(view.inventory->weapon);
         }
+        if (IsFitted(selected))
+        {
+            const std::size_t kind = static_cast<std::size_t>(FittedSlot - selected);
+            return (view.fitted & (1u << kind)) != 0 ? view.items->Find(view.attachmentItems[kind]) : nullptr;
+        }
         const ItemStack* stack = StackAt(view, selected);
         return stack != nullptr ? view.items->Find(stack->item) : nullptr;
     }
@@ -267,7 +288,7 @@ namespace game
         // Only from the inventory: what is searched is taken first.
         const ItemStack* stack = slot >= 0 && !IsLoot(slot) ? StackAt(view, slot) : nullptr;
         const ItemDefinition* item = stack != nullptr && view.items != nullptr ? view.items->Find(stack->item) : nullptr;
-        return item != nullptr && IsUsable(*item);
+        return item != nullptr && (IsUsable(*item) || item->kind == ItemKind::Weapon || item->kind == ItemKind::Attachment);
     }
 
     const ItemStack* InventoryScreen::StackAt(const InventoryView& view, int slot)
@@ -313,6 +334,10 @@ namespace game
         const InventoryLayout layout = Arrange(static_cast<int>(inventory.slots.size()), LootCount(view), screen);
         const auto holds = [&](int slot) {
             const ItemStack* stack = StackAt(view, slot);
+            if (IsFitted(slot))
+            {
+                return (view.fitted & (1u << static_cast<unsigned>(FittedSlot - slot))) != 0;
+            }
             return slot == WeaponSlot ? inventory.weapon != InvalidItem : stack != nullptr && stack->item != InvalidItem;
         };
         hovered = SlotAt(layout, mouse);
@@ -326,9 +351,23 @@ namespace game
         {
             if (const ItemDefinition* chosen = SelectedItem(view))
             {
-                if (CheckCollisionPointRec(mouse, layout.drop))
+                if (IsFitted(selected))
+                {
+                    // Something fitted to the weapon: either button takes it off.
+                    if (CheckCollisionPointRec(mouse, layout.drop) || CheckCollisionPointRec(mouse, layout.use))
+                    {
+                        const int kind = FittedSlot - selected;
+                        selected = NoSlot;
+                        return { Kind::Detach, -1, kind };
+                    }
+                }
+                else if (CheckCollisionPointRec(mouse, layout.drop))
                 {
                     return selected == WeaponSlot ? InventoryRequest{ Kind::DropWeapon } : InventoryRequest{ Kind::Drop, selected };
+                }
+                if (selected == WeaponSlot && CheckCollisionPointRec(mouse, layout.use))
+                {
+                    return { Kind::Stow, -1, -1 };
                 }
                 if (chosen->kind == ItemKind::Document && CheckCollisionPointRec(mouse, layout.read))
                 {
@@ -337,13 +376,15 @@ namespace game
                 }
                 if (CanUse(view, selected) && CheckCollisionPointRec(mouse, layout.use))
                 {
-                    return { Kind::Use, selected, -1 };
+                    const bool toWeapon = chosen->kind == ItemKind::Weapon || chosen->kind == ItemKind::Attachment;
+                    return { toWeapon ? Kind::ToWeapon : Kind::Use, selected, -1 };
                 }
             }
             if (holds(hovered))
             {
                 // Twice quickly, while searching something: straight across.
-                if (view.loot != nullptr && hovered != WeaponSlot && hovered == lastClicked && input.time - lastClickTime <= DoubleClick)
+                if (view.loot != nullptr && hovered != WeaponSlot && !IsFitted(hovered) && hovered == lastClicked &&
+                    input.time - lastClickTime <= DoubleClick)
                 {
                     lastClicked = NoSlot;
                     return { Kind::Transfer, hovered };
@@ -369,7 +410,24 @@ namespace game
             if (pressed != NoSlot && dragging)
             {
                 const int part = view.hasBody ? PartAt(layout, mouse) : -1;
-                if (pressed != WeaponSlot && hovered != WeaponSlot && hovered != NoSlot && hovered != pressed)
+                const auto carried = [](int slot) { return slot >= 0 && !IsLoot(slot); };
+                if (IsFitted(pressed))
+                {
+                    // Dragged off the weapon: back into the inventory.
+                    if (!IsFitted(hovered) && hovered != WeaponSlot)
+                    {
+                        request = { Kind::Detach, -1, FittedSlot - pressed };
+                    }
+                }
+                else if (carried(pressed) && (hovered == WeaponSlot || IsFitted(hovered)))
+                {
+                    request = { Kind::ToWeapon, pressed, -1 };
+                }
+                else if (pressed == WeaponSlot && carried(hovered))
+                {
+                    request = { Kind::Stow, -1, hovered };
+                }
+                else if (pressed != WeaponSlot && hovered != WeaponSlot && !IsFitted(hovered) && hovered != NoSlot && hovered != pressed)
                 {
                     request = { Kind::Move, pressed, hovered };
                     selected = hovered;
@@ -378,7 +436,9 @@ namespace game
                 {
                     // Onto the body: used there (food and drink: just used).
                     const ItemDefinition* item = view.items->Find(StackAt(view, pressed)->item);
-                    request = { Kind::Use, pressed, item->kind == ItemKind::Medical ? part : -1 };
+                    request = item->kind == ItemKind::Weapon || item->kind == ItemKind::Attachment
+                                  ? InventoryRequest{ Kind::ToWeapon, pressed, -1 }
+                                  : InventoryRequest{ Kind::Use, pressed, item->kind == ItemKind::Medical ? part : -1 };
                 }
                 else if (!OnScreenParts(layout, mouse))
                 {
@@ -436,8 +496,19 @@ namespace game
             DrawShadowed(loaded.c_str(), textX, textY + 2.0f * scale, smallSize, FaintColor);
         }
 
-        // A second weapon: not carried yet.
+        // What is fitted to it: a sight, a suppressor.
         box(layout.second, false, false);
+        for (std::size_t i = 0; i < layout.fitted.size(); ++i)
+        {
+            const int slot = FittedSlot - static_cast<int>(i);
+            const bool there = weapon != nullptr && (view.fitted & (1u << i)) != 0;
+            box(layout.fitted[i], there && hovered == slot, there && selected == slot);
+            if (there)
+            {
+                DrawIcon(icon(view.attachmentItems[i]), Inset(layout.fitted[i], 5.0f * scale),
+                         dragging && pressed == slot ? Fade(WHITE, 0.3f) : WHITE);
+            }
+        }
 
         // The body: each part coloured by its health, and what is wrong.
         int hoveredPart = -1;
@@ -530,7 +601,7 @@ namespace game
             }
             textY += 6.0f * scale;
             std::string facts;
-            if (selected != WeaponSlot && chosen->stackSize > 1)
+            if (selected >= 0 && chosen->stackSize > 1)
             {
                 facts = std::format("{} / {}", StackAt(view, selected)->quantity, chosen->stackSize);
             }
@@ -545,10 +616,17 @@ namespace game
             }
             else if (CanUse(view, selected))
             {
-                DrawButton(layout.use, chosen->kind == ItemKind::Food ? (chosen->energy > 0.0f ? "Eat" : "Drink") : "Use",
+                DrawButton(layout.use,
+                           chosen->kind == ItemKind::Food ? (chosen->energy > 0.0f ? "Eat" : "Drink")
+                           : chosen->kind == ItemKind::Weapon ? "Take in hand" : chosen->kind == ItemKind::Attachment ? "Fit" : "Use",
                            CheckCollisionPointRec(mouse, layout.use), scale);
             }
-            DrawButton(layout.drop, selected == WeaponSlot ? "Put down" : "Drop", CheckCollisionPointRec(mouse, layout.drop), scale);
+            else if (selected == WeaponSlot)
+            {
+                DrawButton(layout.use, "Put away", CheckCollisionPointRec(mouse, layout.use), scale);
+            }
+            DrawButton(layout.drop, IsFitted(selected) ? "Take off" : selected == WeaponSlot ? "Put down" : "Drop",
+                       CheckCollisionPointRec(mouse, layout.drop), scale);
         }
 
         // Help, behind a small button in the corner.
@@ -560,8 +638,9 @@ namespace game
                    static_cast<int>(layout.help.y + (layout.help.height - static_cast<float>(helpSize)) * 0.5f), helpSize, TextColor);
         if (showHelp)
         {
-            constexpr std::array<const char*, 6> Lines{ "Click: see what it is", "Drag onto a slot: move", "Double-click: move across (searching)",
-                                                        "Drag onto the body: use it there", "Drag into the clear: drop", "Tab or Esc: close" };
+            constexpr std::array<const char*, 8> Lines{ "Click: see what it is", "Drag onto a slot: move", "Double-click: move across (searching)",
+                                                        "Drag onto the body: use it there", "Drag onto the weapon: take in hand, or fit",
+                                                        "1, 2, 3: rifle, pistol, knife", "Drag into the clear: drop", "Tab or Esc: close" };
             float width = 0.0f;
             for (const char* line : Lines)
             {
@@ -599,7 +678,9 @@ namespace game
         // What is being dragged, under the mouse.
         if (dragging && pressed != NoSlot)
         {
-            const ItemID item = pressed == WeaponSlot ? inventory.weapon : StackAt(view, pressed)->item;
+            const ItemID item = pressed == WeaponSlot ? inventory.weapon
+                                : IsFitted(pressed) ? view.attachmentItems[static_cast<std::size_t>(FittedSlot - pressed)]
+                                : StackAt(view, pressed)->item;
             const float size = Slot * scale;
             const float width = pressed == WeaponSlot ? size * WeaponAspect * 0.8f : size;
             DrawIcon(icon(item), { mouse.x - width * 0.5f, mouse.y - size * 0.5f, width, size }, Fade(WHITE, 0.85f));

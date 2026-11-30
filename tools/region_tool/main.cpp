@@ -46,6 +46,7 @@ namespace
         Image image = GenImageColor(size, size, BLACK);
         const std::array<Color, 4> layerColours{ Color{ 70, 82, 46, 255 }, Color{ 124, 150, 70, 255 }, Color{ 96, 74, 52, 255 },
                                                  Color{ 132, 130, 124, 255 } };
+        const RegionWaters waters(region.wetlands, region.rivers);
         const Vector3 light{ -0.6f, 0.55f, -0.5f }; // From the north-west, fairly low
         const float pixel = terrain.Size() / static_cast<float>(size);
 
@@ -77,12 +78,9 @@ namespace
                               static_cast<unsigned char>(std::clamp(g * shade, 0.0f, 255.0f)),
                               static_cast<unsigned char>(std::clamp(b * shade, 0.0f, 255.0f)), 255 };
 
-                for (const WetlandDefinition& wetland : region.wetlands)
+                if (waters.Covers({ x, z }, terrain.Height(x, z)))
                 {
-                    if (terrain.Height(x, z) < wetland.waterLevel && WetlandDistance(wetland, { x, z }) < WetlandWaterReach)
-                    {
-                        colour = Mix(colour, Color{ 40, 70, 90, 255 }, 0.75f);
-                    }
+                    colour = Mix(colour, Color{ 40, 70, 90, 255 }, 0.75f);
                 }
                 if (std::fabs(SignedDistanceOutside({ x, z }, region.playableMin, region.playableMax)) < pixel)
                 {

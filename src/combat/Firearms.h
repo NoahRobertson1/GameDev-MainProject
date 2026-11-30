@@ -44,6 +44,28 @@ namespace game
     // `reserve` loose rounds.
     Firearm MakeFirearm(const FirearmDefinition& definition, int reserve);
 
+    // One with `loaded` rounds in it (the chamber first, the rest in the
+    // magazine) and `fitted` to it, as it comes out of a pack or off the ground.
+    Firearm MakeFirearm(const FirearmDefinition& definition, int loaded, Attachments fitted, const AttachmentSet& attachments);
+
+    // The rounds in it: magazine and chamber.
+    int LoadedRounds(const Firearm& firearm);
+
+    // Whether `kind` can be fitted to it now: it takes such a thing, and the
+    // place for it (the sight's, the muzzle) is free.
+    bool CanFit(const Firearm& firearm, AttachmentKind kind);
+    bool IsFitted(const Firearm& firearm, AttachmentKind kind);
+
+    // Sets what is fitted to it (bits: see AttachmentBit; whatever it cannot
+    // take is left off) and what that does to it: a suppressor's quiet and
+    // its weight, a sight's magnification.
+    void FitAttachments(Firearm& firearm, Attachments fitted, const AttachmentSet& attachments);
+
+    // The vertical field of view (degrees) through its sights at full aim,
+    // from `fieldOfView` unaimed: the definition's, or with a magnifying
+    // sight, that many times narrower.
+    float AimFieldOfView(const Firearm& firearm, float fieldOfView);
+
     // Advances one simulation step: aiming, recoil recovery, the bolt and
     // loading, and the command. Firing queues a bullet, the shot sound and a
     // gunshot noise; working the bolt throws out the spent case (see
@@ -51,6 +73,13 @@ namespace game
     //
     //   Ready -fire-> Recovering -> OpeningBolt -> ClosingBolt -> Ready
     //   Ready -reload-> OpeningBolt -> Loading (one round each, repeated) -> ClosingBolt -> Ready
+    //
+    // A pistol (SemiAuto) throws its case out as it fires and chambers the
+    // next round itself; reloading changes the magazine:
+    //   Ready -fire-> Recovering -> Ready
+    //   Ready -reload-> MagazineOut -> MagazineIn (-> Racking, the chamber empty) -> Ready
+    // A knife (Melee) strikes: Ready -fire-> Striking -> Ready, the blade
+    // landing part of the way through (see combat/Ballistics Thrust).
     //
     // Firing while loading stops after the current round. Firing with an
     // empty chamber only clicks. Carried low to run, it neither aims nor

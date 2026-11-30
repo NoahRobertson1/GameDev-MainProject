@@ -345,7 +345,10 @@ namespace game
                 continue;
             }
             const float ground = data.terrain.Height(p.x, p.z);
-            allOnGround = allOnGround && p.y <= ground + 1e-3f && p.y >= ground - 1.5f;
+            // (A rock face on a steep slope is set into it: its foot is on the ground under its
+            // front, well below the ground over its middle.)
+            const float deepest = data.terrain.Slope(p.x, p.z) > 0.8f ? 8.0f : 1.5f;
+            allOnGround = allOnGround && p.y <= ground + 1e-3f && p.y >= ground - deepest;
         }
         CHECK(allOnGround);
 

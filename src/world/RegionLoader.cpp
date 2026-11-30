@@ -357,6 +357,38 @@ namespace game
                 region.wetlands.push_back(wetland);
             });
 
+            root.ForEach("rivers", [&](const Json& value, const std::string& path) {
+                ObjectReader reader(value, path, context);
+                RiverDefinition river;
+                reader.ForEach("points", [&](const Json& point, const std::string& pointPath) {
+                    if (!point.is_array() || point.size() != 3 || !point[0].is_number() || !point[1].is_number() || !point[2].is_number())
+                    {
+                        context.Fail(pointPath, "expected [x, z, water level]");
+                        return;
+                    }
+                    river.points.push_back({ { point[0].get<float>(), point[1].get<float>() }, point[2].get<float>() });
+                }, true);
+                river.width = reader.Number("width", river.width);
+                river.depth = reader.Number("depth", river.depth);
+                river.bank = reader.Number("bank", river.bank);
+                if (!context.Failed() && river.points.size() < 2)
+                {
+                    context.Fail(Join(path, "points"), "a river needs at least 2 points");
+                }
+                for (std::size_t i = 1; i < river.points.size() && !context.Failed(); ++i)
+                {
+                    if (river.points[i].level > river.points[i - 1].level)
+                    {
+                        context.Fail(Join(path, "points"), "the water level must not rise downstream");
+                    }
+                }
+                if (!context.Failed() && (river.width <= 0.0f || river.depth <= 0.0f || river.bank <= 0.0f))
+                {
+                    context.Fail(path, "width, depth and bank must be positive");
+                }
+                region.rivers.push_back(std::move(river));
+            });
+
             // One entry per terrain layer (unpainted, red, green, blue).
             std::size_t grassLayers = 0;
             root.ForEach("grass", [&](const Json& value, const std::string& path) {
@@ -405,6 +437,8 @@ namespace game
                     const auto weights = reader.Numbers<4>("layerWeights", rule.layerWeights);
                     rule.layerWeights = weights;
                     rule.maxSlope = reader.Number("maxSlope", rule.maxSlope);
+                    rule.minSlope = reader.Number("minSlope", rule.minSlope);
+                    rule.faceDownhill = reader.Boolean("faceDownhill", rule.faceDownhill);
                     const Vector2 scale = reader.Vec2("scale", { rule.minScale, rule.maxScale });
                     rule.minScale = scale.x;
                     rule.maxScale = scale.y;
@@ -475,6 +509,20 @@ namespace game
                 ridge.width = reader.Number("width", ridge.width);
                 ridge.roughness = reader.Number("roughness", ridge.roughness);
                 generator.ridges.push_back(std::move(ridge));
+            });
+            root.ForEach("cliffs", [&](const Json& value, const std::string& path) {
+                ObjectReader reader(value, path, context);
+                TerrainCliff cliff;
+                cliff.points = reader.Points("points", true);
+                cliff.height = reader.Number("height", cliff.height);
+                cliff.width = reader.Number("width", cliff.width);
+                cliff.taper = reader.Number("taper", cliff.taper);
+                cliff.roughness = reader.Number("roughness", cliff.roughness);
+                if (!context.Failed() && (cliff.points.size() < 2 || cliff.width <= 0.0f || cliff.taper <= 0.0f))
+                {
+                    context.Fail(path, "a cliff needs at least 2 points, and a positive width and taper");
+                }
+                generator.cliffs.push_back(std::move(cliff));
             });
             if (const Json* paintingValue = root.Find("painting"))
             {

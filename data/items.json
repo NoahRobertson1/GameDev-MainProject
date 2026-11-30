@@ -7,11 +7,11 @@
 {
     // What the player carries: this many slots, each holding one stack (as
     // many as an item's stackSize), and the weapon in their hands besides.
-    // What they start with: a loaded rifle and a handful of rounds.
+    // What they start with: a loaded rifle, a handful of rounds and a knife.
     "inventory": {
         "slots": 10,
         "weapon": "k98k",
-        "start": [ [ "ammo_792", 15 ] ]
+        "start": [ [ "ammo_792", 15 ], [ "knife", 1 ] ]
     },
 
     "items": [
@@ -25,6 +25,39 @@
             "key": "k98k", "name": "Karabiner 98k", "kind": "weapon",
             "description": "Bolt-action rifle. Five rounds in the magazine, worked by hand after every shot. Loud.",
             "model": "k98k", "parts": [ "k98k_bolt", "k98k_sleeve" ], "ammunition": "ammo_792"
+        },
+
+        {
+            "key": "ammo_9x18", "name": "9x18 mm rounds", "kind": "ammunition", "stackSize": 32,
+            "description": "Makarov pistol rounds, loose.",
+            "model": "ammo_box_9x18"
+        },
+        {
+            "key": "pm", "name": "Makarov pistol", "kind": "weapon",
+            "description": "A worn service pistol. Eight rounds in the magazine and one in the chamber. Short-ranged, quick, and not as loud as a rifle.",
+            "model": "pm", "parts": [ "pm_slide", "pm_magazine" ], "ammunition": "ammo_9x18"
+        },
+        {
+            "key": "knife", "name": "Knife", "kind": "weapon",
+            "description": "A plain fixed-blade knife. Silent. You have to be close enough to touch them.",
+            "model": "knife"
+        },
+
+        // ---- Things fitted to a weapon (the rifle takes all three; the pistol the red dot and the suppressor)
+        {
+            "key": "red_dot", "name": "Red dot sight", "kind": "attachment",
+            "description": "A small sight that puts a red dot where the shot will go. No magnification: quick to bring up, easy to keep on someone moving.",
+            "model": "red_dot"
+        },
+        {
+            "key": "scope_4x", "name": "4x scope", "kind": "attachment",
+            "description": "A telescopic sight, four times magnification. For the rifle. Slow to bring up and it shows every tremor, but it reaches.",
+            "model": "scope_4x"
+        },
+        {
+            "key": "suppressor", "name": "Suppressor", "kind": "attachment",
+            "description": "Screws on to the muzzle. The shot is heard from a fraction of the distance, and there is no flash.",
+            "model": "suppressor"
         },
 
         // ---- Medical supplies
@@ -79,6 +112,54 @@
             "description": "A clipboard with a list on it.",
             "model": "clipboard",
             "text": "Rounds - 40 (Yuri has the rest)\nBandages - 6\nWater - 3 jugs\nFish - plenty\n\nNobody goes past the ridge alone. Not after Pavel."
+        },
+
+        // ---- Found at the roadside places (the petrol station, the shop,
+        // the checkpoint, the logging camp): things to eat and drink, and
+        // what people there wrote down.
+        {
+            "key": "chocolate", "name": "Chocolate bar", "kind": "food", "stackSize": 4,
+            "description": "Dark chocolate in a red sleeve, gone white at the edges. Still good.",
+            "model": "chocolate_bar", "useTime": 3, "energy": 18
+        },
+        {
+            "key": "lemonade", "name": "Bottle of lemonade", "kind": "food", "stackSize": 2,
+            "description": "A green glass bottle, flat and warm, but sweet.",
+            "model": "soda_bottle", "useTime": 3, "energy": 8, "hydration": 25
+        },
+        {
+            "key": "crackers", "name": "Crackers", "kind": "food", "stackSize": 3,
+            "description": "A packet of dry crackers. They make you thirsty.",
+            "model": "crackers", "useTime": 4, "energy": 20, "hydration": -6
+        },
+        {
+            "key": "condensed_milk", "name": "Condensed milk", "kind": "food", "stackSize": 3,
+            "description": "A blue and white tin of sweetened milk. A meal in itself.",
+            "model": "condensed_milk", "useTime": 4, "energy": 28, "hydration": 6
+        },
+        {
+            "key": "note_gas_station", "name": "Attendant's ledger", "kind": "document",
+            "description": "The last page of the petrol station's ledger.",
+            "model": "notepad",
+            "text": "Tanker did not come. Third week.\n\nSold the last 200 litres to the soldiers from the checkpoint - they paid in tins and did not ask the price. The sergeant says the road north is closed to everyone and I should lock up and go to my sister's.\n\nSomething was at the pumps again last night. Not the dogs. It stood under the canopy a long time and I did not put the light on."
+        },
+        {
+            "key": "note_store", "name": "Note on a receipt roll", "kind": "document",
+            "description": "Written on the back of a strip of till receipts.",
+            "model": "notepad",
+            "text": "Lida -\n\nI have taken what would fit in the car and gone to look for you at Mother's. The rest is in the storeroom, behind the pallets, if they have not found it. Do not open the front. Come in the back way, and do not come at dusk - that is when he walks the road.\n\nIf I am not at Mother's by Sunday, do not wait.\n\n- K."
+        },
+        {
+            "key": "note_checkpoint", "name": "Duty log", "kind": "document",
+            "description": "The checkpoint's duty log, on a clipboard.",
+            "model": "clipboard",
+            "text": "06:00 Relieved Orlov. Generator fuel for four days.\n11:40 One car, turned back.\n19:15 Figure on the road, north side, 300 m. Did not answer the challenge. Did not come nearer.\n19:50 Same. Closer. Orlov fired a warning shot. Gone when the smoke cleared.\n02:10 Orlov's post empty. Rifle left on the sandbags.\n\nNo relief has come. Radio is static. We are not staying another night."
+        },
+        {
+            "key": "note_logging", "name": "Foreman's letter", "kind": "document",
+            "description": "A letter, never posted.",
+            "model": "notepad",
+            "text": "To the district office:\n\nI must again request that the crew be withdrawn. We have lost two days' cutting. The men will not work the upper stand - they say someone watches from the trees, and Semyon swears his knife was taken from the block and put back. I thought it was drink.\n\nThis evening I sat up in the high seat with the rifle glass. I saw him. He was looking straight at me.\n\nI have left the glass up there. I am not going back up for it."
         }
     ]
 }

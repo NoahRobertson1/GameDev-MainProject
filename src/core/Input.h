@@ -24,6 +24,9 @@ namespace game
         Fire,   // Press
         Aim,    // Hold: raise the sights
         Reload, // Press: load rounds one at a time
+        Weapon1, // Press: take the rifle in hand (from the inventory)...
+        Weapon2, // ...the pistol...
+        Weapon3, // ...the knife
         ShowHealth, // Hold: show the body's health even when unhurt
         ToggleInventory, // Press: open or close the inventory screen
         DebugHurt,  // Debug: wound the player in a random body part, as a bullet would

@@ -1,0 +1,138 @@
+// A logging camp in the forest: an open sawmill shed, piles of felled logs,
+// a loaded trailer, the loggers' cabin, and a hunter's high seat at the edge
+// of the yard, up a steep stair. Three scavengers have moved in.
+//
+// Placing it: +Z faces the track or road it is reached by. The yard reaches
+// from x = -10.5 (the shed and cabin) to x = 12 (the high seat) and from
+// z = -7 (the shed's back, the log pile) to z = 7.5 (the cabin's front); put
+// the origin about 13 m from the road's centre line. Overall footprint about
+// 23 x 15 m. It suits a place among trees: the high seat looks out to +X.
+//
+// Positions are in metres relative to the location's origin (on the ground
+// in the middle of the yard). Everything that never moves is one model
+// (tools/asset_pipeline/blender/build_logging_camp.py); the invisible boxes
+// are what is solid. The cabin's floor is 0.15 m up; the high seat's
+// platform is 2.4 m up, each step of its stair 0.3 m.
+{
+    "name": "Logging camp",
+    "flattenRadius": 15,
+    "flattenBlend": 10,
+    "clearRadius": 18,
+
+    "objects": [
+        { "type": "model", "model": "logging_camp", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
+
+        // ---- What is solid: invisible boxes matching the model (written out by its build
+        // script run with PLACES_COLLIDERS set; see tools/asset_pipeline/blender/places.py).
+        // The shed: posts and its back wall
+        { "type": "box", "position": [ -9.8, 1.5, -1.6 ], "size": [ 0.18, 3.0, 0.18 ], "visible": false },
+        { "type": "box", "position": [ -9.8, 1.15, -6.4 ], "size": [ 0.18, 2.3, 0.18 ], "visible": false },
+        { "type": "box", "position": [ -6.0, 1.5, -1.6 ], "size": [ 0.18, 3.0, 0.18 ], "visible": false },
+        { "type": "box", "position": [ -6.0, 1.15, -6.4 ], "size": [ 0.18, 2.3, 0.18 ], "visible": false },
+        { "type": "box", "position": [ -2.2, 1.5, -1.6 ], "size": [ 0.18, 3.0, 0.18 ], "visible": false },
+        { "type": "box", "position": [ -2.2, 1.15, -6.4 ], "size": [ 0.18, 2.3, 0.18 ], "visible": false },
+        { "type": "box", "position": [ -6.0, 0.9, -6.42 ], "size": [ 7.8, 1.2, 0.04 ], "visible": false },
+        // In the shed: the saw bench, planks, off-cuts, the workbench
+        { "type": "box", "position": [ -6.4, 0.43, -3.8 ], "size": [ 4.0, 0.86, 1.0 ], "visible": false },
+        { "type": "box", "position": [ -3.4, 0.24, -4.4 ], "size": [ 1.0, 0.48, 3.0 ], "yaw": 90.0, "visible": false },
+        { "type": "box", "position": [ -8.9, 0.175, -5.45 ], "size": [ 1.8, 0.35, 1.3 ], "visible": false },
+        { "type": "box", "position": [ -9.3, 0.44, -2.6 ], "size": [ 1.6, 0.88, 0.7 ], "yaw": 90.0, "visible": false },
+        // The log piles
+        { "type": "box", "position": [ 4.975, 0.534, -5.3 ], "size": [ 5.25, 1.069, 2.28 ], "visible": false },
+        { "type": "box", "position": [ 7.9, 0.337, 4.125 ], "size": [ 4.85, 0.673, 2.12 ], "yaw": 90.0, "visible": false },
+        { "type": "box", "position": [ 3.638, 0.21, -3.108 ], "size": [ 4.2, 0.42, 0.44 ], "yaw": 14.0, "visible": false },
+        { "type": "box", "position": [ 6.091, 0.21, -1.184 ], "size": [ 3.6, 0.42, 0.44 ], "yaw": -20.0, "visible": false },
+        // The trailer
+        { "type": "box", "position": [ 1.712, 0.85, 3.647 ], "size": [ 4.4, 1.7, 1.9 ], "yaw": 28.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 4.184, 0.4, 2.332 ], "size": [ 1.2, 0.8, 0.3 ], "yaw": 28.0, "visible": false, "material": "metal" },
+        // The cabin: floor, walls (its door and window left open)
+        { "type": "box", "position": [ -6.5, 0.075, 5.0 ], "size": [ 5.0, 0.15, 3.6 ], "visible": false },
+        { "type": "box", "position": [ -8.2, 1.3, 6.74 ], "size": [ 1.6, 2.3, 0.12 ], "visible": false },
+        { "type": "box", "position": [ -6.85, 0.65, 6.74 ], "size": [ 1.1, 1.0, 0.12 ], "visible": false },
+        { "type": "box", "position": [ -6.85, 2.25, 6.74 ], "size": [ 1.1, 0.4, 0.12 ], "visible": false },
+        { "type": "box", "position": [ -5.15, 1.3, 6.74 ], "size": [ 2.3, 2.3, 0.12 ], "visible": false },
+        { "type": "box", "position": [ -6.5, 1.3, 3.26 ], "size": [ 5.0, 2.3, 0.12 ], "visible": false },
+        { "type": "box", "position": [ -8.94, 1.3, 5.0 ], "size": [ 3.36, 2.3, 0.12 ], "yaw": -90.0, "visible": false },
+        { "type": "box", "position": [ -4.06, 1.3, 3.86 ], "size": [ 1.08, 2.3, 0.12 ], "yaw": -90.0, "visible": false },
+        { "type": "box", "position": [ -4.06, 2.3, 4.85 ], "size": [ 0.9, 0.3, 0.12 ], "yaw": -90.0, "visible": false },
+        { "type": "box", "position": [ -4.06, 1.3, 5.99 ], "size": [ 1.38, 2.3, 0.12 ], "yaw": -90.0, "visible": false },
+        // In the cabin: the stove, the table, the bunk's frame, shelves
+        { "type": "box", "position": [ -8.4, 0.525, 3.8 ], "size": [ 0.54, 0.75, 0.54 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -6.8, 0.53, 6.2 ], "size": [ 1.4, 0.76, 0.7 ], "visible": false },
+        { "type": "box", "position": [ -5.6, 0.4, 3.75 ], "size": [ 2.0, 0.5, 0.8 ], "visible": false },
+        // Outside the cabin: firewood, the sawhorse
+        { "type": "box", "position": [ -8.1, 0.21, 7.2 ], "size": [ 1.2, 0.42, 0.5 ], "visible": false },
+        { "type": "box", "position": [ -2.6, 0.5, 6.4 ], "size": [ 1.4, 1.0, 0.6 ], "yaw": -25.0, "visible": false },
+        // Fuel drums
+        // (Two gaps too narrow to get through, closed so nobody wedges themselves in:
+        // between the shed's corner post and the drums, and between the log pile and the log in front of it.)
+        { "type": "box", "position": [ -1.8, 0.44, -6.15 ], "size": [ 0.7, 0.88, 0.5 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 3.7, 0.3, -3.7 ], "size": [ 3.8, 0.6, 0.75 ], "yaw": 8.0, "visible": false },
+        { "type": "box", "position": [ -1.2, 0.44, -6.0 ], "size": [ 0.58, 0.88, 0.58 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -0.5, 0.44, -6.0 ], "size": [ 0.58, 0.88, 0.58 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 0.4, 0.29, -6.3 ], "size": [ 0.88, 0.58, 0.58 ], "yaw": 70.0, "visible": false, "material": "metal" },
+        // The high seat: its stair (eight steps), platform, legs and rails
+        { "type": "box", "position": [ 10.25, 1.2, -0.25 ], "size": [ 0.14, 2.4, 0.14 ], "visible": false },
+        { "type": "box", "position": [ 10.25, 1.2, 1.25 ], "size": [ 0.14, 2.4, 0.14 ], "visible": false },
+        { "type": "box", "position": [ 11.75, 1.75, -0.25 ], "size": [ 0.14, 3.5, 0.14 ], "visible": false },
+        { "type": "box", "position": [ 11.75, 1.75, 1.25 ], "size": [ 0.14, 3.5, 0.14 ], "visible": false },
+        { "type": "box", "position": [ 11.0, 2.35, 0.5 ], "size": [ 1.6, 0.1, 1.6 ], "visible": false },
+        { "type": "box", "position": [ 11.75, 3.34, 0.5 ], "size": [ 0.1, 0.08, 1.6 ], "visible": false },
+        { "type": "box", "position": [ 11.75, 2.9, 0.5 ], "size": [ 0.1, 1.0, 1.6 ], "visible": false },
+        { "type": "box", "position": [ 11.0, 2.85, -0.26 ], "size": [ 1.6, 0.9, 0.08 ], "visible": false },
+        { "type": "box", "position": [ 11.0, 2.85, 1.26 ], "size": [ 1.6, 0.9, 0.08 ], "visible": false },
+        { "type": "box", "position": [ 10.24, 2.85, -0.11 ], "size": [ 0.08, 0.9, 0.38 ], "visible": false },
+        { "type": "box", "position": [ 10.24, 2.85, 1.11 ], "size": [ 0.08, 0.9, 0.38 ], "visible": false },
+        { "type": "box", "position": [ 10.05, 1.05, 0.5 ], "size": [ 0.3, 2.1, 0.8 ], "visible": false },
+        { "type": "box", "position": [ 9.75, 0.9, 0.5 ], "size": [ 0.3, 1.8, 0.8 ], "visible": false },
+        { "type": "box", "position": [ 9.45, 0.75, 0.5 ], "size": [ 0.3, 1.5, 0.8 ], "visible": false },
+        { "type": "box", "position": [ 9.15, 0.6, 0.5 ], "size": [ 0.3, 1.2, 0.8 ], "visible": false },
+        { "type": "box", "position": [ 8.85, 0.45, 0.5 ], "size": [ 0.3, 0.9, 0.8 ], "visible": false },
+        { "type": "box", "position": [ 8.55, 0.3, 0.5 ], "size": [ 0.3, 0.6, 0.8 ], "visible": false },
+        { "type": "box", "position": [ 8.25, 0.15, 0.5 ], "size": [ 0.3, 0.3, 0.8 ], "visible": false },
+        // The split-log bench by the fire
+        { "type": "box", "position": [ 2.0, 0.21, -0.9 ], "size": [ 1.8, 0.42, 0.3 ], "yaw": 8.0, "visible": false },
+
+        // ---- The cabin's door, in the wall facing the yard, hinged on the side towards the shed
+        { "type": "door", "id": "cabin_door", "model": "logging_camp_door", "position": [ -4.06, 0.15, 4.4 ], "yaw": -90, "size": [ 0.9, 2.0, 0.04 ],
+          "color": "#5c4a38" },
+
+        // ---- To look in: a toolbox on the shed's workbench, a footlocker in the cabin
+        { "type": "container", "id": "shed_toolbox", "model": "toolbox", "position": [ -9.3, 0.88, -2.95 ], "yaw": 90, "size": [ 0.52, 0.17, 0.22 ],
+          "color": "#731a14", "material": "metal", "contents": [ [ "bandage", 1 ], [ "splint", 1 ], [ "ammo_792", 5 ] ] },
+        { "type": "container", "id": "cabin_locker", "model": "footlocker", "position": [ -7.5, 0.15, 3.65 ], "size": [ 0.8, 0.3, 0.42 ],
+          "color": "#33392a", "material": "metal", "contents": [ [ "ammo_9x18", 8 ], [ "canned_beans", 2 ], [ "condensed_milk", 1 ], [ "bandage", 2 ] ] },
+
+        // ---- Left lying about: the foreman's letter and a knife on the cabin's table, the rifle
+        // glass he left up in the high seat, tea in the shed, things by the fire
+        { "type": "item", "item": "note_logging", "position": [ -7.1, 0.91, 6.3 ], "yaw": 20 },
+        { "type": "item", "item": "knife", "position": [ -6.5, 0.91, 6.05 ], "yaw": 110 },
+        { "type": "item", "item": "scope_4x", "position": [ 11.2, 2.4, 0.95 ], "yaw": 40 },
+        { "type": "item", "item": "thermos", "position": [ -5.0, 0.86, -3.5 ] },
+        { "type": "item", "item": "canned_fish", "position": [ 2.9, 0.0, 0.6 ], "yaw": 40 },
+        { "type": "item", "item": "water_jug", "position": [ -3.5, 0.0, 5.9 ], "yaw": 30 },
+        { "type": "item", "item": "chocolate", "position": [ -8.77, 1.38, 5.5 ], "yaw": 90 },
+
+        // ---- The chopping block and the axe by it, stumps where trees were taken, stones round the fire
+        { "type": "model", "model": "tree_stump_01", "position": [ -1.2, 0.0, 5.3 ], "scale": 0.7, "onGround": true },
+        { "type": "model", "model": "wooden_axe", "position": [ -0.5, 0.03, 5.9 ], "rotation": [ 90, 40, 0 ], "solid": false },
+        { "type": "model", "model": "tree_stump_01", "position": [ 5.6, 0.0, 9.5 ], "yaw": 80, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ -12.5, 0.0, 0.5 ], "yaw": 200, "scale": 0.85, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ 11.5, 0.0, -6.5 ], "yaw": 30, "scale": 0.9, "onGround": true },
+        { "type": "model", "model": "boulder_01", "position": [ 2.7, 0.0, 0.2 ], "scale": 0.22, "yaw": 10, "solid": false },
+        { "type": "model", "model": "boulder_01", "position": [ 1.7, 0.0, 0.25 ], "scale": 0.2, "yaw": 80, "solid": false },
+        { "type": "model", "model": "boulder_01", "position": [ 2.25, 0.0, 0.7 ], "scale": 0.24, "yaw": 140, "solid": false },
+        { "type": "model", "model": "boulder_01", "position": [ 2.15, 0.0, -0.3 ], "scale": 0.21, "yaw": 200, "solid": false },
+
+        // ---- Fuel cans by the drums
+        { "type": "model", "model": "jerrycan", "position": [ -1.9, 0.0, -5.4 ], "yaw": 20, "solid": false },
+        { "type": "model", "model": "jerrycan", "position": [ 0.1, 0.0, -5.3 ], "yaw": 100, "solid": false },
+
+        // ---- Scavengers (data/enemies.json), a group of three: the leader by the fire, one at the
+        // shed, the scout walking round the yard
+        { "type": "character", "model": "scavenger_c", "position": [ 3.9, 0.0, 0.5 ], "yaw": 250, "enemy": true, "role": "leader" },
+        { "type": "character", "model": "scavenger_b", "position": [ -5.0, 0.0, -0.4 ], "yaw": 30, "enemy": true },
+        { "type": "character", "model": "scavenger_a", "position": [ 9.5, 0.0, 9.0 ], "yaw": 180, "enemy": true, "role": "scout",
+          "patrol": [ [ 10.0, -8.5 ], [ -12.0, -8.5 ], [ -12.0, 9.0 ], [ 9.5, 9.0 ] ] }
+    ]
+}

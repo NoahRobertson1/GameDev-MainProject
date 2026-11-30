@@ -4,6 +4,8 @@
 #include "data/RenderTuning.h"
 #include "render/LightingUniforms.h"
 
+#include "world/RegionGeometry.h"
+
 #include <raylib.h>
 
 #include <array>
@@ -38,7 +40,8 @@ namespace game
 
         // `terrain` must outlive the renderer's use of it.
         void SetRegion(const Terrain& terrain, const std::array<GrassLayer, 4>& layers,
-                       const std::vector<WetlandDefinition>& wetlands, const std::vector<RoadDefinition>& roads);
+                       const std::vector<WetlandDefinition>& wetlands, const std::vector<RoadDefinition>& roads,
+                       const std::vector<RiverDefinition>& rivers = {});
         void SetBlocker(GrassBlocker newBlocker) { blocker = std::move(newBlocker); }
 
         void SetFrame(const Lighting& lighting, Vector3 cameraPosition, const ShadowMap* shadows) const;
@@ -68,7 +71,7 @@ namespace game
 
         const Terrain* terrain = nullptr;
         std::array<GrassLayer, 4> layers{};
-        std::vector<WetlandDefinition> wetlands;
+        RegionWaters waters;
         struct RoadPiece
         {
             Vector2 a;

@@ -76,7 +76,7 @@ namespace game
         {
             if (left > 0 && slot.item == InvalidItem)
             {
-                slot = { stack.item, std::min(left, item->stackSize) };
+                slot = { stack.item, std::min(left, item->stackSize), stack.loaded, stack.fitted };
                 left -= slot.quantity;
             }
         }
@@ -187,7 +187,7 @@ namespace game
         const ItemStack dropped = std::exchange(slots[static_cast<std::size_t>(slot)], ItemStack{});
         if (dropped.item != InvalidItem)
         {
-            DropItem(world, position, { 0.0f, yaw, 0.0f }, dropped);
+            DropItem(world, position, { 0.0f, yaw, 0.0f }, dropped, dropped.loaded);
         }
         return dropped;
     }
@@ -196,6 +196,161 @@ namespace game
     {
         Inventory* inventory = world.Inventories().Get(owner);
         return inventory != nullptr ? DropFromSlots(world, inventory->slots, slot, position, yaw) : ItemStack{};
+    }
+
+    namespace
+    {
+        // The weapon in the hands as a stack (nothing: empty hands).
+        ItemStack HeldStack(const World& world, EntityID holder)
+        {
+            const Inventory* inventory = world.Inventories().Get(holder);
+            const Firearm* firearm = world.Firearms().Get(holder);
+            if (inventory == nullptr || firearm == nullptr || inventory->weapon == InvalidItem)
+            {
+                return {};
+            }
+            return { inventory->weapon, 1, LoadedRounds(*firearm), firearm->fitted };
+        }
+
+        // Puts `stack` (a weapon; nothing: none) into the hands.
+        void Hold(World& world, EntityID holder, ItemStack stack, const ItemDefinitions& items)
+        {
+            Inventory& inventory = *world.Inventories().Get(holder);
+            const ItemDefinition* item = items.Find(stack.item);
+            if (item == nullptr || !item->firearm)
+            {
+                world.Firearms().Remove(holder);
+                inventory.weapon = InvalidItem;
+                return;
+            }
+            Firearm firearm = MakeFirearm(*item->firearm, stack.loaded, stack.fitted, items.attachments);
+            firearm.lowered = 1.0f; // Brought up from below
+            if (const Firearm* old = world.Firearms().Get(holder))
+            {
+                firearm.randomState = old->randomState;
+                firearm.shotsFired = old->shotsFired;
+            }
+            world.Firearms().Set(holder, firearm);
+            inventory.weapon = item->id;
+        }
+    }
+
+    std::string PutAwayWeapon(World& world, EntityID holder, int slot, const ItemDefinitions& items)
+    {
+        Inventory* inventory = world.Inventories().Get(holder);
+        const ItemStack held = HeldStack(world, holder);
+        if (inventory == nullptr || held.item == InvalidItem)
+        {
+            return "Nothing in hand.";
+        }
+        if (slot < 0)
+        {
+            const auto empty = std::find_if(inventory->slots.begin(), inventory->slots.end(),
+                                            [](const ItemStack& stack) { return stack.item == InvalidItem; });
+            if (empty == inventory->slots.end())
+            {
+                return "No room for it.";
+            }
+            slot = static_cast<int>(empty - inventory->slots.begin());
+        }
+        if (slot >= static_cast<int>(inventory->slots.size()))
+        {
+            return "No room for it.";
+        }
+        ItemStack& there = inventory->slots[static_cast<std::size_t>(slot)];
+        const ItemDefinition* other = items.Find(there.item);
+        if (there.item != InvalidItem && (other == nullptr || other->kind != ItemKind::Weapon || !other->firearm))
+        {
+            return "That slot is taken.";
+        }
+        const ItemStack coming = there;
+        there = held;
+        Hold(world, holder, coming, items);
+        return {};
+    }
+
+    std::string TakeToWeapon(World& world, EntityID holder, int slot, const ItemDefinitions& items)
+    {
+        Inventory* inventory = world.Inventories().Get(holder);
+        if (inventory == nullptr || slot < 0 || slot >= static_cast<int>(inventory->slots.size()))
+        {
+            return "Nothing there.";
+        }
+        ItemStack& there = inventory->slots[static_cast<std::size_t>(slot)];
+        const ItemDefinition* item = items.Find(there.item);
+        if (item == nullptr)
+        {
+            return "Nothing there.";
+        }
+        if (item->kind == ItemKind::Weapon)
+        {
+            if (!item->firearm)
+            {
+                return "You have no way to use it.";
+            }
+            const ItemStack held = HeldStack(world, holder);
+            const ItemStack coming = there;
+            there = held;
+            Hold(world, holder, coming, items);
+            return {};
+        }
+        if (item->kind == ItemKind::Attachment && item->attachment)
+        {
+            Firearm* firearm = world.Firearms().Get(holder);
+            if (firearm == nullptr)
+            {
+                return "Nothing in hand to fit it to.";
+            }
+            if ((firearm->definition.allowedAttachments & AttachmentBit(*item->attachment)) == 0)
+            {
+                return std::format("It will not fit the {}.", firearm->definition.name);
+            }
+            if (!CanFit(*firearm, *item->attachment))
+            {
+                return IsSight(*item->attachment) ? "It has a sight on already." : "It has one on already.";
+            }
+            if (firearm->action != FirearmAction::Ready)
+            {
+                return "Not while your hands are busy with it.";
+            }
+            FitAttachments(*firearm, static_cast<Attachments>(firearm->fitted | AttachmentBit(*item->attachment)), items.attachments);
+            if (--there.quantity <= 0)
+            {
+                there = ItemStack{};
+            }
+            return {};
+        }
+        return "That does not go on a weapon.";
+    }
+
+    std::string TakeOffWeapon(World& world, EntityID holder, AttachmentKind kind, const ItemDefinitions& items)
+    {
+        Inventory* inventory = world.Inventories().Get(holder);
+        Firearm* firearm = world.Firearms().Get(holder);
+        if (inventory == nullptr || firearm == nullptr || !IsFitted(*firearm, kind))
+        {
+            return "Nothing to take off.";
+        }
+        const ItemID item = ItemIdFromName(items.attachments[static_cast<std::size_t>(kind)].item);
+        if (items.Find(item) == nullptr || AddToInventory(*inventory, items, { item, 1 }) > 0)
+        {
+            return "No room for it.";
+        }
+        FitAttachments(*firearm, static_cast<Attachments>(firearm->fitted & ~AttachmentBit(kind)), items.attachments);
+        return {};
+    }
+
+    int FindWeaponSlot(const Inventory& inventory, const ItemDefinitions& items, FirearmKind kind)
+    {
+        for (std::size_t i = 0; i < inventory.slots.size(); ++i)
+        {
+            const ItemDefinition* item = items.Find(inventory.slots[i].item);
+            if (item != nullptr && item->kind == ItemKind::Weapon && item->firearm && item->firearm->kind == kind)
+            {
+                return static_cast<int>(i);
+            }
+        }
+        return -1;
     }
 
     ItemID AmmunitionFor(const Inventory& inventory, const ItemDefinitions& items)
@@ -256,37 +411,37 @@ namespace game
 
         if (item->kind == ItemKind::Weapon)
         {
-            // Into the hands: the rifle held (if any) is laid down where this one was, its rounds still in it.
             const Transform* where = world.Transforms().Get(pickup);
             if (where == nullptr || !item->firearm)
             {
                 return "You have no way to use it.";
             }
             const Transform lyingAt = *where;
-            const int loaded = std::max(lying->loadedRounds, 0);
-            const ItemID heldItem = inventory->weapon;
-            RemovePickup(world, pickup);
-            if (const Firearm* held = world.Firearms().Get(taker); held != nullptr && heldItem != InvalidItem)
-            {
-                DropItem(world, lyingAt.position, lyingAt.rotation, { heldItem, 1 }, held->magazine + (held->chambered ? 1 : 0));
-            }
-            if (!world.Firearms().Has(taker))
-            {
-                world.Firearms().Set(taker, MakeFirearm(*item->firearm, 0)); // Into empty hands
-            }
-            Firearm* firearm = world.Firearms().Get(taker);
-            firearm->definition = *item->firearm;
-            firearm->chambered = loaded > 0;
-            firearm->magazine = std::min(std::max(loaded - 1, 0), firearm->definition.magazineCapacity);
-            firearm->caseInChamber = false;
-            firearm->action = FirearmAction::Ready;
-            firearm->actionTime = 0.0f;
-            firearm->reloading = false;
-            firearm->stopLoading = false;
-            inventory->weapon = item->id;
+            const int loaded = std::max({ lying->loadedRounds, lying->stack.loaded, 0 });
+            const ItemStack taken{ item->id, 1, loaded, lying->stack.fitted };
+            const ItemStack held = HeldStack(world, taker);
+            const std::string rounds = item->firearm->kind == FirearmKind::Melee
+                                           ? std::string() : std::format(" ({} round{} in it)", loaded, loaded == 1 ? "" : "s");
             world.EmitSound("item_pickup", world.Transforms().Get(taker)->position, 1.0f, true);
-            return std::format("Took the {} ({} round{} in it){}", item->name, loaded, loaded == 1 ? "" : "s",
-                               heldItem != InvalidItem ? " and left yours." : ".");
+            if (held.item != InvalidItem)
+            {
+                // Hands full: into the pack if there is room...
+                if (AddToInventory(*inventory, items, taken) == 0)
+                {
+                    RemovePickup(world, pickup);
+                    return std::format("Took the {}{}.", item->name, rounds);
+                }
+                // ...or else it changes places with the one held.
+                RemovePickup(world, pickup);
+                DropItem(world, lyingAt.position, lyingAt.rotation, held, held.loaded);
+                Hold(world, taker, taken, items);
+                world.Firearms().Get(taker)->lowered = 0.0f;
+                return std::format("Took the {}{} and left yours.", item->name, rounds);
+            }
+            RemovePickup(world, pickup);
+            Hold(world, taker, taken, items);
+            world.Firearms().Get(taker)->lowered = 0.0f;
+            return std::format("Took the {}{}.", item->name, rounds);
         }
 
         const int wanted = lying->stack.quantity;

@@ -566,7 +566,8 @@ namespace game
         collision.Rebuild(world);
         NavGrid grid;
         grid.Build(world, collision, data.region.playableMin, data.region.playableMax, NavigationSettings{});
-        CHECK(world.Brains().Size() == 6 && world.Groups().Size() == 2); // Four at the camp, two at the farmhouse
+        // Four at the camp, two at the farmhouse; two at the petrol station, four at the checkpoint, three at the logging camp.
+        CHECK(world.Brains().Size() == 15 && world.Groups().Size() == 5);
 
         struct Watch
         {
@@ -609,6 +610,11 @@ namespace game
                 watch.moved += travelled;
                 const bool wantsToMove = agent.hasDestination && !agent.hold && agent.pauseLeft <= 0.0f;
                 watch.stillFor = wantsToMove && travelled < 0.3f * Step ? watch.stillFor + Step : 0.0f;
+                if (watch.stillFor > 6.0f && watch.stillFor - Step <= 6.0f)
+                {
+                    std::printf("    stuck: entity %u at (%.1f, %.1f, %.1f) going to (%.1f, %.1f), state %d, step %d\n", entity, at.x, at.y, at.z,
+                                agent.destination.x, agent.destination.z, static_cast<int>(brain.state), step);
+                }
                 watch.worstStill = std::max(watch.worstStill, watch.stillFor);
                 watch.fought = watch.fought || brain.state == BrainState::Engage || brain.state == BrainState::InCover;
                 watch.last = at;

@@ -2,8 +2,11 @@
 
 #include "core/JsonReader.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <string_view>
+#include <tuple>
 #include <initializer_list>
 #include <utility>
 
@@ -37,6 +40,9 @@ namespace game
             grip.ring = ReadAngles(reader, "ring", grip.curl);
             grip.pinky = ReadAngles(reader, "pinky", grip.ring);
             grip.thumb = ReadAngles(reader, "thumb", grip.thumb);
+            grip.thumbAim = reader.Vec3("thumbAim", grip.thumbAim);
+            grip.thumbTip = reader.Vec3("thumbTip", grip.thumbTip);
+            grip.spread = reader.Number("spread", grip.spread);
             const auto length = [](Vector3 v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); };
             if (!context.Failed() && (length(grip.fingers) < 1e-4f || length(grip.palm) < 1e-4f || length(grip.elbow) < 1e-4f))
             {
@@ -45,17 +51,27 @@ namespace game
             return grip;
         }
 
-        FirearmHands ReadHands(const Json& value, const std::string& path, Context& context)
+        constexpr std::array<std::pair<std::string_view, AttachmentKind>, AttachmentKindCount> AttachmentKeys{ {
+            { "red_dot", AttachmentKind::RedDot }, { "scope_4x", AttachmentKind::Scope }, { "suppressor", AttachmentKind::Suppressor } } };
+
+        // Only a rifle needs the bolt and loading grips; the right hand's is always needed.
+        FirearmHands ReadHands(const Json& value, const std::string& path, Context& context, FirearmKind kind)
         {
             ObjectReader reader(value, path, context);
             FirearmHands hands;
-            for (const auto& [key, grip] : { std::pair{ "right", &hands.right }, std::pair{ "left", &hands.left },
-                                             std::pair{ "bolt", &hands.bolt }, std::pair{ "loading", &hands.loading } })
+            const bool rifle = kind == FirearmKind::BoltAction;
+            for (const auto& [key, grip, required] : { std::tuple{ "right", &hands.right, true }, std::tuple{ "left", &hands.left, rifle },
+                                                       std::tuple{ "bolt", &hands.bolt, rifle }, std::tuple{ "loading", &hands.loading, rifle } })
             {
-                if (const Json* field = reader.Find(key, true))
+                if (const Json* field = reader.Find(key, required))
                 {
                     *grip = ReadGrip(*field, Join(path, key), context);
                 }
+            }
+            if (const Json* field = reader.Find("free", false))
+            {
+                hands.free = ReadGrip(*field, Join(path, "free"), context);
+                hands.hasFree = true;
             }
             hands.moveTime = reader.Number("moveTime", hands.moveTime);
             if (!context.Failed() && hands.moveTime <= 0.0f)
@@ -69,6 +85,63 @@ namespace game
         {
             ObjectReader reader(value, path, context);
             FirearmDefinition firearm;
+            const std::string kind = reader.String("kind", "bolt");
+            if (kind == "bolt")
+            {
+                firearm.kind = FirearmKind::BoltAction;
+            }
+            else if (kind == "semi")
+            {
+                firearm.kind = FirearmKind::SemiAuto;
+            }
+            else if (kind == "melee")
+            {
+                firearm.kind = FirearmKind::Melee;
+            }
+            else
+            {
+                context.Fail(Join(path, "kind"), "must be \"bolt\", \"semi\" or \"melee\"");
+            }
+            firearm.sounds = reader.String("sounds", firearm.sounds);
+            firearm.boreHeight = reader.Number("boreHeight", firearm.boreHeight);
+            firearm.muzzleZ = reader.Number("muzzleZ", firearm.muzzleZ);
+            firearm.caseExit = reader.Vec3("caseExit", firearm.caseExit);
+            firearm.boltTravel = reader.Number("boltTravel", firearm.boltTravel);
+            firearm.aimOffset = reader.Vec3("aimOffset", firearm.aimOffset);
+            firearm.hipOffset = reader.Vec3("hipOffset", firearm.hipOffset);
+            firearm.gripPivot = reader.Vec3("gripPivot", firearm.gripPivot);
+            firearm.opticMount = reader.Vec3("opticMount", firearm.opticMount);
+            firearm.opticRail = reader.String("opticRail", firearm.opticRail);
+            firearm.twoHanded = reader.Boolean("twoHanded", firearm.twoHanded);
+            if (const Json* allowed = reader.Find("attachments"))
+            {
+                if (!allowed->is_array())
+                {
+                    context.Fail(Join(path, "attachments"), "expected a list of attachment keys");
+                }
+                else
+                {
+                    for (const Json& entry : *allowed)
+                    {
+                        const auto found = std::find_if(AttachmentKeys.begin(), AttachmentKeys.end(), [&](const auto& known) {
+                            return entry.is_string() && entry.get<std::string>() == known.first;
+                        });
+                        if (found == AttachmentKeys.end())
+                        {
+                            context.Fail(Join(path, "attachments"), "each must be \"red_dot\", \"scope_4x\" or \"suppressor\"");
+                            break;
+                        }
+                        firearm.allowedAttachments |= AttachmentBit(found->second);
+                    }
+                }
+            }
+            firearm.magazineOutTime = reader.Number("magazineOutTime", firearm.magazineOutTime);
+            firearm.magazineInTime = reader.Number("magazineInTime", firearm.magazineInTime);
+            firearm.rackTime = reader.Number("rackTime", firearm.rackTime);
+            firearm.magazineDraw = reader.Vec3("magazineDraw", firearm.magazineDraw);
+            firearm.strikeTime = reader.Number("strikeTime", firearm.strikeTime);
+            firearm.strikeAt = reader.Number("strikeAt", firearm.strikeAt);
+            firearm.reach = reader.Number("reach", firearm.reach);
             firearm.name = reader.String("name", {}, true);
             firearm.item = reader.String("item");
             firearm.viewModel = reader.String("viewModel");
@@ -114,7 +187,7 @@ namespace game
             firearm.shotNoiseRadius = reader.Number("shotNoiseRadius", firearm.shotNoiseRadius);
             if (const Json* hands = reader.Find("hands"))
             {
-                firearm.hands = ReadHands(*hands, Join(path, "hands"), context);
+                firearm.hands = ReadHands(*hands, Join(path, "hands"), context, firearm.kind);
             }
 
             if (!context.Failed())
@@ -136,8 +209,50 @@ namespace game
                 {
                     context.Fail(Join(path, "caseEjectSpeed"), "must not be negative");
                 }
+                else if (firearm.magazineOutTime <= 0.0f || firearm.magazineInTime <= 0.0f || firearm.rackTime <= 0.0f ||
+                         firearm.strikeTime <= 0.0f)
+                {
+                    context.Fail(path, "magazineOutTime, magazineInTime, rackTime and strikeTime must be positive");
+                }
+                else if (firearm.strikeAt < 0.0f || firearm.strikeAt > 1.0f || firearm.reach <= 0.0f)
+                {
+                    context.Fail(path, "strikeAt must be between 0 and 1, and reach positive");
+                }
+                else if (firearm.kind == FirearmKind::Melee && firearm.allowedAttachments != 0)
+                {
+                    context.Fail(Join(path, "attachments"), "nothing can be fitted to a knife");
+                }
             }
             return firearm;
+        }
+
+        AttachmentDefinition ReadAttachment(const Json& value, const std::string& path, Context& context, AttachmentKind kind,
+                                            std::string_view key)
+        {
+            ObjectReader reader(value, path, context);
+            AttachmentDefinition attachment;
+            attachment.kind = kind;
+            attachment.key = std::string(key);
+            attachment.name = reader.String("name", {}, true);
+            attachment.item = reader.String("item");
+            attachment.model = reader.String("model");
+            attachment.zoom = reader.Number("zoom", attachment.zoom);
+            attachment.axisHeight = reader.Number("axisHeight", attachment.axisHeight);
+            attachment.eyepieceZ = reader.Number("eyepieceZ", attachment.eyepieceZ);
+            attachment.eyeRelief = reader.Number("eyeRelief", attachment.eyeRelief);
+            attachment.aimTimeScale = reader.Number("aimTimeScale", attachment.aimTimeScale);
+            attachment.swayScale = reader.Number("swayScale", attachment.swayScale);
+            attachment.length = reader.Number("length", attachment.length);
+            attachment.noiseScale = reader.Number("noiseScale", attachment.noiseScale);
+            attachment.velocityScale = reader.Number("velocityScale", attachment.velocityScale);
+            attachment.recoilScale = reader.Number("recoilScale", attachment.recoilScale);
+            if (!context.Failed() && (attachment.zoom < 1.0f || attachment.eyeRelief < 0.0f || attachment.aimTimeScale <= 0.0f ||
+                                      attachment.swayScale < 0.0f || attachment.length < 0.0f || attachment.noiseScale < 0.0f ||
+                                      attachment.velocityScale <= 0.0f || attachment.recoilScale < 0.0f))
+            {
+                context.Fail(path, "zoom must be at least 1; aimTimeScale and velocityScale positive; the rest not negative");
+            }
+            return attachment;
         }
 
         PracticeTargetDefinition ReadTarget(const Json& value, const std::string& path, Context& context)
@@ -172,6 +287,31 @@ namespace game
             if (const Json* rifle = reader.Find("rifle", true))
             {
                 definitions.rifle = ReadFirearm(*rifle, "rifle", context);
+            }
+            if (const Json* pistol = reader.Find("pistol"))
+            {
+                definitions.pistol = ReadFirearm(*pistol, "pistol", context);
+            }
+            if (const Json* knife = reader.Find("knife"))
+            {
+                definitions.knife = ReadFirearm(*knife, "knife", context);
+            }
+            for (std::size_t i = 0; i < AttachmentKeys.size(); ++i)
+            {
+                definitions.attachments[i].kind = AttachmentKeys[i].second;
+                definitions.attachments[i].key = std::string(AttachmentKeys[i].first);
+            }
+            if (const Json* attachments = reader.Find("attachments"))
+            {
+                ObjectReader each(*attachments, "attachments", context);
+                for (std::size_t i = 0; i < AttachmentKeys.size(); ++i)
+                {
+                    if (const Json* attachment = each.Find(AttachmentKeys[i].first))
+                    {
+                        definitions.attachments[i] = ReadAttachment(*attachment, Join("attachments", AttachmentKeys[i].first), context,
+                                                                    AttachmentKeys[i].second, AttachmentKeys[i].first);
+                    }
+                }
             }
             if (const Json* target = reader.Find("practiceTarget"))
             {

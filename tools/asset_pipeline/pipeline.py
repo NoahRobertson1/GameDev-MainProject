@@ -200,6 +200,7 @@ def export_with_blender(asset, source):
         "outputs": asset["outputs"],
         "max_vertices": asset.get("maxVertices", 55000),
         "jpeg_quality": asset.get("jpegQuality", 92),
+        "max_texture": asset.get("textureSize"),  # Pixels along the longer side (none: as the source has them)
     }
     settings_file = PIPELINE / "build" / f"{asset['name']}.json"
     settings_file.parent.mkdir(exist_ok=True)

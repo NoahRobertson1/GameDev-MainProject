@@ -41,6 +41,20 @@ namespace game
         float roughness = 0.3f;   // Fraction of the height varied along the ridge by noise
     };
 
+    // An escarpment: the ground on the left of a line (as it runs from its
+    // first point to its last) stands `height` higher than on the right, the
+    // step between them `width` metres across: a cliff where that is narrow.
+    // It dies away over `taper` metres towards either end, where the high
+    // ground can be walked up to.
+    struct TerrainCliff
+    {
+        std::vector<Vector2> points;
+        float height = 10.0f;
+        float width = 6.0f;
+        float taper = 40.0f;
+        float roughness = 5.0f; // Metres the edge wanders in and out
+    };
+
     // Splat painting: how the four layers (forest floor, grass, mud, rock) are spread.
     struct TerrainPainting
     {
@@ -60,6 +74,7 @@ namespace game
         std::vector<TerrainNoise> noise;
         std::vector<TerrainHill> hills;
         std::vector<TerrainRidge> ridges;
+        std::vector<TerrainCliff> cliffs;
         float edgeHeight = 20.0f; // Hills rising outside the playable area
         float edgeWidth = 60.0f;
         TerrainPainting painting;

@@ -187,7 +187,70 @@
         "tooClose": 25,
         "hideRadius": 20,
         "visitSightings": 2,
-        "visitTime": 150
+        "visitTime": 150,
+
+        // Ambush. When it would next turn up it weighs an ambush instead,
+        // but only once you have seen it (and it has left) ambushAfterSightings
+        // times since its last attack, attackCooldown seconds after that
+        // attack, and with no scavenger alive within witnessDistance of you.
+        // It looks for somewhere ambushDistanceMin to ambushDistanceMax
+        // metres from you (or beside the way you are walking) that you cannot
+        // see: hidden behind something (concealment 1), or failing that right
+        // behind you (0.5). You are distracted (1) while using something or
+        // within distractedAfterShot seconds of firing, half so (0.5) while
+        // running. The two average into a score, and at ambushThreshold or
+        // more it sets the ambush: so from cover whenever there is some, and
+        // from behind in the open only when you are busy or running.
+        "attackCooldown": 420,
+        "ambushAfterSightings": 3,
+        "witnessDistance": 40,
+        "ambushDistanceMin": 9,
+        "ambushDistanceMax": 16,
+        "distractedAfterShot": 15,
+        "ambushThreshold": 0.5,
+        // Hidden beside your way as you walk, it waits until you are within
+        // lungeDistance; otherwise ambushWait seconds. Seen close to, it
+        // comes at once; seen from further off, or with you gone beyond
+        // ambushAbort, it gives it up.
+        "lungeDistance": 7,
+        "ambushWait": 1.5,
+        "ambushAbort": 35,
+        // The attack: it runs at you and stabs within strikeRange
+        // (strikeDamage to the body or an arm; knifeWounds: the chances it
+        // bleeds), again every strikeInterval seconds. After `strikes`
+        // stabs, attackTime seconds, you more than breakOffDistance away, or
+        // being hit itself, it breaks off and runs.
+        "strikeRange": 1.6,
+        "strikeDamage": 30,
+        "strikeInterval": 1.2,
+        "strikes": 2,
+        "attackTime": 12,
+        "breakOffDistance": 25,
+        "knifeWounds": { "lightBleeding": 0.5, "heavyBleeding": 0.35 },
+
+        // Rhythm: what you do while it is away changes when it comes. Each
+        // shot you fire brings it shotDraws seconds sooner, each kill
+        // killDraws, though never sooner than arriveAfter seconds from then.
+        // It keeps out of fights: it does not turn up until fightQuiet
+        // seconds after a scavenger last had you in sight or fired, and
+        // arriveAfter more. After attacking you it is away
+        // absenceAfterAttack seconds. Each time you have seen it (since its
+        // last attack) it stands bolderBy metres nearer the next time.
+        "shotDraws": 30,
+        "killDraws": 45,
+        "arriveAfter": 20,
+        "fightQuiet": 10,
+        "absenceAfterAttack": 360,
+        "bolderBy": 5,
+        // Cues. When it turns up to watch, a twig snaps where it stands
+        // (snapChance of the time, 0..1); when it sets an ambush behind you
+        // in the open, likewise (ambushSnapChance): none from hiding. While
+        // it is about, the birdsong sinks by `hush` (0: not at all, 1: to
+        // silence) over hushFade seconds, and returns once it has gone.
+        "snapChance": 0.6,
+        "ambushSnapChance": 0.5,
+        "hush": 0.6,
+        "hushFade": 6
     },
 
     // What each carries besides its rifle, found on the body: its spare

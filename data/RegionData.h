@@ -171,6 +171,24 @@ namespace game
         float depth = 1.5f;      // How far below the water the ground sinks at the centre
     };
 
+    // A river: a channel cut along a smooth line through its points, with
+    // running water in it. Each point says how high the water stands there;
+    // it never rises downstream. Where it drops sharply between two points
+    // close together, it falls: a waterfall.
+    struct RiverPoint
+    {
+        Vector2 position{ 0.0f, 0.0f };
+        float level = 0.0f; // Height of the water surface here
+    };
+
+    struct RiverDefinition
+    {
+        std::vector<RiverPoint> points; // From its source down
+        float width = 7.0f;             // Bank to bank
+        float depth = 0.9f;             // How far below the water its bed is, mid-stream
+        float bank = 9.0f;              // The ground either side is shaped down (or up) to the water over this distance
+    };
+
     // Objects scattered over the terrain from a fixed seed: the same region
     // always gets the same forest.
     struct ScatterRule
@@ -182,6 +200,8 @@ namespace game
         float footprint = 0.5f;          // Radius other rules' objects keep clear of
         std::array<float, 4> layerWeights{ 1.0f, 1.0f, 1.0f, 1.0f }; // How much each terrain layer suits this rule
         float maxSlope = 1.0f;           // Rise per metre; steeper ground gets nothing
+        float minSlope = 0.0f;           // ...and so does flatter ground than this (cliff faces want steep ground)
+        bool faceDownhill = false;       // Turned so the model's front (+Z) looks down the slope (a rock face set into a bank)
         float minScale = 1.0f;
         float maxScale = 1.0f;
         float sink = 0.0f;               // Metres pushed into the ground (more on slopes), so nothing floats
@@ -230,6 +250,7 @@ namespace game
         std::vector<LocationPlacement> locations;
         std::vector<RoadDefinition> roads;
         std::vector<WetlandDefinition> wetlands;
+        std::vector<RiverDefinition> rivers;
         ScatterDefinition scatter;
         Lighting lighting; // The "fog" section overrides the default fog and mist
         std::array<GrassLayer, 4> grass; // Per terrain layer (no grass unless the region asks for it)

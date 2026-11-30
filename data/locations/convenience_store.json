@@ -1,0 +1,113 @@
+// A roadside shop, shut up and broken into: a shop floor with a counter,
+// shelving (one row pulled over) and coolers, a storeroom behind with a back
+// door, a car park in front and a skip and pallets at the back. Nobody is
+// here; something was left in the storeroom.
+//
+// Placing it: +Z is the front, facing the road. The building is 12 x 8 m
+// (x -6..6, z -4..4), the car park in front of it runs to z = 11 (x -9..9),
+// and the yard behind to about z = -7; put the origin about 15 m from the
+// road's centre line. Overall footprint about 18 x 18 m.
+//
+// Positions are in metres relative to the location's origin (on the ground
+// under the middle of the building). Everything that never moves is one
+// model (tools/asset_pipeline/blender/build_store.py); the invisible boxes
+// are what is solid. The floor is 0.15 m up, the car park's top 0.08 m.
+{
+    "name": "Roadside shop",
+    "flattenRadius": 14,
+    "flattenBlend": 10,
+    "clearRadius": 17,
+
+    "objects": [
+        { "type": "model", "model": "convenience_store", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
+
+        // ---- What is solid: invisible boxes matching the model (written out by its build
+        // script run with PLACES_COLLIDERS set; see tools/asset_pipeline/blender/places.py).
+        // The car park, the base and the floor
+        { "type": "box", "position": [ 0.0, -0.21, 7.5 ], "size": [ 18.0, 0.58, 7.0 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 0.0, 0.075, 0.45 ], "size": [ 12.6, 0.15, 9.5 ], "visible": false, "material": "rock" },
+        // Walls: the front (door and the smashed window left open), sides, back (door left open), partition
+        { "type": "box", "position": [ -5.6, 1.675, 3.9 ], "size": [ 0.8, 3.05, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -3.4, 0.55, 3.9 ], "size": [ 3.6, 0.8, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -3.4, 2.875, 3.9 ], "size": [ 3.6, 0.65, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -1.075, 1.675, 3.9 ], "size": [ 1.05, 3.05, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 0.0, 2.725, 3.9 ], "size": [ 1.1, 0.95, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 1.075, 1.675, 3.9 ], "size": [ 1.05, 3.05, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 3.4, 0.55, 3.9 ], "size": [ 3.6, 0.8, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 3.4, 2.875, 3.9 ], "size": [ 3.6, 0.65, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 5.6, 1.675, 3.9 ], "size": [ 0.8, 3.05, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -5.3, 1.675, -3.9 ], "size": [ 1.4, 3.05, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -4.1, 2.7, -3.9 ], "size": [ 1.0, 1.0, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 1.2, 1.675, -3.9 ], "size": [ 9.6, 3.05, 0.2 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -5.9, 1.675, 0.0 ], "size": [ 7.6, 3.05, 0.2 ], "yaw": -90.0, "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 5.9, 1.675, -2.4 ], "size": [ 2.8, 3.05, 0.2 ], "yaw": -90.0, "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 5.9, 0.8, -0.4 ], "size": [ 1.2, 1.3, 0.2 ], "yaw": -90.0, "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 5.9, 2.775, -0.4 ], "size": [ 1.2, 0.85, 0.2 ], "yaw": -90.0, "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 5.9, 1.675, 2.0 ], "size": [ 3.6, 3.05, 0.2 ], "yaw": -90.0, "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -1.3, 1.6, -1.6 ], "size": [ 9.0, 2.9, 0.12 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 3.7, 2.625, -1.6 ], "size": [ 1.0, 0.85, 0.12 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 5.0, 1.6, -1.6 ], "size": [ 1.6, 2.9, 0.12 ], "visible": false, "material": "rock" },
+        // The awning's posts
+        { "type": "box", "position": [ -5.6, 1.45, 5.05 ], "size": [ 0.1, 2.6, 0.1 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 5.6, 1.45, 5.05 ], "size": [ 0.1, 2.6, 0.1 ], "visible": false, "material": "metal" },
+        // Plywood over the left window
+        { "type": "box", "position": [ -3.4, 1.75, 3.91 ], "size": [ 3.6, 1.6, 0.22 ], "visible": false },
+        // Shop floor: counter, wall shelves, shelving rows, coolers
+        { "type": "box", "position": [ 3.6, 0.625, 2.0 ], "size": [ 2.0, 0.95, 0.6 ], "visible": false },
+        { "type": "box", "position": [ 2.75, 0.625, 2.8 ], "size": [ 0.3, 0.95, 1.0 ], "visible": false },
+        { "type": "box", "position": [ -5.98, 0.675, 1.0 ], "size": [ 4.4, 1.05, 0.4 ], "yaw": -90.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -3.5, 0.623, 1.0 ], "size": [ 3.6, 0.945, 0.8 ], "yaw": 90.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -2.3, 0.6, 0.7 ], "size": [ 3.2, 0.9, 1.5 ], "yaw": 84.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -0.2, 0.507, -1.17 ], "size": [ 1.2, 0.715, 0.7 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 1.0, 0.507, -1.17 ], "size": [ 1.2, 0.715, 0.7 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 2.2, 0.507, -1.17 ], "size": [ 1.2, 0.715, 0.7 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -1.1, 0.6, 3.4 ], "size": [ 0.6, 0.9, 0.4 ], "visible": false, "material": "metal" },
+        // Storeroom: racks, pallets, the desk
+        { "type": "box", "position": [ 1.0, 1.25, -3.53 ], "size": [ 3.6, 2.2, 0.5 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -1.6, 0.22, -3.25 ], "size": [ 1.2, 0.14, 1.0 ], "yaw": 4.0, "visible": false },
+        { "type": "box", "position": [ -1.615, 0.47, -3.249 ], "size": [ 1.13, 0.36, 0.9 ], "yaw": 4.0, "visible": false },
+        { "type": "box", "position": [ 5.3, 0.53, -2.7 ], "size": [ 1.4, 0.76, 0.7 ], "yaw": 90.0, "visible": false },
+        // Outside: bench, bin, the skip and what is stacked at the back
+        { "type": "box", "position": [ -3.6, 0.375, 4.54 ], "size": [ 1.8, 0.45, 0.42 ], "visible": false },
+        { "type": "box", "position": [ 2.4, 0.525, 4.6 ], "size": [ 0.44, 0.75, 0.44 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 2.6, 0.685, -6.0 ], "size": [ 2.2, 1.13, 1.4 ], "yaw": 8.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -1.2, 0.21, -5.4 ], "size": [ 1.2, 0.42, 1.0 ], "yaw": -12.0, "visible": false },
+        { "type": "box", "position": [ -5.0, 0.3, -5.0 ], "size": [ 0.9, 0.6, 0.6 ], "yaw": 20.0, "visible": false },
+
+        // ---- Doors: the shop's, and the storeroom's at the back
+        { "type": "door", "id": "front_door", "model": "store_front_door", "position": [ -0.55, 0.15, 3.9 ], "size": [ 1.1, 2.1, 0.05 ],
+          "color": "#293d5c", "material": "metal" },
+        { "type": "door", "id": "back_door", "model": "store_back_door", "position": [ -4.6, 0.15, -3.9 ], "size": [ 1.0, 2.05, 0.04 ],
+          "color": "#525759", "material": "metal" },
+
+        // ---- To look in: the chest freezer on the shop floor, cartons in the storeroom, and what
+        // was hidden in the corner behind the pallets
+        { "type": "container", "id": "freezer", "model": "chest_freezer", "position": [ 0.9, 0.15, 0.9 ], "yaw": 20, "size": [ 1.3, 0.8, 0.65 ],
+          "color": "#bdbdb3", "material": "metal", "contents": [ [ "lemonade", 3 ], [ "condensed_milk", 2 ], [ "canned_fish", 1 ] ] },
+        { "type": "container", "id": "storeroom_carton1", "model": "carton", "position": [ -3.4, 0.15, -2.2 ], "yaw": 10, "size": [ 0.5, 0.34, 0.4 ],
+          "color": "#80633f", "contents": [ [ "crackers", 3 ], [ "chocolate", 2 ] ] },
+        { "type": "container", "id": "storeroom_carton2", "model": "carton", "position": [ 2.4, 0.15, -2.1 ], "yaw": -15, "size": [ 0.5, 0.34, 0.4 ],
+          "color": "#80633f", "contents": [ [ "canned_beans", 2 ], [ "lemonade", 1 ] ] },
+        { "type": "container", "id": "stash", "model": "footlocker", "position": [ -2.85, 0.15, -3.45 ], "size": [ 0.8, 0.3, 0.42 ],
+          "color": "#33392a", "material": "metal", "contents": [ [ "medkit", 1 ], [ "ammo_9x18", 12 ], [ "canned_fish", 2 ], [ "water_jug", 1 ] ] },
+
+        // ---- Left lying about: a note on the counter, what the looters missed on the shelves
+        { "type": "item", "item": "note_store", "position": [ 3.0, 1.15, 2.05 ], "yaw": 15 },
+        { "type": "item", "item": "chocolate", "position": [ -5.55, 1.2, 1.3 ], "yaw": 90 },
+        { "type": "item", "item": "canned_fish", "position": [ -3.25, 1.095, 1.4 ] },
+        { "type": "item", "item": "lemonade", "position": [ 1.1, 0.87, -1.15 ] },
+        { "type": "item", "item": "crackers", "position": [ 0.2, 0.15, 2.2 ], "yaw": 50 },
+        { "type": "item", "item": "bandage", "position": [ 5.3, 0.91, -2.5 ] },
+        { "type": "item", "item": "ammo_9x18", "quantity": 6, "position": [ 4.3, 0.15, 3.2 ], "yaw": 30 },
+
+        // ---- The till, the shopkeeper's chair, rubbish at the back, a car in the car park, a fuel can
+        { "type": "model", "model": "cash_register", "position": [ 3.7, 1.15, 2.0 ], "solid": false },
+        { "type": "model", "model": "plastic_chair", "position": [ 3.6, 0.15, 3.1 ], "yaw": 170, "solid": false },
+        { "type": "model", "model": "trashbag", "position": [ 4.3, 0.0, -6.7 ], "yaw": 20, "solid": false, "onGround": true },
+        { "type": "model", "model": "trashbag", "position": [ 3.9, 0.0, -7.3 ], "yaw": 100, "solid": false, "onGround": true },
+        { "type": "model", "model": "trashbag", "position": [ 3.2, 0.15, 4.7 ], "yaw": 60, "solid": false },
+        { "type": "model", "model": "jerrycan", "position": [ -2.4, 0.0, -4.8 ], "yaw": 35, "solid": false, "onGround": true },
+        { "type": "model", "model": "covered_car", "position": [ -4.5, 0.08, 8.3 ], "yaw": 5 },
+        { "type": "model", "model": "old_tyre", "position": [ 6.8, 0.082, 5.4 ], "rotation": [ 90, 20, 0 ], "solid": false, "onGround": true }
+    ]
+}

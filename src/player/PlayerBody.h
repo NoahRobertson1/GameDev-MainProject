@@ -33,6 +33,8 @@ namespace game
         const Matrix* rifle = nullptr;   // The held rifle's frame in the world (nullptr = empty-handed)
         const Matrix* bolt = nullptr;    // Its bolt's
         const FirearmHands* hands = nullptr;
+        bool twoHanded = true;           // The left hand holds it too (a knife: only the right)
+        const Matrix* viewFrame = nullptr; // The eye's frame in the world (camera to world): where a free hand is kept
         // Running with the rifle lowered (0..1): the body carries it as its
         // run does, instead of holding it where the view does; where it ends
         // up (model to world) is written to `carried`.

@@ -6,6 +6,7 @@
 
 #include <raylib.h>
 
+#include <array>
 #include <functional>
 #include <vector>
 
@@ -19,6 +20,8 @@ namespace game
         const ItemDefinitions* items = nullptr;
         int magazine = 0;       // The weapon in their hands: rounds in its magazine...
         bool chambered = false; // ...and one in the chamber
+        Attachments fitted = 0; // What is fitted to it (bits: see AttachmentBit)...
+        std::array<ItemID, AttachmentKindCount> attachmentItems{}; // ...and the item each attachment is (by AttachmentKind)
         std::function<const Texture2D*(ItemID)> icon; // An item's picture (nullptr: none)
         const std::vector<ItemStack>* loot = nullptr; // What is being searched (a container, a body): its slots
 
@@ -56,7 +59,10 @@ namespace game
             Drop,       // Slot `from` onto the ground
             DropWeapon, // The weapon in their hands onto the ground
             Transfer,   // Slot `from` across: into what is searched, or out of it (see TransferStack)
-            Use         // What is in slot `from`, on body part `to` (-1: wherever it is needed)
+            Use,        // What is in slot `from`, on body part `to` (-1: wherever it is needed)
+            ToWeapon,   // What is in slot `from`: a weapon, into the hands (the one held changes places with it); an attachment, onto the weapon held
+            Stow,       // The weapon in the hands into slot `to` (-1: the first empty one)
+            Detach      // What is fitted to the weapon in the hands (`to`: an AttachmentKind) back into the inventory
         };
         // Slots are numbered as InventoryScreen's: the inventory's from 0,
         // what is searched from InventoryScreen::LootSlot.
@@ -72,7 +78,8 @@ namespace game
     {
         float scale = 1.0f;
         Rectangle weapon{};  // The weapon in the hands...
-        Rectangle second{};  // ...a second weapon (none yet)...
+        Rectangle second{};  // ...what is fitted to it...
+        std::array<Rectangle, AttachmentKindCount> fitted{}; // ...each in its own box there (by AttachmentKind)...
         Rectangle details{}; // ...about what is chosen...
         Rectangle read{};    // ...and its buttons (Read for documents, Use for what can be used)
         Rectangle use{};
@@ -96,6 +103,9 @@ namespace game
         static constexpr int NoSlot = -1;
         static constexpr int WeaponSlot = -2;
         static constexpr int LootSlot = 1000; // The first of what is searched; LootSlot + 1 the next...
+        static constexpr int FittedSlot = -10; // What is fitted to the weapon: FittedSlot - AttachmentKind
+
+        static bool IsFitted(int slot) { return slot <= FittedSlot && slot > FittedSlot - static_cast<int>(AttachmentKindCount); }
 
         static bool IsLoot(int slot) { return slot >= LootSlot; }
 

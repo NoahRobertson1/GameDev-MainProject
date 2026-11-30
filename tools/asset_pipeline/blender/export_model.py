@@ -211,7 +211,7 @@ def simplify_material(material):
     def texture(image, non_colour):
         node = nodes.new("ShaderNodeTexImage")
         node.image = image
-        if non_colour:
+        if non_colour and image.colorspace_settings.name != "Non-Color":
             image.colorspace_settings.name = "Non-Color"
         return node
 
@@ -464,6 +464,25 @@ def name_images(objects):
                     node.image.name = image_stem(node.image)
 
 
+def limit_images(objects, limit):
+    """"textureSize": no image is exported bigger than this along its longer
+    side (small plants and stones do not need the source's full resolution,
+    and every model file carries its own copies). Done here, last: changing
+    an image's colour space reads its file again, undoing any earlier scaling."""
+    if not limit:
+        return
+    for obj in objects:
+        for slot in obj.material_slots:
+            if not slot.material or not slot.material.node_tree:
+                continue
+            for node in slot.material.node_tree.nodes:
+                if node.type == "TEX_IMAGE" and node.image:
+                    width, height = node.image.size
+                    if max(width, height) > limit:
+                        factor = limit / max(width, height)
+                        node.image.scale(max(1, round(width * factor)), max(1, round(height * factor)))
+
+
 def export(objects, path, jpeg_quality):
     bpy.ops.object.select_all(action="DESELECT")
     for obj in objects:
@@ -535,6 +554,11 @@ def main():
             chosen = matching(level["objects"], all_meshes) if "objects" in level else default_objects
             names = [name for name in chosen if name not in excluded]
             model = model_copy(names, pivot)
+            if output.get("tint"):
+                # "tint": [r, g, b] multiplies the model's colours in the game (a sandy rock made grey, say).
+                for slot in model.material_slots:
+                    if slot.material:
+                        slot.material["game_tint"] = list(output["tint"]) + [1.0]
             thinning = level.get("thin")
             if thinning:
                 thin(model, thinning["materials"], thinning["keep"], thinning.get("seed", 1))
@@ -543,6 +567,7 @@ def main():
             model.name = f"{output['name']}_lod{index}"
             pieces = split_large(model, settings["max_vertices"])
             name_images(pieces)
+            limit_images(pieces, settings.get("max_texture"))
             file_name = level.get("file", f"{output['name']}_lod{index}") + ".gltf"
             export(pieces, output_dir / file_name, settings["jpeg_quality"])
             apply_tints(pieces, output_dir / file_name)

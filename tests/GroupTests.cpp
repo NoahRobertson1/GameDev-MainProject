@@ -356,7 +356,7 @@ namespace game
         const auto& data = testdata::SampleRegion();
         World world;
         BuildRegion(world, data.region, data.catalogue, data.terrain);
-        CHECK(world.Groups().Size() == 2);
+        CHECK(world.Groups().Size() == 5); // The camp, the farmhouse, the petrol station, the checkpoint, the logging camp
         world.Groups().ForEach([&](EntityID entity, const Group& group) {
             CHECK(world.StableIds().Has(entity));
             CHECK(group.leader != InvalidEntity && world.Brains().Has(group.leader));
@@ -380,9 +380,17 @@ namespace game
                 CHECK(leaders == 1 && scouts == 1 && flankers == 1);
                 CHECK(world.GroupMembers().Get(group.leader)->role == GroupRole::Leader);
             }
+            else if (group.name == "farmhouse" || group.name == "gas_station")
+            {
+                CHECK(group.members.size() == 2);
+            }
+            else if (group.name == "checkpoint")
+            {
+                CHECK(group.members.size() == 4);
+            }
             else
             {
-                CHECK(group.name == "farmhouse" && group.members.size() == 2);
+                CHECK(group.name == "logging_camp" && group.members.size() == 3);
             }
         });
 

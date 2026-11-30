@@ -198,7 +198,7 @@ namespace game
         CHECK(Near(world.Ragdolls().Get(scavenger)->points[1], { 1.5f, 2.0f, 3.0f }));
         CHECK(Near(world.Ragdolls().Get(scavenger)->modelToWorld.m12, 4.0f) && Near(world.Ragdolls().Get(scavenger)->modelToWorld.m14, 6.0f));
         CHECK(CountItem(*world.Inventories().Get(scavenger), ItemIdFromName("ammo_792")) == 20); // What he carried, still on him
-        CHECK(Lying(world, "canned_beans") == 0 && Lying(world, "canned_fish") >= 2 && Lying(world, "k98k") == 1);
+        CHECK(Lying(world, "canned_beans") == 0 && Lying(world, "canned_fish") >= 2 && Lying(world, "k98k") == Lying(built, "k98k") + 1);
         CHECK(Lying(world, "water_jug") == Lying(built, "water_jug"));
 
         // Saved again straight away, it is the same save: nothing is lost or
@@ -268,7 +268,7 @@ namespace game
         {
             return;
         }
-        CHECK(read->groups.size() == 2 && read->events.size() == 2);
+        CHECK(read->groups.size() == 5 && read->events.size() == 2);
 
         // Loaded some minutes later (the clock runs on): all as it was, and as long ago as it was.
         world.Update(500.0f);

@@ -28,6 +28,16 @@ namespace game
             {
                 material = SurfaceMaterial::Flesh;
             }
+            if (bullet.blade)
+            {
+                // The point strikes it: a knock, no hole.
+                world.EmitSound("knife_hit_" + std::string(material == SurfaceMaterial::Flesh ? "flesh" : "hard"), hit.point);
+                if (hit.entity != InvalidEntity)
+                {
+                    ApplyBulletDamage(world, hit.entity, bullet.damage, Normalised(bullet.velocity));
+                }
+                return;
+            }
 
             ImpactEvent impact;
             impact.point = hit.point;
@@ -60,29 +70,51 @@ namespace game
             impact.time = world.GetSimulationTime();
             world.EmitImpact(impact);
 
-            world.EmitSound("impact_flesh", hit.point);
-            world.EmitNoise(NoiseKind::BulletImpact, hit.point, ImpactNoiseRadius, bullet.shooter);
+            world.EmitSound(bullet.blade ? "knife_hit_flesh" : "impact_flesh", hit.point);
+            if (!bullet.blade)
+            {
+                world.EmitNoise(NoiseKind::BulletImpact, hit.point, ImpactNoiseRadius, bullet.shooter);
+            }
 
             BodyHealth* health = world.BodyHealths().Get(hit.entity);
             if (health == nullptr || health->dead)
             {
                 return;
             }
-            const WoundResult wound = Wound(*health, hit.part, bullet.damage, bullet.wounds, DamageKind::Bullet,
-                                            Normalised(bullet.velocity), bullet.shooter);
-            Log::Info("Bullet hit entity {} in the {}: {:.0f} health lost ({:.0f} of {:.0f} left in all){}{}{}", hit.entity,
+            const WoundResult wound = Wound(*health, hit.part, bullet.damage, bullet.wounds,
+                                            bullet.blade ? DamageKind::Blade : DamageKind::Bullet, Normalised(bullet.velocity), bullet.shooter);
+            Log::Info("{} hit entity {} in the {}: {:.0f} health lost ({:.0f} of {:.0f} left in all){}{}{}", bullet.blade ? "Knife" : "Bullet",
+                      hit.entity,
                       DisplayName(hit.part), wound.damage, TotalHealth(*health), TotalMaximumHealth(*health),
                       wound.bleeding == Bleeding::Heavy ? ", heavy bleeding" : (wound.bleeding == Bleeding::Light ? ", bleeding" : ""),
                       wound.fracture ? ", bone broken" : "", wound.killed ? " - killed" : "");
         }
     }
 
-    void FireProjectile(World& world, EntityID shooter, Vector3 origin, Vector3 direction, const FirearmDefinition& firearm)
+    void Thrust(World& world, EntityID striker, Vector3 origin, Vector3 direction, const FirearmDefinition& knife)
+    {
+        // As a bullet that goes no further than the knife reaches (and is there at once).
+        constexpr float Speed = 600.0f;
+        const Vector3 unit = Normalised(direction);
+        Projectile thrust;
+        thrust.position = origin;
+        thrust.velocity = { unit.x * Speed, unit.y * Speed, unit.z * Speed };
+        thrust.damage = knife.damage;
+        thrust.wounds = knife.wounds;
+        thrust.rangeLeft = knife.reach;
+        thrust.shooter = striker;
+        thrust.blade = true;
+        world.Projectiles().push_back(thrust);
+    }
+
+    void FireProjectile(World& world, EntityID shooter, Vector3 origin, Vector3 direction, const FirearmDefinition& firearm,
+                        float velocityScale)
     {
         const Vector3 unit = Normalised(direction);
+        const float speed = firearm.muzzleVelocity * velocityScale;
         Projectile bullet;
         bullet.position = origin;
-        bullet.velocity = { unit.x * firearm.muzzleVelocity, unit.y * firearm.muzzleVelocity, unit.z * firearm.muzzleVelocity };
+        bullet.velocity = { unit.x * speed, unit.y * speed, unit.z * speed };
         bullet.damage = firearm.damage;
         bullet.wounds = firearm.wounds;
         bullet.decay = firearm.velocityDecay;
@@ -102,10 +134,17 @@ namespace game
             const Vector3 start = bullet.velocity;
             const float drag = std::exp(-bullet.decay * deltaSeconds);
             bullet.velocity = { start.x * drag, start.y * drag - BulletGravity * deltaSeconds, start.z * drag };
-            const Vector3 step{ (start.x + bullet.velocity.x) * 0.5f * deltaSeconds,
-                                (start.y + bullet.velocity.y) * 0.5f * deltaSeconds,
-                                (start.z + bullet.velocity.z) * 0.5f * deltaSeconds };
-            const float length = std::sqrt(step.x * step.x + step.y * step.y + step.z * step.z);
+            Vector3 step{ (start.x + bullet.velocity.x) * 0.5f * deltaSeconds,
+                          (start.y + bullet.velocity.y) * 0.5f * deltaSeconds,
+                          (start.z + bullet.velocity.z) * 0.5f * deltaSeconds };
+            float length = std::sqrt(step.x * step.x + step.y * step.y + step.z * step.z);
+            if (length > bullet.rangeLeft && length > 1e-6f)
+            {
+                // No further than it has left to go.
+                const float part = std::max(bullet.rangeLeft, 0.0f) / length;
+                step = { step.x * part, step.y * part, step.z * part };
+                length *= part;
+            }
 
             bool finished = false;
             const std::optional<RayHit> hit = query.Raycast(bullet.position, step, length);

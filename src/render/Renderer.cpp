@@ -124,8 +124,8 @@ namespace game
                 return false;
             }
         }
-        const bool built = terrain.Build(regionTerrain, layers, region.wetlands);
-        grass.SetRegion(regionTerrain, region.grass, region.wetlands, region.roads);
+        const bool built = terrain.Build(regionTerrain, layers, region.wetlands, region.rivers);
+        grass.SetRegion(regionTerrain, region.grass, region.wetlands, region.roads, region.rivers);
 
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
         Log::Info("Renderer ready: {} models, {} characters, {} impostors, terrain {} ({:.2f} s)", models.Count(),
@@ -357,8 +357,9 @@ namespace game
 
     void Renderer::DrawHeldRifle(const ViewModelPose& pose)
     {
-        for (const auto& [id, transform] : { std::pair{ pose.model, pose.rifle }, std::pair{ pose.boltModel, pose.bolt },
-                                             std::pair{ pose.sleeveModel, pose.sleeve } })
+        std::vector<ViewModelPart> pieces{ { pose.model, pose.rifle }, { pose.boltModel, pose.bolt }, { pose.sleeveModel, pose.sleeve } };
+        pieces.insert(pieces.end(), pose.parts.begin(), pose.parts.end());
+        for (const auto& [id, transform] : pieces)
         {
             const LodModel* model = models.Find(id);
             if (model == nullptr)
@@ -418,7 +419,13 @@ namespace game
         constexpr float ViewModelFar = 4.0f;
         rlSetClipPlanes(ViewModelNear, ViewModelFar);
 
-        BeginMode3D(camera);
+        Camera3D eye = camera;
+        if (inspectHands)
+        {
+            // Development: circle round the weapon instead of looking from the player's eye.
+            eye = HandInspectionCamera(camera, { pose.rifle.m12, pose.rifle.m13, pose.rifle.m14 }, handInspection);
+        }
+        BeginMode3D(eye);
         if (shadows)
         {
             BindShadowMap(shadowMap.DepthTextureId());
@@ -691,7 +698,9 @@ namespace game
         // The rifle in the player's hands.
         if (held != nullptr)
         {
-            for (const auto& [id, transform] : { std::pair{ held->model, held->rifle }, std::pair{ held->boltModel, held->bolt } })
+            std::vector<ViewModelPart> pieces{ { held->model, held->rifle }, { held->boltModel, held->bolt } };
+            pieces.insert(pieces.end(), held->parts.begin(), held->parts.end());
+            for (const auto& [id, transform] : pieces)
             {
                 const LodModel* model = models.Find(id);
                 if (model == nullptr)

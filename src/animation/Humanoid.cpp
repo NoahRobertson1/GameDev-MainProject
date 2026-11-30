@@ -231,6 +231,9 @@ namespace game
         placement.ring = grip.ring;
         placement.pinky = grip.pinky;
         placement.thumb = grip.thumb;
+        placement.thumbAim = grip.thumbAim;
+        placement.thumbTip = grip.thumbTip;
+        placement.spread = grip.spread;
         return placement;
     }
 
@@ -258,6 +261,9 @@ namespace game
         blended.ring = angles(a.ring, b.ring);
         blended.pinky = angles(a.pinky, b.pinky);
         blended.thumb = angles(a.thumb, b.thumb);
+        blended.thumbAim = Vector3Lerp(a.thumbAim, b.thumbAim, t);
+        blended.thumbTip = Vector3Lerp(a.thumbTip, b.thumbTip, t);
+        blended.spread = a.spread + (b.spread - a.spread) * t;
         return blended;
     }
 
@@ -314,10 +320,51 @@ namespace game
             editor.ResetRotation(bone, rest);
         }
         const Vector3 curlAxis = Vector3Normalize(Vector3CrossProduct(along, palm));
+        if (placement.spread < 0.999f)
+        {
+            // Brought together: each finger is turned from where the skeleton fans it towards
+            // straight along the hand, so closed they lie side by side.
+            for (const std::vector<int>& finger : arm.fingers)
+            {
+                if (finger.size() < 2)
+                {
+                    continue;
+                }
+                const Vector3 now = Vector3Normalize(Vector3Subtract(editor.Position(finger[1]), editor.Position(finger[0])));
+                const Quaternion straight = QuaternionFromVector3ToVector3(now, along);
+                editor.Rotate(finger[0], QuaternionSlerp(QuaternionIdentity(), straight, 1.0f - std::max(placement.spread, 0.0f)));
+            }
+        }
         for (std::size_t f = 0; f < arm.fingers.size(); ++f)
         {
             const std::array<float, 3>& angles = f == 0 ? placement.index : (f == 2 ? placement.ring : (f == 3 ? placement.pinky : placement.curl));
             Curl(editor, arm.fingers[f], angles, curlAxis);
+        }
+        if (Vector3Length(placement.thumbAim) > 1e-4f && !arm.thumb.empty())
+        {
+            // A fist: the thumb's first bone is pointed where it is told, and the rest of it
+            // closes over the fingers, round the line they bend about, the other way.
+            const Vector3 aim = Vector3Normalize(Vector3Add(Vector3Add(Vector3Scale(along, placement.thumbAim.x), Vector3Scale(across, placement.thumbAim.y)),
+                                                            Vector3Scale(palm, placement.thumbAim.z)));
+            if (arm.thumb.size() > 1)
+            {
+                const Vector3 now = Vector3Normalize(Vector3Subtract(editor.Position(arm.thumb[1]), editor.Position(arm.thumb[0])));
+                editor.Rotate(arm.thumb[0], QuaternionFromVector3ToVector3(now, aim));
+            }
+            if (Vector3Length(placement.thumbTip) > 1e-4f && arm.thumb.size() > 2)
+            {
+                // Laid against the fingers: the rest of the thumb points where it is told.
+                const Vector3 tip = Vector3Normalize(Vector3Add(Vector3Add(Vector3Scale(along, placement.thumbTip.x), Vector3Scale(across, placement.thumbTip.y)),
+                                                                Vector3Scale(palm, placement.thumbTip.z)));
+                const Vector3 now = Vector3Normalize(Vector3Subtract(editor.Position(arm.thumb[2]), editor.Position(arm.thumb[1])));
+                editor.Rotate(arm.thumb[1], QuaternionFromVector3ToVector3(now, tip));
+                return;
+            }
+            for (std::size_t j = 1; j < arm.thumb.size() && j < placement.thumb.size(); ++j)
+            {
+                editor.Rotate(arm.thumb[j], QuaternionFromAxisAngle(curlAxis, -placement.thumb[j]));
+            }
+            return;
         }
         for (std::size_t j = 0; j < arm.thumb.size() && j < placement.thumb.size(); ++j)
         {
@@ -353,7 +400,15 @@ namespace game
         bolt.elbow = PlaceGrip(hands.bolt, hold.rifle).elbow;
         HandPlacement right = Blend(PlaceGrip(hands.right, hold.rifle), bolt, hold.onBolt);
         right = Blend(right, PlaceGrip(hands.loading, hold.rifle), hold.loading);
-        PlaceHand(editor, bones.left, PlaceGrip(hands.left, hold.rifle), rest);
+        if (hold.leftHand)
+        {
+            PlaceHand(editor, bones.left, PlaceGrip(hands.left, hold.rifle), rest);
+        }
+        else if (hands.hasFree && hold.view != nullptr)
+        {
+            // Nothing for it to hold (a knife in the right): kept where the weapon says, in the view.
+            PlaceHand(editor, bones.left, PlaceGrip(hands.free, *hold.view), rest);
+        }
         PlaceHand(editor, bones.right, right, rest);
     }
 

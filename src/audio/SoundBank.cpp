@@ -119,6 +119,13 @@ namespace game
                 AmbienceDefinition ambience;
                 ambience.file = ambienceReader.String("file", {}, true);
                 ambience.volume = ambienceReader.Number("volume", ambience.volume);
+                ambience.emitter = ambienceReader.String("emitter");
+                ambience.nearDistance = ambienceReader.Number("nearDistance", ambience.nearDistance);
+                ambience.range = ambienceReader.Number("range", ambience.range);
+                if (!context.Failed() && (ambience.nearDistance < 0.0f || ambience.range <= 0.0f))
+                {
+                    context.Fail(elementPath, "nearDistance must not be negative, and range positive");
+                }
                 bank.ambience.push_back(std::move(ambience));
             });
             reader.ForEach("ambientEvents", [&](const Json& element, const std::string& elementPath) {

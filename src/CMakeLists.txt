@@ -132,6 +132,8 @@ add_library(game_core STATIC
     render/ViewModel.h
     ui/BodyFigure.cpp
     ui/BodyFigure.h
+    ui/HandEditor.cpp
+    ui/HandEditor.h
     ui/Hud.cpp
     ui/Hud.h
     ui/InventoryScreen.cpp

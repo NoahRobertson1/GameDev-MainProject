@@ -18,6 +18,7 @@ namespace game
             if (name == "medical") return ItemKind::Medical;
             if (name == "food") return ItemKind::Food;
             if (name == "document") return ItemKind::Document;
+            if (name == "attachment") return ItemKind::Attachment;
             return std::nullopt;
         }
 
@@ -36,7 +37,7 @@ namespace game
             }
             else if (!context.Failed())
             {
-                context.Fail(Join(path, "kind"), "expected \"ammunition\", \"weapon\", \"medical\", \"food\" or \"document\"");
+                context.Fail(Join(path, "kind"), "expected \"ammunition\", \"weapon\", \"medical\", \"food\", \"document\" or \"attachment\"");
             }
             item.stackSize = reader.Integer("stackSize", item.stackSize);
             item.model = reader.String("model");
@@ -109,8 +110,9 @@ namespace game
         for (std::size_t i = 0; i < definitions.items.size() && !context.Failed(); ++i)
         {
             const ItemDefinition& item = definitions.items[i];
-            if (item.kind == ItemKind::Weapon &&
-                (item.ammunition.empty() || definitions.Find(ItemIdFromName(item.ammunition)) == nullptr))
+            // (A weapon that takes no rounds, a knife, names none.)
+            if (item.kind == ItemKind::Weapon && !item.ammunition.empty() &&
+                definitions.Find(ItemIdFromName(item.ammunition)) == nullptr)
             {
                 context.Fail(Index("items", i) + ".ammunition", "expected the key of an ammunition item");
             }

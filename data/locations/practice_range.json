@@ -1,6 +1,7 @@
 // A makeshift shooting range near the road: a plank bench to shoot from and
 // three straw training dummies at 10, 25 and 50 metres, for trying out the
-// rifle (Milestone 4).
+// rifle (Milestone 4); a pistol, a red dot, a scope and a suppressor lie on
+// the bench.
 //
 // The origin is the middle of the lane. The bench is at +Z and the targets
 // stand down the lane towards -Z, facing the bench (a target's front faces
@@ -15,6 +16,13 @@
         // Shooting bench: a plank top on a central board.
         { "type": "box", "position": [ 0.0, 0.87, 25.0 ], "size": [ 1.4, 0.06, 0.6 ], "color": "#6e5a44", "onGround": true },
         { "type": "box", "position": [ 0.0, 0.42, 25.0 ], "size": [ 1.1, 0.84, 0.08 ], "color": "#5d4b38", "onGround": true },
+
+        // On the bench, to try out: the pistol with some rounds, and the three things that fit on a weapon.
+        { "type": "item", "item": "pm", "position": [ -0.45, 0.915, 25.0 ], "rotation": [ 0, 25, 90 ], "onGround": true },
+        { "type": "item", "item": "ammo_9x18", "quantity": 24, "position": [ -0.15, 0.9, 25.12 ], "yaw": 15, "onGround": true },
+        { "type": "item", "item": "red_dot", "position": [ 0.08, 0.905, 24.95 ], "yaw": 80, "onGround": true },
+        { "type": "item", "item": "suppressor", "position": [ 0.3, 0.92, 25.1 ], "yaw": 70, "onGround": true },
+        { "type": "item", "item": "scope_4x", "position": [ 0.52, 0.905, 24.92 ], "yaw": 95, "onGround": true },
 
         { "type": "target", "position": [ -1.5, 0.0, 15.0 ] },
         { "type": "target", "position": [ 1.0, 0.0, 0.0 ] },

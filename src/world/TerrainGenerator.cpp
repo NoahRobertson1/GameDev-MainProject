@@ -19,6 +19,7 @@ namespace game
             std::vector<float> heights;
             std::vector<float> crest;        // 0-1: how close to a ridge crest
             std::vector<float> roadDistance; // Metres from the nearest road's edge (negative on the road)
+            std::vector<float> riverBank;    // From the nearest river's edge, in bank widths (negative in the water; 1 and more: clear of it)
 
             std::size_t Index(int column, int row) const
             {
@@ -60,6 +61,14 @@ namespace game
                 ridgeLines.push_back(RoadCentreLine(asLine, 4.0f)); // Same smooth curve as roads
             }
 
+            std::vector<std::vector<Vector2>> cliffLines;
+            for (const TerrainCliff& cliff : generator.cliffs)
+            {
+                RoadDefinition asLine;
+                asLine.points = cliff.points;
+                cliffLines.push_back(RoadCentreLine(asLine, 4.0f));
+            }
+
             for (int row = 0; row < grid.samples; ++row)
             {
                 for (int column = 0; column < grid.samples; ++column)
@@ -90,6 +99,47 @@ namespace game
                         const float profile = std::exp(-3.0f * std::pow(d.distance / std::max(ridge.width, 1.0f), 1.5f));
                         h += ridge.height * variation * profile;
                         crest = std::max(crest, profile);
+                    }
+
+                    // Escarpments: the ground to the left of the line stands higher.
+                    for (std::size_t i = 0; i < generator.cliffs.size(); ++i)
+                    {
+                        const TerrainCliff& cliff = generator.cliffs[i];
+                        const std::vector<Vector2>& line = cliffLines[i];
+                        if (line.size() < 2)
+                        {
+                            continue;
+                        }
+                        // Nearest piece of the line, and which side of it.
+                        float best = std::numeric_limits<float>::max();
+                        float side = 0.0f;
+                        float along = 0.0f;
+                        float walked = 0.0f;
+                        for (std::size_t s = 0; s + 1 < line.size(); ++s)
+                        {
+                            const Vector2 a = line[s];
+                            const Vector2 b = line[s + 1];
+                            const float abx = b.x - a.x;
+                            const float abz = b.y - a.y;
+                            const float length = std::sqrt(abx * abx + abz * abz);
+                            const float t = length > 1e-4f ? std::clamp(((p.x - a.x) * abx + (p.y - a.y) * abz) / (length * length), 0.0f, 1.0f) : 0.0f;
+                            const float dx = p.x - (a.x + abx * t);
+                            const float dz = p.y - (a.y + abz * t);
+                            const float d = std::sqrt(dx * dx + dz * dz);
+                            if (d < best)
+                            {
+                                best = d;
+                                // Left of the way it runs (x right, z towards the viewer of a map): positive.
+                                side = (abz * (p.x - a.x) - abx * (p.y - a.y)) >= 0.0f ? 1.0f : -1.0f;
+                                along = walked + length * t;
+                            }
+                            walked += length;
+                        }
+                        const float wander = cliff.roughness * FractalNoise(p.x, p.y, 28.0f, 2, 0.5f, generator.seed + 211u + static_cast<std::uint32_t>(i));
+                        const float signedDistance = best * side + wander;
+                        const float ends = SmoothStep(0.0f, cliff.taper, along) * SmoothStep(0.0f, cliff.taper, walked - along);
+                        const float step = SmoothStep(-cliff.width * 0.5f, cliff.width * 0.5f, signedDistance);
+                        h += cliff.height * step * ends;
                     }
 
                     // Hills rise beyond the playable area, so its edge looks natural.
@@ -138,6 +188,63 @@ namespace game
                         {
                             h = std::lerp(h, bank, SmoothStep(0.9f, 1.05f, t) * (1.0f - SmoothStep(1.5f, BankEnd, t)));
                         }
+                    }
+                }
+            }
+        }
+
+        // Rivers: a channel along each, its bed below the water, and the
+        // ground either side brought down (or, where the land is lower than
+        // the water, up) to the water's edge. `river` records how far each
+        // sample is from the nearest river's bank, in bank widths (0 at the
+        // water's edge, negative in the water), for painting.
+        void CarveRivers(SampleGrid& grid, const RegionDefinition& region, std::vector<float>& riverBank)
+        {
+            for (const RiverDefinition& definition : region.rivers)
+            {
+                const RiverLine line = RiverCentreLine(definition);
+                if (line.points.size() < 2)
+                {
+                    continue;
+                }
+                const float halfWidth = line.halfWidth;
+                const float reach = halfWidth + definition.bank;
+                auto toIndex = [&](float x) { return std::clamp(static_cast<int>((x + grid.half) / grid.spacing), 0, grid.samples - 1); };
+                const int c0 = toIndex(line.min.x - reach);
+                const int c1 = toIndex(line.max.x + reach + grid.spacing);
+                const int r0 = toIndex(line.min.y - reach);
+                const int r1 = toIndex(line.max.y + reach + grid.spacing);
+                for (int row = r0; row <= r1; ++row)
+                {
+                    for (int column = c0; column <= c1; ++column)
+                    {
+                        const Vector2 p = grid.Position(column, row);
+                        const RiverNearest nearest = NearestOnRiver(line, p);
+                        if (nearest.distance >= reach)
+                        {
+                            continue;
+                        }
+                        const std::size_t index = grid.Index(column, row);
+                        float& h = grid.heights[index];
+                        if (nearest.distance < halfWidth)
+                        {
+                            const float across = nearest.distance / halfWidth;
+                            h = nearest.level - definition.depth * (1.0f - across * across);
+                            riverBank[index] = std::min(riverBank[index], across - 1.0f);
+                            continue;
+                        }
+                        const float t = (nearest.distance - halfWidth) / definition.bank;
+                        const float shore = nearest.level + 0.12f + 1.4f * t; // A bank rising gently from the water
+                        float shaped = std::lerp(h, shore, 1.0f - SmoothStep(0.0f, 1.0f, t));
+                        if (shaped < nearest.level + 0.3f)
+                        {
+                            // Lower land: a levee keeps the water in.
+                            shaped = std::lerp(shaped, nearest.level + 0.3f, 1.0f - SmoothStep(0.65f, 1.0f, t));
+                        }
+                        // A road keeps its height right up to the water: it crosses by a bridge.
+                        const float onRoad = 1.0f - SmoothStep(0.0f, 3.0f, grid.roadDistance[index]);
+                        h = std::lerp(shaped, h, onRoad);
+                        riverBank[index] = std::min(riverBank[index], t);
                     }
                 }
             }
@@ -299,6 +406,12 @@ namespace game
                 grass = std::max(grass, 1.0f - SmoothStep(radius, radius + painting.locationGrassBlend, Distance(p, placement.position)));
             }
 
+            // A river's bed is stones, its banks a strip of mud.
+            const float riverBank = grid.Bilinear(grid.riverBank, p.x, p.y);
+            const float riverBed = 1.0f - SmoothStep(-0.25f, 0.05f, riverBank);
+            // (No mud where the bank is steep: beside a fall it is rock like the rest of the face.)
+            const float riverMud = (1.0f - SmoothStep(0.05f, 0.3f, riverBank)) * (1.0f - riverBed) * (1.0f - rock);
+
             // Mud in wetlands and on the road surface.
             float wetlandMud = 0.0f;
             for (const WetlandDefinition& wetland : region.wetlands)
@@ -319,6 +432,8 @@ namespace game
             apply(3, rock);
             apply(2, wetlandMud);
             apply(2, roadSurface);
+            apply(2, riverMud * 0.85f);
+            apply(3, riverBed * 0.8f);
 
             return { static_cast<std::uint8_t>(std::lround(w[1] * 255.0f)), static_cast<std::uint8_t>(std::lround(w[2] * 255.0f)),
                      static_cast<std::uint8_t>(std::lround(w[3] * 255.0f)) };
@@ -336,11 +451,13 @@ namespace game
         grid.heights.assign(count, 0.0f);
         grid.crest.assign(count, 0.0f);
         grid.roadDistance.assign(count, std::numeric_limits<float>::max() * 0.5f);
+        grid.riverBank.assign(count, 4.0f);
 
         ShapeNaturalTerrain(grid, region, generator);
         SinkWetlands(grid, region, generator.seed);
         FlattenLocations(grid, region);
         LevelRoads(grid, region, generator.painting.roadVergeWidth);
+        CarveRivers(grid, region, grid.riverBank); // Last: a river cuts through a road (which needs a bridge there)
 
         GeneratedTerrain result;
         for (float& h : grid.heights)

@@ -20,3 +20,6 @@ __pycache__/
 
 # Saved games (made at safe locations while playing)
 saves/
+
+# Written by the hand editor (tools/hand_editor.bat)
+hand_pose_export.json

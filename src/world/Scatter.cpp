@@ -129,6 +129,31 @@ namespace game
             roadLines.push_back(RoadCentreLine(road));
         }
 
+        const RegionWaters waters(region.wetlands, region.rivers);
+        // Where the rivers fall: nothing stands in or beside a waterfall (the
+        // ground there is cut steep by the water, and whatever was set into
+        // it would hang over the drop).
+        struct FallZone
+        {
+            Vector2 lip;
+            Vector2 foot;
+            float reach;
+        };
+        std::vector<FallZone> fallZones;
+        for (const RiverDefinition& river : region.rivers)
+        {
+            const RiverLine line = RiverCentreLine(river);
+            for (const RiverFall& fall : RiverFalls(line))
+            {
+                const Vector2 lip = line.points[fall.lip];
+                Vector2 foot = line.points[fall.foot];
+                const float run = std::max(std::sqrt(DistanceSquared(lip, foot)), 1e-3f);
+                // On past the foot: the pool the water lands in.
+                foot = { foot.x + (foot.x - lip.x) / run * 5.0f, foot.y + (foot.y - lip.y) / run * 5.0f };
+                fallZones.push_back({ lip, foot, line.halfWidth + river.bank });
+            }
+        }
+
         const float margin = 2.0f;
         const float extent = terrain.HalfSize() - margin;
         const float area = (2.0f * extent) * (2.0f * extent);
@@ -158,6 +183,10 @@ namespace game
                 }
                 const float slope = terrain.Slope(p.x, p.y);
                 suitability *= 1.0f - SmoothStep(rule.maxSlope * 0.6f, rule.maxSlope, slope);
+                if (rule.minSlope > 0.0f)
+                {
+                    suitability *= SmoothStep(rule.minSlope * 0.8f, rule.minSlope, slope);
+                }
                 if (chance >= suitability)
                 {
                     continue;
@@ -176,9 +205,11 @@ namespace game
                     excluded = DistanceToPolyline(p, roadLines[road]).distance < clear;
                 }
                 const float ground = terrain.Height(p.x, p.y);
-                for (const WetlandDefinition& wetland : region.wetlands)
+                excluded = excluded || waters.Covers(p, ground, 0.15f);
+                for (const FallZone& zone : fallZones)
                 {
-                    excluded = excluded || (ground < wetland.waterLevel + 0.15f && WetlandDistance(wetland, p) < WetlandWaterReach);
+                    const std::vector<Vector2> drop{ zone.lip, zone.foot };
+                    excluded = excluded || DistanceToPolyline(p, drop).distance < zone.reach + rule.footprint;
                 }
                 if (excluded)
                 {
@@ -211,8 +242,30 @@ namespace game
                         lowest = std::min(lowest, terrain.Height(p.x + std::cos(angle) * baseRadius, p.y + std::sin(angle) * baseRadius));
                     }
                 }
-                placement.position = { p.x, lowest - rule.sink * (1.0f + slope), p.y };
-                placement.rotation = rule.alignToGround ? AlignToGround(terrain, p, yaw) : Vector3{ 0.0f, yaw, 0.0f };
+                float facing = yaw;
+                if (rule.faceDownhill)
+                {
+                    // The ground's normal leans downhill: the model's front (+Z) is turned that way.
+                    const Vector3 normal = terrain.Normal(p.x, p.y);
+                    const float lean = std::sqrt(normal.x * normal.x + normal.z * normal.z);
+                    if (lean > 1e-3f)
+                    {
+                        facing = std::atan2(normal.x, normal.z);
+                        // Set into the slope, not perched on it: its foot stands on the ground under
+                        // its front (and no higher than a little above the ground under either end),
+                        // so on a steep face most of it is inside the hill and only its front shows.
+                        const Vector2 downhill{ normal.x / lean, normal.z / lean };
+                        const Vector2 along{ -downhill.y, downhill.x };
+                        const float half = rule.footprint * scale;
+                        lowest = std::min(lowest, terrain.Height(p.x + downhill.x * half * 0.5f, p.y + downhill.y * half * 0.5f));
+                        for (const float end : { -half, half })
+                        {
+                            lowest = std::min(lowest, terrain.Height(p.x + along.x * end, p.y + along.y * end) + 0.8f);
+                        }
+                    }
+                }
+                placement.position = { p.x, lowest - rule.sink * (1.0f + std::min(slope, 2.0f)), p.y };
+                placement.rotation = rule.alignToGround ? AlignToGround(terrain, p, facing) : Vector3{ 0.0f, facing, 0.0f };
                 placement.scale = scale;
                 placements.push_back(std::move(placement));
             }

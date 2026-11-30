@@ -57,6 +57,23 @@ namespace game
     ItemStack DropFromSlots(World& world, std::vector<ItemStack>& slots, int slot, Vector3 position, float yaw);
     ItemStack DropFromInventory(World& world, EntityID owner, int slot, Vector3 position, float yaw);
 
+    // The weapon in `holder`'s hands goes into slot `slot` of their
+    // inventory (-1: the first empty one) as it is, its rounds in it and
+    // what is fitted on it; a weapon already in that slot comes into the
+    // hands instead. Returns why not ("" if done).
+    std::string PutAwayWeapon(World& world, EntityID holder, int slot, const ItemDefinitions& items);
+
+    // What is in slot `slot` comes to the weapon: a weapon into the hands
+    // (the one held, if any, takes its slot); an attachment onto the weapon
+    // held, if it takes one and has the place free. Returns why not ("" if done).
+    std::string TakeToWeapon(World& world, EntityID holder, int slot, const ItemDefinitions& items);
+
+    // Takes `kind` off the weapon in the hands, into the inventory. Returns why not ("" if done).
+    std::string TakeOffWeapon(World& world, EntityID holder, AttachmentKind kind, const ItemDefinitions& items);
+
+    // The slot of the first weapon of `kind` carried (-1: none).
+    int FindWeaponSlot(const Inventory& inventory, const ItemDefinitions& items, FirearmKind kind);
+
     // The rounds the weapon in the hands takes (InvalidItem: none).
     ItemID AmmunitionFor(const Inventory& inventory, const ItemDefinitions& items);
 
@@ -71,9 +88,10 @@ namespace game
     void MakeBodiesSearchable(World& world);
 
     // `taker` picks up what is lying there: into their inventory as far as
-    // it fits (the rest stays where it was), or, a weapon, into their hands,
-    // the one they held (if any) laid down in its place with the rounds
-    // still in it.
+    // it fits (the rest stays where it was). A weapon goes into empty hands,
+    // or else into a free slot as it is (its rounds, what is fitted); with
+    // no slot free it changes places with the one held, which is laid down
+    // where it was with the rounds still in it.
     // Returns what to tell them.
     std::string PickUp(World& world, EntityID taker, EntityID pickup, const ItemDefinitions& items);
 }

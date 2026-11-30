@@ -28,7 +28,13 @@ namespace game
     inline constexpr float BulletGravity = 9.81f; // Metres per second squared
 
     // Adds a bullet leaving `origin` along `direction` (need not be unit length).
-    void FireProjectile(World& world, EntityID shooter, Vector3 origin, Vector3 direction, const FirearmDefinition& firearm);
+    // `velocityScale`: this much as fast as the firearm's muzzle velocity (a suppressor).
+    void FireProjectile(World& world, EntityID shooter, Vector3 origin, Vector3 direction, const FirearmDefinition& firearm,
+                        float velocityScale = 1.0f);
+
+    // A knife's thrust from `origin` along `direction`: it wounds the first
+    // person within the knife's reach (or strikes whatever else is there).
+    void Thrust(World& world, EntityID striker, Vector3 origin, Vector3 direction, const FirearmDefinition& knife);
 
     // Moves every bullet one step. A bullet that hits something stops there:
     // it leaves an ImpactEvent, an impact sound, a noise, and damage if what

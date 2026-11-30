@@ -59,6 +59,7 @@ namespace game
         }
         ambience.clear();
         ambienceVolumes.clear();
+        ambienceEmitterGain.clear();
         ambienceStarted = false;
         ambientEvents = {};
     }
@@ -124,6 +125,7 @@ namespace game
                 music.looping = true;
                 ambience.push_back(music);
                 ambienceVolumes.push_back(definition.volume);
+                ambienceEmitterGain.push_back(0.0f);
             }
         }
 
@@ -277,6 +279,8 @@ namespace game
             }
         }
 
+        const float most = hushFade > 0.0f ? frameSeconds / hushFade : 1.0f;
+        ambienceHush += std::clamp(hushTarget - ambienceHush, -most, most);
         if (bank.duckRecovery > 0.0f)
         {
             ambienceDip = std::max(0.0f, ambienceDip - frameSeconds / bank.duckRecovery);
@@ -287,12 +291,56 @@ namespace game
         }
         for (std::size_t i = 0; i < ambience.size(); ++i)
         {
-            if (ambienceActive)
+            if (!ambienceActive)
             {
-                SetMusicVolume(ambience[i], ambienceVolumes[i] * bank.masterVolume * (1.0f - ambienceDip));
-                UpdateMusicStream(ambience[i]);
+                continue;
             }
+            const AmbienceDefinition* definition = i < bank.ambience.size() ? &bank.ambience[i] : nullptr;
+            if (definition != nullptr && !definition->emitter.empty())
+            {
+                // Heard from where its emitter is: louder nearer, from its side; not hushed (the water runs on).
+                float wanted = 0.0f;
+                float pan = 0.5f;
+                if (const auto found = emitters.find(definition->emitter); found != emitters.end())
+                {
+                    const Vector3 away{ found->second.x - listener.position.x, found->second.y - listener.position.y,
+                                        found->second.z - listener.position.z };
+                    const float distance = std::sqrt(away.x * away.x + away.y * away.y + away.z * away.z);
+                    const float fade = 1.0f - std::clamp((distance - definition->nearDistance) / definition->range, 0.0f, 1.0f);
+                    wanted = fade * fade;
+                    pan = Pan(listener, found->second);
+                    // Right beside it, it is all round.
+                    const float beside = std::clamp(distance / std::max(definition->nearDistance * 2.0f, 0.5f), 0.0f, 1.0f);
+                    pan = 0.5f + (pan - 0.5f) * beside;
+                }
+                float& gain = ambienceEmitterGain[i];
+                const float change = frameSeconds * 1.5f;
+                gain += std::clamp(wanted - gain, -change, change);
+                SetMusicVolume(ambience[i], ambienceVolumes[i] * bank.masterVolume * (1.0f - 0.5f * ambienceDip) * gain);
+                SetMusicPan(ambience[i], pan);
+            }
+            else
+            {
+                SetMusicVolume(ambience[i], ambienceVolumes[i] * bank.masterVolume * (1.0f - ambienceDip) * (1.0f - ambienceHush));
+            }
+            UpdateMusicStream(ambience[i]);
         }
+    }
+
+    void AudioSystem::SetEmitter(std::string_view name, Vector3 position)
+    {
+        emitters[std::string(name)] = position;
+    }
+
+    void AudioSystem::ClearEmitter(std::string_view name)
+    {
+        emitters.erase(std::string(name));
+    }
+
+    void AudioSystem::SetAmbienceHush(float amount, float fadeSeconds)
+    {
+        hushTarget = std::clamp(amount, 0.0f, 1.0f);
+        hushFade = fadeSeconds;
     }
 
     void AudioSystem::SetAmbienceActive(bool active)

@@ -56,6 +56,11 @@ Sound clips are made by ffmpeg and written to `assets/sounds/<output>/<clipName>
   * `"protect": [...]`: materials that `decimate` leaves alone. It defaults to the thinned ones. Thin branches need protecting too, because they collapse into flat triangles.
 
   These combine, and a level can also give a `file` name.
+* `tint`: `[r, g, b]` multiplies the model's colours in the game (a colour factor in the exported file; the textures stay as they are), e.g. to bring a warm brown rock scan towards the region's grey.
+
+The entry itself can set `textureSize`: no texture is exported bigger than that many pixels along its longer side. Small plants and stones use 512 or 256: every model file loads its own copies of its textures, so this is what keeps a wide set of plants affordable.
+
+**Broadleaf trees and waterside plants** are `built-model`s. `build_broadleaf.py` grows birches, alders and leafy bushes from a seed (trunk and limbs as geometry, with a lighter `_low` version of each) and makes their foliage from cards: it renders four views of the leafy twigs of Poly Haven's `tree_small_02` (which must be fetched: its own entry exports it leafless as a dead tree) into one atlas, and gives the cards normals pointing out of the crown so it is lit as a whole. The species (height, crown shape, how the limbs rise and hang, card size) are the dictionaries near the bottom of the script. `build_waterside.py` makes reeds, bulrushes, rush tufts, lily pads and mushrooms from flat strips and simple solids, with one small texture it paints itself.
 
 The Blender step makes every model work with the game:
 

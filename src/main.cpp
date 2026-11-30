@@ -34,6 +34,8 @@ namespace
                      "  --aim                   Development: keep the sights raised\n"
                      "  --fire-at F1,F2,...     Development: fire on these frames\n"
                      "  --reload-at F1,F2,...   Development: reload on these frames\n"
+                     "  --hand-editor           Development: the hand editor, on the weapon held (use with --hold; tools/hand_editor.bat)\n"
+                     "  --inspect-hands R,U,D   Development: see the held weapon and hands from R degrees round to the right, U up, D metres away\n"
                      "  --move F,R              Development: hold the movement keys (forward, right: -1..1)\n"
                      "  --run                   Development: hold the run key\n"
                      "  --crouch                Development: hold the crouch key\n"
@@ -49,6 +51,8 @@ namespace
                      "  --perception            Development: show what the scavengers have noticed of you (F10)\n"
                      "  --peaceful              Development: the scavengers never notice you\n"
                      "  --give KEY[:N],...      Development: start carrying these items too (keys from data/items.json)\n"
+                     "  --hold WEAPON[+FITTED]  Development: start with this weapon in hand, loaded, with these fitted,\n"
+                     "                          e.g. pm+red_dot+suppressor\n"
                      "  --inventory SLOT        Development: start with the inventory open, this slot chosen (-2 the rifle; +100 reads)\n"
                      "  --needs ENERGY,WATER    Development: start with this much energy and water (0..100)\n"
                      "  --save FILE             Save to (and load from) this file instead of saves/save.json\n"
@@ -265,6 +269,36 @@ namespace
                     {
                         const int quantity = colon == std::string_view::npos ? 1 : std::atoi(std::string(entry.substr(colon + 1)).c_str());
                         config.givenItems.emplace_back(std::string(entry.substr(0, colon)), quantity);
+                    }
+                    start = end + 1;
+                }
+            }
+            else if (argument == "--hand-editor")
+            {
+                config.handEditor = true;
+                config.skipMainMenu = true;
+                config.peaceful = true;
+            }
+            else if (argument == "--inspect-hands" && i + 1 < argc)
+            {
+                const std::optional<std::array<float, 3>> values = ParseNumbers<3>(argv[++i]);
+                if (!values)
+                {
+                    std::cerr << "--inspect-hands expects RIGHT,UP,DISTANCE\n";
+                    return std::nullopt;
+                }
+                config.inspectHands = Vector3{ (*values)[0], (*values)[1], (*values)[2] };
+            }
+            else if (argument == "--hold" && i + 1 < argc)
+            {
+                // WEAPON[+ATTACHMENT...], e.g. pm+red_dot+suppressor
+                const std::string_view list = argv[++i];
+                for (std::size_t start = 0; start <= list.size();)
+                {
+                    const std::size_t end = std::min(list.find('+', start), list.size());
+                    if (end > start)
+                    {
+                        config.heldWeapon.emplace_back(list.substr(start, end - start));
                     }
                     start = end + 1;
                 }

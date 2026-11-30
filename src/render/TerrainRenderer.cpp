@@ -160,6 +160,181 @@ namespace game
             return mesh;
         }
 
+        // A stretch of a river's surface: a ribbon across its width (a little
+        // wider: the banks hide the rest) following the water's height from
+        // sample `first` to `last` of its centre line. Texture coordinates
+        // are (metres from mid-stream, metres downstream).
+        constexpr float FallThrow = 2.6f;       // Metres beyond its foot that a fall lands
+        constexpr float FallChurnLength = 7.0f; // Metres downstream over which the white water thins
+
+        // The vertex colour's red is how churned the water is (white water under and below a fall).
+        Mesh RiverMesh(const RiverLine& line, const std::vector<RiverFall>& falls, std::size_t first, std::size_t last, Vector3& min,
+                       Vector3& max)
+        {
+            constexpr int Across = 5;       // Vertices from bank to bank
+            constexpr float Overlap = 1.2f; // Metres the water reaches under each bank
+            const int rows = static_cast<int>(last - first) + 1;
+            Mesh mesh{};
+            mesh.vertexCount = rows * Across;
+            mesh.triangleCount = (rows - 1) * (Across - 1) * 2;
+            mesh.vertices = static_cast<float*>(MemAlloc(static_cast<unsigned int>(mesh.vertexCount * 3 * sizeof(float))));
+            mesh.normals = static_cast<float*>(MemAlloc(static_cast<unsigned int>(mesh.vertexCount * 3 * sizeof(float))));
+            mesh.texcoords = static_cast<float*>(MemAlloc(static_cast<unsigned int>(mesh.vertexCount * 2 * sizeof(float))));
+            mesh.indices = static_cast<unsigned short*>(MemAlloc(static_cast<unsigned int>(mesh.triangleCount * 3 * sizeof(unsigned short))));
+            mesh.colors = static_cast<unsigned char*>(MemAlloc(static_cast<unsigned int>(mesh.vertexCount * 4)));
+            min = { 1e9f, 1e9f, 1e9f };
+            max = { -1e9f, -1e9f, -1e9f };
+            const float reach = line.halfWidth + Overlap;
+            for (int row = 0; row < rows; ++row)
+            {
+                const std::size_t i = first + static_cast<std::size_t>(row);
+                const std::size_t before = i > 0 ? i - 1 : i;
+                const std::size_t after = i + 1 < line.points.size() ? i + 1 : i;
+                Vector2 flow{ line.points[after].x - line.points[before].x, line.points[after].y - line.points[before].y };
+                const float run = std::max(std::sqrt(flow.x * flow.x + flow.y * flow.y), 1e-4f);
+                flow = { flow.x / run, flow.y / run };
+                const Vector2 side{ -flow.y, flow.x };
+                // The surface leans with the water's fall.
+                const float fall = (line.levels[after] - line.levels[before]) / run;
+                const float length = std::sqrt(1.0f + fall * fall);
+                const Vector3 normal{ -flow.x * fall / length, 1.0f / length, -flow.y * fall / length };
+                // White water where a fall lands, thinning out downstream, and a little as it quickens to the lip.
+                float churn = 0.0f;
+                for (const RiverFall& drop : falls)
+                {
+                    if (i >= drop.foot)
+                    {
+                        churn = std::max(churn, std::exp(-(line.along[i] - line.along[drop.foot]) / FallChurnLength));
+                    }
+                    else if (i <= drop.lip)
+                    {
+                        churn = std::max(churn, 0.35f * std::exp(-(line.along[drop.lip] - line.along[i]) / 2.5f));
+                    }
+                }
+                for (int column = 0; column < Across; ++column)
+                {
+                    const float across = (static_cast<float>(column) / static_cast<float>(Across - 1) * 2.0f - 1.0f) * reach;
+                    const int v = row * Across + column;
+                    const Vector3 position{ line.points[i].x + side.x * across, line.levels[i], line.points[i].y + side.y * across };
+                    mesh.vertices[v * 3 + 0] = position.x;
+                    mesh.vertices[v * 3 + 1] = position.y;
+                    mesh.vertices[v * 3 + 2] = position.z;
+                    mesh.normals[v * 3 + 0] = normal.x;
+                    mesh.normals[v * 3 + 1] = normal.y;
+                    mesh.normals[v * 3 + 2] = normal.z;
+                    mesh.texcoords[v * 2 + 0] = across;
+                    mesh.texcoords[v * 2 + 1] = line.along[i];
+                    mesh.colors[v * 4 + 0] = static_cast<unsigned char>(std::clamp(churn, 0.0f, 1.0f) * 255.0f);
+                    mesh.colors[v * 4 + 1] = 0;
+                    mesh.colors[v * 4 + 2] = 0;
+                    mesh.colors[v * 4 + 3] = 255;
+                    min = { std::min(min.x, position.x), std::min(min.y, position.y), std::min(min.z, position.z) };
+                    max = { std::max(max.x, position.x), std::max(max.y, position.y), std::max(max.z, position.z) };
+                }
+            }
+            int index = 0;
+            for (int row = 0; row + 1 < rows; ++row)
+            {
+                // Nothing down the drop itself: the falling sheet is its own mesh.
+                const std::size_t i = first + static_cast<std::size_t>(row);
+                const bool inFall = std::any_of(falls.begin(), falls.end(), [&](const RiverFall& drop) { return i >= drop.lip && i < drop.foot; });
+                for (int column = 0; column + 1 < Across && !inFall; ++column)
+                {
+                    const auto a = static_cast<unsigned short>(row * Across + column);
+                    const auto b = static_cast<unsigned short>(a + 1);
+                    const auto c = static_cast<unsigned short>(a + Across);
+                    const auto d = static_cast<unsigned short>(c + 1);
+                    for (const unsigned short corner : { a, b, c, b, d, c })
+                    {
+                        mesh.indices[index++] = corner;
+                    }
+                }
+            }
+            mesh.triangleCount = index / 3;
+            UploadMesh(&mesh, false);
+            return mesh;
+        }
+
+        // A waterfall: the sheet of water thrown clear of the lip, falling in
+        // an arc to the pool below (it lands FallThrow metres beyond the
+        // foot, so it stands off the rock behind it). Texture coordinates go
+        // on from the river's: (metres from the middle, metres down the arc).
+        Mesh FallMesh(const RiverLine& line, const RiverFall& drop, Vector3& min, Vector3& max)
+        {
+            constexpr int Across = 9;
+            constexpr int Rows = 18;
+            Mesh mesh{};
+            mesh.vertexCount = Rows * Across;
+            mesh.triangleCount = (Rows - 1) * (Across - 1) * 2;
+            mesh.vertices = static_cast<float*>(MemAlloc(static_cast<unsigned int>(mesh.vertexCount * 3 * sizeof(float))));
+            mesh.normals = static_cast<float*>(MemAlloc(static_cast<unsigned int>(mesh.vertexCount * 3 * sizeof(float))));
+            mesh.texcoords = static_cast<float*>(MemAlloc(static_cast<unsigned int>(mesh.vertexCount * 2 * sizeof(float))));
+            mesh.colors = static_cast<unsigned char*>(MemAlloc(static_cast<unsigned int>(mesh.vertexCount * 4)));
+            mesh.indices = static_cast<unsigned short*>(MemAlloc(static_cast<unsigned int>(mesh.triangleCount * 3 * sizeof(unsigned short))));
+            min = { 1e9f, 1e9f, 1e9f };
+            max = { -1e9f, -1e9f, -1e9f };
+            const Vector2 lip = line.points[drop.lip];
+            const Vector2 foot = line.points[drop.foot];
+            Vector2 flow{ foot.x - lip.x, foot.y - lip.y };
+            const float run = std::max(std::sqrt(flow.x * flow.x + flow.y * flow.y), 1e-4f);
+            flow = { flow.x / run, flow.y / run };
+            const Vector2 side{ -flow.y, flow.x };
+            const float throwDistance = run + FallThrow;
+            const float top = line.levels[drop.lip];
+            const float height = top - line.levels[drop.foot] + 0.25f; // Into the pool a little
+            float arc = line.along[drop.lip];
+            Vector2 previous{ 0.0f, 0.0f };
+            for (int row = 0; row < Rows; ++row)
+            {
+                // Thrown level off the lip and falling ever faster: a parabola.
+                const float s = static_cast<float>(row) / static_cast<float>(Rows - 1);
+                const Vector2 at{ throwDistance * s, height * s * s };
+                arc += std::sqrt((at.x - previous.x) * (at.x - previous.x) + (at.y - previous.y) * (at.y - previous.y));
+                previous = at;
+                const float steepness = 2.0f * height * s;
+                const float length = std::sqrt(throwDistance * throwDistance + steepness * steepness);
+                const Vector3 normal{ flow.x * steepness / length, throwDistance / length, flow.y * steepness / length };
+                const float halfWidth = line.halfWidth * (1.0f - 0.1f * s);
+                for (int column = 0; column < Across; ++column)
+                {
+                    const float across = (static_cast<float>(column) / static_cast<float>(Across - 1) * 2.0f - 1.0f) * halfWidth;
+                    const int v = row * Across + column;
+                    const Vector3 position{ lip.x + flow.x * at.x + side.x * across, top - at.y, lip.y + flow.y * at.x + side.y * across };
+                    mesh.vertices[v * 3 + 0] = position.x;
+                    mesh.vertices[v * 3 + 1] = position.y;
+                    mesh.vertices[v * 3 + 2] = position.z;
+                    mesh.normals[v * 3 + 0] = normal.x;
+                    mesh.normals[v * 3 + 1] = normal.y;
+                    mesh.normals[v * 3 + 2] = normal.z;
+                    mesh.texcoords[v * 2 + 0] = across * line.halfWidth / halfWidth; // The edge stays the edge as it narrows
+                    mesh.texcoords[v * 2 + 1] = arc;
+                    mesh.colors[v * 4 + 0] = static_cast<unsigned char>(s * 255.0f);
+                    mesh.colors[v * 4 + 1] = 255; // A falling sheet: its edges are ragged, not hidden under a bank
+                    mesh.colors[v * 4 + 2] = 0;
+                    mesh.colors[v * 4 + 3] = 255;
+                    min = { std::min(min.x, position.x), std::min(min.y, position.y), std::min(min.z, position.z) };
+                    max = { std::max(max.x, position.x), std::max(max.y, position.y), std::max(max.z, position.z) };
+                }
+            }
+            int index = 0;
+            for (int row = 0; row + 1 < Rows; ++row)
+            {
+                for (int column = 0; column + 1 < Across; ++column)
+                {
+                    const auto a = static_cast<unsigned short>(row * Across + column);
+                    const auto b = static_cast<unsigned short>(a + 1);
+                    const auto c = static_cast<unsigned short>(a + Across);
+                    const auto d = static_cast<unsigned short>(c + 1);
+                    for (const unsigned short corner : { a, b, c, b, d, c })
+                    {
+                        mesh.indices[index++] = corner;
+                    }
+                }
+            }
+            UploadMesh(&mesh, false);
+            return mesh;
+        }
+
         // The terrain binds most of its textures by hand, as it needs more
         // than raylib's material slots; raylib only binds the splatmap (as the
         // albedo map, to unit 0). Note that DrawMesh() binds every map with a
@@ -182,6 +357,22 @@ namespace game
         {
             Log::Error("Terrain shaders failed to load; terrain will not be drawn");
             return;
+        }
+        riverShader = LoadShaderWithIncludes("river.vs", "river.fs");
+        if (IsShaderValid(riverShader))
+        {
+            DisableMaterialMaps(riverShader);
+            riverLighting = LightingUniforms(riverShader);
+            riverTimeLoc = GetShaderLocation(riverShader, "time");
+            riverHalfWidthLoc = GetShaderLocation(riverShader, "halfWidth");
+            const Vector3 riverLinear = ToLinear(settings.waterColor);
+            SetShaderValue(riverShader, GetShaderLocation(riverShader, "waterColor"), &riverLinear, SHADER_UNIFORM_VEC3);
+            riverMaterial = LoadMaterialDefault();
+            riverMaterial.shader = riverShader;
+        }
+        else
+        {
+            Log::Error("River shader failed to load; rivers will have no water");
         }
 
         DisableMaterialMaps(terrainShader);
@@ -225,6 +416,12 @@ namespace game
         {
             UnloadShader(waterShader);
         }
+        if (IsShaderValid(riverShader))
+        {
+            RL_FREE(riverMaterial.maps);
+            riverMaterial.maps = nullptr;
+            UnloadShader(riverShader);
+        }
     }
 
     void TerrainRenderer::Unload()
@@ -234,6 +431,11 @@ namespace game
             UnloadMesh(chunk.mesh);
         }
         chunks.clear();
+        for (RiverSurface& surface : rivers)
+        {
+            UnloadMesh(surface.mesh);
+        }
+        rivers.clear();
         for (WaterSurface& surface : water)
         {
             UnloadMesh(surface.mesh);
@@ -288,7 +490,7 @@ namespace game
     }
 
     bool TerrainRenderer::Build(const Terrain& terrain, const std::array<const TerrainMaterialDefinition*, 4>& layers,
-                                const std::vector<WetlandDefinition>& wetlands)
+                                const std::vector<WetlandDefinition>& wetlands, const std::vector<RiverDefinition>& riverDefinitions)
     {
         if (!IsShaderValid(terrainShader) || terrain.IsEmpty())
         {
@@ -349,6 +551,31 @@ namespace game
         SetShaderValue(terrainShader, GetShaderLocation(terrainShader, "terrainOrigin"), &origin, SHADER_UNIFORM_VEC2);
         SetShaderValue(terrainShader, GetShaderLocation(terrainShader, "terrainSize"), &size, SHADER_UNIFORM_FLOAT);
 
+        // Rivers, in pieces short enough to leave out when they are not in view.
+        if (IsShaderValid(riverShader))
+        {
+            constexpr std::size_t PieceSamples = 48;
+            for (const RiverDefinition& definition : riverDefinitions)
+            {
+                const RiverLine line = RiverCentreLine(definition);
+                const std::vector<RiverFall> falls = RiverFalls(line);
+                for (std::size_t first = 0; first + 1 < line.points.size(); first += PieceSamples)
+                {
+                    RiverSurface surface;
+                    surface.halfWidth = line.halfWidth;
+                    surface.mesh = RiverMesh(line, falls, first, std::min(first + PieceSamples, line.points.size() - 1), surface.min, surface.max);
+                    rivers.push_back(surface);
+                }
+                for (const RiverFall& drop : falls)
+                {
+                    RiverSurface surface;
+                    surface.halfWidth = line.halfWidth;
+                    surface.mesh = FallMesh(line, drop, surface.min, surface.max);
+                    rivers.push_back(surface);
+                }
+            }
+        }
+
         // Water: only where the ground dips below each wetland's water level.
         for (const WetlandDefinition& wetland : wetlands)
         {
@@ -371,6 +598,11 @@ namespace game
         terrainLighting.Set(lighting, cameraPosition, shadows);
         waterLighting.Set(lighting, cameraPosition, shadows);
         SetShaderValue(waterShader, waterTimeLoc, &time, SHADER_UNIFORM_FLOAT);
+        if (IsShaderValid(riverShader))
+        {
+            riverLighting.Set(lighting, cameraPosition, shadows);
+            SetShaderValue(riverShader, riverTimeLoc, &time, SHADER_UNIFORM_FLOAT);
+        }
     }
 
     void TerrainRenderer::BindTextures() const
@@ -443,12 +675,22 @@ namespace game
 
     void TerrainRenderer::DrawWater(const Frustum& frustum)
     {
-        if (water.empty())
+        if (water.empty() && rivers.empty())
         {
             return;
         }
         rlDisableDepthMask(); // See-through: must not hide what is behind it
         BeginBlendMode(BLEND_ALPHA);
+        rlDisableBackfaceCulling(); // A fall is seen from either side
+        for (const RiverSurface& surface : rivers)
+        {
+            if (frustum.ContainsBox(surface.min, surface.max))
+            {
+                SetShaderValue(riverShader, riverHalfWidthLoc, &surface.halfWidth, SHADER_UNIFORM_FLOAT);
+                DrawMesh(surface.mesh, riverMaterial, MatrixIdentity());
+            }
+        }
+        rlEnableBackfaceCulling();
         for (const WaterSurface& surface : water)
         {
             if (frustum.ContainsBox(surface.min, surface.max))

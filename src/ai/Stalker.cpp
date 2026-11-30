@@ -1,8 +1,10 @@
 #include "ai/Stalker.h"
 
 #include "ai/Behaviour.h"
+#include "ai/Director.h"
 #include "ai/Perception.h"
 #include "core/Log.h"
+#include "health/BodyHealth.h"
 #include "navigation/NavAgent.h"
 #include "navigation/NavGrid.h"
 #include "world/Fog.h"
@@ -32,6 +34,13 @@ namespace game
         // A figure standing somewhere, as the player might see it: these heights (metres), and to either side at the chest.
         constexpr std::array<float, 4> Figure{ 0.3f, 0.9f, 1.4f, 1.75f };
         constexpr float HalfWidth = 0.3f;
+        constexpr float BehindAngle = 2.0f;    // Further off the middle of the player's view than this (radians) is behind them
+        constexpr float WalkingPace = 1.0f;    // Metres per second: the player moving faster than this is walking somewhere...
+        constexpr float RunningPace = 3.5f;    // ...and than this, running
+        constexpr float AmbushLead = 4.0f;     // Seconds ahead along the way of a walking player it looks for a place to wait
+        constexpr float GiveUpWaiting = 45.0f; // Seconds in ambush before it gives it up
+        constexpr float ChaseEvery = 0.25f;    // Seconds between taking a new line on a moving player
+        constexpr std::array<BodyPart, 4> Stabbed{ BodyPart::Thorax, BodyPart::Stomach, BodyPart::LeftArm, BodyPart::RightArm };
 
         float NextRandom(std::uint32_t& state)
         {
@@ -129,6 +138,33 @@ namespace game
             Vector3 across = Vector3CrossProduct({ feet.x - view.eye.x, 0.0f, feet.z - view.eye.z }, { 0.0f, 1.0f, 0.0f });
             across = Vector3Length(across) > 0.01f ? Vector3Scale(Vector3Normalize(across), HalfWidth) : Vector3{ HalfWidth, 0.0f, 0.0f };
             return !Blocked(query, view.eye, Vector3Add(chest, across)) || !Blocked(query, view.eye, Vector3Subtract(chest, across));
+        }
+
+        // Whether someone crouched at `feet` is hidden from the player's eye, whichever way they look: knees, chest and
+        // head behind something solid, and a shoulder at least (a trunk hides a crouched figure, near enough).
+        bool Occluded(const PlayerView& view, const WorldQuery& query, Vector3 feet)
+        {
+            for (const float height : { 0.3f, 0.7f, 1.05f })
+            {
+                if (!Blocked(query, view.eye, { feet.x, feet.y + height, feet.z }))
+                {
+                    return false;
+                }
+            }
+            const Vector3 chest{ feet.x, feet.y + 0.7f, feet.z };
+            Vector3 across = Vector3CrossProduct({ feet.x - view.eye.x, 0.0f, feet.z - view.eye.z }, { 0.0f, 1.0f, 0.0f });
+            across = Vector3Length(across) > 0.01f ? Vector3Scale(Vector3Normalize(across), 0.2f) : Vector3{ 0.2f, 0.0f, 0.0f };
+            return Blocked(query, view.eye, Vector3Add(chest, across)) || Blocked(query, view.eye, Vector3Subtract(chest, across));
+        }
+
+        float PathLength(const std::vector<Vector3>& path)
+        {
+            float length = 0.0f;
+            for (std::size_t i = 1; i < path.size(); ++i)
+            {
+                length += Flat(path[i - 1], path[i]);
+            }
+            return length;
         }
 
         struct Context
@@ -235,6 +271,11 @@ namespace game
             case StalkerState::Dormant:
                 // The visit is over: away for a long while (longer still if it was hurt).
                 stalker.pause = definition.absenceMin + (definition.absenceMax - definition.absenceMin) * NextRandom(stalker.randomState);
+                if (stalker.attacked)
+                {
+                    stalker.pause = std::max(stalker.pause, definition.absenceAfterAttack);
+                }
+                stalker.attacked = false;
                 if (stalker.hurt)
                 {
                     stalker.pause = definition.absenceMax * 2.0f;
@@ -260,10 +301,125 @@ namespace game
                 stalker.fleeing = true;
                 Leave(c, true);
                 break;
+            case StalkerState::PreparingAmbush:
+                Stop(c.agent);
+                break;
+            case StalkerState::Attacking:
+                stalker.memory.timeSinceLastAttack = 0.0f;
+                stalker.attacked = true;
+                stalker.sightings = 0;
+                stalker.strikes = 0;
+                stalker.strikeWait = 0.3f;
+                break;
             default:
                 break;
             }
         }
+    }
+
+    std::optional<AmbushPlan> EvaluateAmbush(const World& world, const NavGrid& grid, const WorldQuery& query, const Lighting* fog,
+                                             const Stalker& stalker, std::uint32_t& random)
+    {
+        const StalkerDefinition& definition = stalker.definition;
+        const PlayerView view = ViewOfPlayer(world);
+        // Its history: seen often enough since it last attacked, and that long enough ago.
+        if (!view.alive || stalker.sightings < definition.ambushAfterSightings ||
+            stalker.memory.timeSinceLastAttack < definition.attackCooldown)
+        {
+            return std::nullopt;
+        }
+        // Exposure: not with their guns about.
+        bool witnessed = false;
+        world.Brains().ForEach([&](EntityID entity, const Brain&) {
+            const BodyHealth* health = world.BodyHealths().Get(entity);
+            const Transform* transform = world.Transforms().Get(entity);
+            witnessed = witnessed || ((health == nullptr || !health->dead) && transform != nullptr &&
+                                      Flat(transform->position, view.feet) < definition.witnessDistance);
+        });
+        if (witnessed)
+        {
+            return std::nullopt;
+        }
+        // The player's distraction: busy with something, just been shooting, or running.
+        const EntityID player = world.FindPlayer();
+        const float speed = std::hypot(view.velocity.x, view.velocity.z);
+        float distraction = speed > RunningPace ? 0.5f : 0.0f;
+        if (world.ItemUses().Has(player))
+        {
+            distraction = 1.0f;
+        }
+        const double now = world.GetSimulationTime();
+        for (const WorldEvent& event : world.WorldEvents())
+        {
+            if (event.type == WorldEventType::Gunshot && event.source == player && now - event.time <= definition.distractedAfterShot)
+            {
+                distraction = 1.0f;
+            }
+        }
+
+        // Where: round them, or for someone walking, beside the way they are going.
+        const bool walking = speed > WalkingPace;
+        const Vector3 ahead = walking ? Vector3{ view.feet.x + view.velocity.x * AmbushLead, view.feet.y, view.feet.z + view.velocity.z * AmbushLead }
+                                      : view.feet;
+        struct Candidate
+        {
+            AmbushPlan plan;
+            float away;
+        };
+        std::vector<Candidate> candidates;
+        constexpr int Directions = 24;
+        constexpr int Rings = 4;
+        const float start = NextRandom(random) * TwoPi;
+        for (int pass = 0; pass < (walking ? 2 : 1); ++pass)
+        {
+            const bool beside = pass == 1; // The second time round: beside their way ahead
+            const Vector3 centre = beside ? ahead : view.feet;
+            const float nearest = beside ? 3.0f : definition.ambushDistanceMin;
+            const float furthest = beside ? 7.0f : definition.ambushDistanceMax;
+            for (int d = 0; d < Directions * Rings; ++d)
+            {
+                const float angle = start + TwoPi * static_cast<float>(d / Rings) / static_cast<float>(Directions);
+                const float distance = nearest + (furthest - nearest) * (static_cast<float>(d % Rings) + NextRandom(random)) /
+                                                     static_cast<float>(Rings);
+                const int cell = grid.NearestWalkable({ centre.x + std::cos(angle) * distance, view.feet.y, centre.z + std::sin(angle) * distance },
+                                                      1.0f);
+                if (cell < 0)
+                {
+                    continue;
+                }
+                const Vector3 point = grid.CellCentre(cell);
+                const float away = Flat(point, view.feet);
+                if (away < definition.ambushDistanceMin || away > definition.ambushAbort * 0.8f || Visible(view, query, fog, definition, point))
+                {
+                    continue;
+                }
+                // Concealment: behind something (they could look straight at it), or at least right behind them.
+                const bool hidden = Occluded(view, query, point);
+                if (!hidden && (OffCentre(view, point) < BehindAngle || away > definition.ambushDistanceMax))
+                {
+                    continue;
+                }
+                candidates.push_back({ AmbushPlan{ point, hidden, 0.5f * (hidden ? 1.0f : 0.5f) + 0.5f * distraction }, away });
+            }
+        }
+        // The best hidden, then the nearest, that it can get at them from without going a long way round.
+        std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
+            return a.plan.hidden != b.plan.hidden ? a.plan.hidden : a.away < b.away;
+        });
+        int tried = 0;
+        for (const Candidate& candidate : candidates)
+        {
+            const std::optional<std::vector<Vector3>> path = grid.FindPath(candidate.plan.spot, view.feet);
+            if (path && PathLength(*path) <= candidate.away * 2.0f + 4.0f)
+            {
+                return candidate.plan;
+            }
+            if (++tried >= 8)
+            {
+                break;
+            }
+        }
+        return std::nullopt;
     }
 
     std::string_view ToString(StalkerState state)
@@ -312,13 +468,17 @@ namespace game
     }
 
     std::optional<Vector3> FindWatchSpot(const World& world, const NavGrid& grid, const WorldQuery& query, const Lighting* fog,
-                                         const StalkerDefinition& definition, std::uint32_t& random)
+                                         const StalkerDefinition& definition, std::uint32_t& random, float nearer)
     {
         const PlayerView view = ViewOfPlayer(world);
         if (!view.alive)
         {
             return std::nullopt;
         }
+        // Bolder: nearer than usual, but never so near that it would leave at once.
+        nearer = std::clamp(nearer, 0.0f, std::max(0.0f, definition.watchDistanceMin - definition.tooClose - 3.0f));
+        const float nearest = definition.watchDistanceMin - nearer;
+        const float furthest = definition.watchDistanceMax - nearer;
         const Vector3 chest{ view.feet.x, view.feet.y + PlayerChest, view.feet.z };
         std::vector<Vector3> spots;
         constexpr int Directions = 24;
@@ -326,7 +486,7 @@ namespace game
         for (int d = 0; d < Directions; ++d)
         {
             const float angle = start + TwoPi * static_cast<float>(d) / static_cast<float>(Directions);
-            const float distance = definition.watchDistanceMin + (definition.watchDistanceMax - definition.watchDistanceMin) * NextRandom(random);
+            const float distance = nearest + (furthest - nearest) * NextRandom(random);
             const int cell = grid.NearestWalkable({ view.feet.x + std::cos(angle) * distance, view.feet.y, view.feet.z + std::sin(angle) * distance },
                                                   2.0f);
             if (cell < 0)
@@ -353,10 +513,47 @@ namespace game
         return spots[static_cast<std::size_t>(NextRandom(random) * static_cast<float>(among)) % among];
     }
 
+    bool FightGoingOn(const World& world, float quiet)
+    {
+        const double now = world.GetSimulationTime();
+        const EntityID player = world.FindPlayer();
+        for (const std::pair<EntityID, double>& saw : world.Director().lastSaw)
+        {
+            const BodyHealth* health = world.BodyHealths().Get(saw.first);
+            if (now - saw.second <= quiet && world.Brains().Has(saw.first) && (health == nullptr || !health->dead))
+            {
+                return true;
+            }
+        }
+        for (const WorldEvent& event : world.WorldEvents())
+        {
+            if (event.type == WorldEventType::Gunshot && event.source != player && now - event.time <= quiet)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    StalkerHush HushForStalker(const World& world)
+    {
+        StalkerHush hush;
+        world.Stalkers().ForEach([&](EntityID entity, const Stalker& stalker) {
+            const BodyHealth* health = world.BodyHealths().Get(entity);
+            hush.fade = stalker.definition.hushFade;
+            if (stalker.state != StalkerState::Dormant && (health == nullptr || !health->dead))
+            {
+                hush.amount = std::max(hush.amount, stalker.definition.hush);
+            }
+        });
+        return hush;
+    }
+
     void UpdateStalker(World& world, const NavGrid& grid, const WorldQuery& query, float deltaSeconds, const Lighting* fog, bool active)
     {
         const double now = world.GetSimulationTime();
         const PlayerView view = ViewOfPlayer(world);
+        const EntityID player = world.FindPlayer();
         std::vector<EntityID> stalkers;
         world.Stalkers().ForEach([&](EntityID entity, const Stalker&) { stalkers.push_back(entity); });
         for (const EntityID entity : stalkers)
@@ -406,8 +603,22 @@ namespace game
                 memory.velocityConfidence = 1.0f;
             }
 
+            // What has happened since it last took stock: the player's shots and kills draw it.
+            float drawn = 0.0f;
+            for (const WorldEvent& event : world.WorldEvents())
+            {
+                if (event.time > stalker.eventsUpTo && event.source == player && player != InvalidEntity)
+                {
+                    drawn += event.type == WorldEventType::Gunshot ? definition.shotDraws
+                             : event.type == WorldEventType::EnemyKilled ? definition.killDraws : 0.0f;
+                }
+            }
+            stalker.eventsUpTo = now;
+
             const bool around = stalker.state == StalkerState::Observing || stalker.state == StalkerState::Concealing ||
-                                stalker.state == StalkerState::Retreating;
+                                stalker.state == StalkerState::Retreating || stalker.state == StalkerState::PreparingAmbush ||
+                                stalker.state == StalkerState::Attacking;
+            stalker.strikeWait = std::max(0.0f, stalker.strikeWait - deltaSeconds);
             if (around)
             {
                 stalker.visitTime += deltaSeconds;
@@ -454,12 +665,41 @@ namespace game
                     }
                 }
                 stalker.pause -= deltaSeconds;
+                if (stalker.state == StalkerState::Dormant && drawn > 0.0f && stalker.pause > definition.arriveAfter)
+                {
+                    stalker.pause = std::max(definition.arriveAfter, stalker.pause - drawn);
+                    Log::Info("Stalker: drawn, {:.0f} s sooner (now in {:.0f} s)", drawn, stalker.pause);
+                }
+                // Not into a fight: once it has been quiet a while.
+                if (stalker.pause < definition.arriveAfter && FightGoingOn(world, definition.fightQuiet))
+                {
+                    stalker.pause = definition.arriveAfter;
+                }
                 if (stalker.pause <= 0.0f && !visible)
                 {
-                    // It turns up: somewhere it can watch them from, where they are not looking.
-                    if (const std::optional<Vector3> spot = FindWatchSpot(world, grid, query, fog, definition, stalker.randomState))
+                    // It turns up: close and unseen, to come at them, if things favour that...
+                    if (const std::optional<AmbushPlan> ambush = EvaluateAmbush(world, grid, query, fog, stalker, stalker.randomState);
+                        ambush && ambush->score >= definition.ambushThreshold)
+                    {
+                        Log::Info("Stalker: sets an ambush {} (score {:.2f})", ambush->hidden ? "from hiding" : "from behind", ambush->score);
+                        Relocate(c, ambush->spot);
+                        if (!ambush->hidden && NextRandom(stalker.randomState) < definition.ambushSnapChance)
+                        {
+                            world.EmitSound("twig_snap", { ambush->spot.x, ambush->spot.y + 0.1f, ambush->spot.z });
+                        }
+                        stalker.lyingInWait = ambush->hidden;
+                        Enter(c, StalkerState::PreparingAmbush);
+                    }
+                    // ...or else somewhere it can watch them from, where they are not looking.
+                    else if (const std::optional<Vector3> spot =
+                                 FindWatchSpot(world, grid, query, fog, definition, stalker.randomState,
+                                               definition.bolderBy * static_cast<float>(stalker.sightings)))
                     {
                         Relocate(c, *spot);
+                        if (NextRandom(stalker.randomState) < definition.snapChance)
+                        {
+                            world.EmitSound("twig_snap", { spot->x, spot->y + 0.1f, spot->z });
+                        }
                         Enter(c, StalkerState::Observing);
                     }
                     else
@@ -511,6 +751,7 @@ namespace game
                     if (const std::optional<Vector3> far = FarAway(c))
                     {
                         ++stalker.departures;
+                        stalker.sightings += stalker.state == StalkerState::Concealing ? 1 : 0; // Seen, and left of its own accord
                         const bool over = stalker.hurt || stalker.departures >= definition.visitSightings ||
                                           stalker.visitTime > definition.visitTime;
                         Relocate(c, *far);
@@ -525,6 +766,71 @@ namespace game
                     stalker.replan = CheckEvery;
                     stalker.fleeing = true;
                     Leave(c, true);
+                }
+                break;
+            }
+
+            case StalkerState::PreparingAmbush:
+            {
+                // In place: down behind what hides it, or standing behind them. A moment, then it comes
+                // (for someone walking past its hiding place: when they are near enough).
+                agent->hold = true;
+                agent->crouched = stalker.lyingInWait;
+                Face(*body, position, view.feet, definition.perception.turnSpeed, deltaSeconds);
+                const bool walking = std::hypot(view.velocity.x, view.velocity.z) > WalkingPace;
+                const bool waited = stalker.stateTime >= definition.ambushWait && !(stalker.lyingInWait && walking);
+                if (away <= definition.lungeDistance || waited || (visible && away <= definition.ambushDistanceMax + 4.0f))
+                {
+                    Enter(c, StalkerState::Attacking);
+                }
+                else if (visible)
+                {
+                    Enter(c, StalkerState::Concealing); // Caught at it from a distance: it makes off
+                }
+                else if (away > definition.ambushAbort || stalker.stateTime > GiveUpWaiting)
+                {
+                    if (const std::optional<Vector3> far = FarAway(c))
+                    {
+                        Relocate(c, *far);
+                        Enter(c, StalkerState::Repositioning);
+                    }
+                }
+                break;
+            }
+
+            case StalkerState::Attacking:
+            {
+                // Straight at them, running; within reach, the knife.
+                agent->hold = false;
+                agent->crouched = false;
+                stalker.replan -= deltaSeconds;
+                if (away <= definition.strikeRange * 0.7f)
+                {
+                    Stop(*agent); // On them: no nearer
+                    Face(*body, position, view.feet, definition.perception.turnSpeed * 2.0f, deltaSeconds);
+                }
+                else if (stalker.replan <= 0.0f)
+                {
+                    stalker.replan = ChaseEvery;
+                    SendTo(world, entity, view.feet, true);
+                }
+                BodyHealth* victim = world.BodyHealths().Get(world.FindPlayer());
+                if (away <= definition.strikeRange && std::fabs(position.y - view.feet.y) < 1.5f && stalker.strikeWait <= 0.0f && victim != nullptr)
+                {
+                    const BodyPart part = Stabbed[static_cast<std::size_t>(NextRandom(stalker.randomState) * 4.0f) % Stabbed.size()];
+                    Vector3 thrust{ view.feet.x - position.x, 0.0f, view.feet.z - position.z };
+                    thrust = Vector3Length(thrust) > 0.01f ? Vector3Normalize(thrust) : Vector3{ 0.0f, 0.0f, 1.0f };
+                    const WoundResult wound = Wound(*victim, part, definition.strikeDamage, definition.knifeWounds, DamageKind::Blade, thrust, entity);
+                    world.EmitSound("impact_flesh", view.eye, 1.0f, true);
+                    ++stalker.strikes;
+                    stalker.strikeWait = definition.strikeInterval;
+                    Log::Info("Stalker stabs the player in the {}: {:.0f} health lost{}{}", DisplayName(part), wound.damage,
+                              wound.bleeding != Bleeding::None ? ", bleeding" : "", wound.killed ? " - killed" : "");
+                }
+                if (stalker.strikes >= definition.strikes || stalker.stateTime > definition.attackTime || away > definition.breakOffDistance)
+                {
+                    stalker.departures = definition.visitSightings; // That was the visit
+                    Enter(c, StalkerState::Retreating);
                 }
                 break;
             }
