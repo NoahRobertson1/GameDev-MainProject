@@ -110,6 +110,7 @@ namespace game
         bool showPerception = false; // ...and what the scavengers have noticed (F10 toggles it)
         bool peaceful = false;       // The scavengers never notice the player
         std::vector<std::pair<std::string, int>> givenItems; // ...carrying these too (item keys and how many)
+        int stalkerAttackFrame = -1; // Development: the Stalker comes at the player on this frame
         bool handEditor = false; // Development: the hand editor (see ui/HandEditor.h), on the weapon held
         std::optional<Vector3> inspectHands; // ...and look at the hands on it from round the side (degrees right, degrees up, metres)
         std::vector<std::string> heldWeapon; // ...holding this weapon (an item key), loaded, with these fitted (attachment item keys)

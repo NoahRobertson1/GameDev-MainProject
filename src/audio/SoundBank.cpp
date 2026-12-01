@@ -120,6 +120,7 @@ namespace game
                 ambience.file = ambienceReader.String("file", {}, true);
                 ambience.volume = ambienceReader.Number("volume", ambience.volume);
                 ambience.emitter = ambienceReader.String("emitter");
+                ambience.fade = ambienceReader.Number("fade", ambience.fade);
                 ambience.nearDistance = ambienceReader.Number("nearDistance", ambience.nearDistance);
                 ambience.range = ambienceReader.Number("range", ambience.range);
                 if (!context.Failed() && (ambience.nearDistance < 0.0f || ambience.range <= 0.0f))

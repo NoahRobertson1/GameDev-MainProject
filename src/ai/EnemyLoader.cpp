@@ -265,6 +265,14 @@ namespace game
             s.hushFade = reader.Number("hushFade", s.hushFade);
             s.strikeRange = reader.Number("strikeRange", s.strikeRange);
             s.strikeDamage = reader.Number("strikeDamage", s.strikeDamage);
+            s.strikeKills = reader.Boolean("strikeKills", s.strikeKills);
+            s.walkSpeed = reader.Number("walkSpeed", s.walkSpeed);
+            s.runSpeed = reader.Number("runSpeed", s.runSpeed);
+            s.attackSpeed = reader.Number("attackSpeed", s.attackSpeed);
+            if (!context.Failed() && (s.walkSpeed <= 0.0f || s.runSpeed <= 0.0f || s.attackSpeed <= 0.0f))
+            {
+                context.Fail(path, "walkSpeed, runSpeed and attackSpeed must be positive");
+            }
             s.strikeInterval = reader.Number("strikeInterval", s.strikeInterval);
             s.strikes = reader.Integer("strikes", s.strikes);
             s.attackTime = reader.Number("attackTime", s.attackTime);

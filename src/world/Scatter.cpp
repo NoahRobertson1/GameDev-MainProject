@@ -158,7 +158,20 @@ namespace game
         const float extent = terrain.HalfSize() - margin;
         const float area = (2.0f * extent) * (2.0f * extent);
 
-        for (std::size_t ruleIndex = 0; ruleIndex < region.scatter.rules.size(); ++ruleIndex)
+        // Rules marked `first` go before the rest. (Each rule draws its numbers by its place in
+        // the list, not by when it runs, so adding one does not reshuffle the others.)
+        std::vector<std::size_t> order;
+        for (const bool first : { true, false })
+        {
+            for (std::size_t i = 0; i < region.scatter.rules.size(); ++i)
+            {
+                if (region.scatter.rules[i].first == first)
+                {
+                    order.push_back(i);
+                }
+            }
+        }
+        for (const std::size_t ruleIndex : order)
         {
             const ScatterRule& rule = region.scatter.rules[ruleIndex];
             Random random(region.scatter.seed * 2654435761u + static_cast<std::uint32_t>(ruleIndex) * 40503u + 1u);
@@ -186,6 +199,11 @@ namespace game
                 if (rule.minSlope > 0.0f)
                 {
                     suitability *= SmoothStep(rule.minSlope * 0.8f, rule.minSlope, slope);
+                }
+                if (rule.areaRadius > 0.0f)
+                {
+                    const float out = std::sqrt(DistanceSquared(p, rule.areaCentre));
+                    suitability *= 1.0f - SmoothStep(rule.areaRadius - std::max(rule.areaBlend, 0.01f), rule.areaRadius, out);
                 }
                 if (chance >= suitability)
                 {

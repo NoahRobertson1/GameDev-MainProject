@@ -80,8 +80,20 @@ namespace game
                                  std::vector<Vector3>* contactNormals = nullptr) const override;
         bool OverlapsCharacter(Vector3 feet, float radius, float height, float ignoreBelow) const override;
         std::optional<RayHit> Raycast(Vector3 origin, Vector3 direction, float maxDistance) const override;
+        bool Screened(Vector3 from, Vector3 to) const override;
+        std::size_t ScreenCount() const { return screens.size(); }
 
     private:
+        // A SightScreen where it stands: its foot, radius and height.
+        struct Screen
+        {
+            Vector3 foot;
+            float radius;
+            float height;
+        };
+        std::vector<Screen> screens;
+        std::unordered_map<std::int64_t, std::vector<std::uint32_t>> screenCells;
+
         struct Box
         {
             EntityID entity;

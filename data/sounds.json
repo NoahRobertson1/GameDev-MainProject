@@ -158,7 +158,14 @@
         // its course, the waterfall from where it falls ("emitter"): at full
         // volume within nearDistance metres, gone `range` metres further off.
         { "file": "sounds/ambience/river/river_01.ogg", "volume": 0.28, "emitter": "river", "nearDistance": 3, "range": 30 },
-        { "file": "sounds/ambience/waterfall/falls_01.ogg", "volume": 0.3, "emitter": "waterfall", "nearDistance": 6, "range": 90 }
+        { "file": "sounds/ambience/waterfall/falls_01.ogg", "volume": 0.3, "emitter": "waterfall", "nearDistance": 6, "range": 90 },
+        // Your own heartbeat. "stalked": faint, while the Stalker is about
+        // (watching you, leaving, lying in wait). "attacked": loud and fast,
+        // while it comes at you. (Both are wherever you are: nearDistance
+        // and range only need to be more than nothing.) `fade` is how fast
+        // each comes up and dies away, in volumes per second.
+        { "file": "sounds/ambience/heartbeat/beat_01.ogg", "volume": 0.14, "emitter": "stalked", "nearDistance": 5, "range": 5, "fade": 0.35 },
+        { "file": "sounds/ambience/heartbeat/beat_02.ogg", "volume": 0.9, "emitter": "attacked", "nearDistance": 5, "range": 5, "fade": 2.5 }
     ],
 
     // Sounds that happen now and then: once in a while a gust of wind rises

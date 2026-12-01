@@ -64,6 +64,10 @@ namespace game
         float meadowCoverage = 0.25f;   // Fraction of the region that is grassy
         float roadVergeWidth = 3.0f;    // Grass either side of roads
         float locationGrassBlend = 6.0f; // Grass around locations fades out over this distance
+        // Deep woods: no meadow inside these circles (x, z, radius), the grass
+        // giving way to forest floor over the last woodsBlend metres.
+        std::vector<Vector3> woods;
+        float woodsBlend = 25.0f;
     };
 
     struct TerrainGeneratorDefinition

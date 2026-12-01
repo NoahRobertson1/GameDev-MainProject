@@ -10,12 +10,14 @@
 #include "navigation/NavGrid.h"
 #include "world/CollisionWorld.h"
 #include "world/EntityFactory.h"
+#include "world/RegionBuilder.h"
 #include "world/World.h"
 
 #include <raymath.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <optional>
 #include <vector>
 
@@ -40,6 +42,7 @@ namespace game
             definition.absenceMin = 30.0f;
             definition.absenceMax = 60.0f;
             definition.awayDistance = 90.0f;
+            definition.strikeKills = false; // (Most tests are about what it does after a stab that leaves them standing.)
             return definition;
         }
 
@@ -251,6 +254,22 @@ namespace game
         CHECK(arena.nearest >= definition.tooClose);
     }
 
+    TEST_CASE(ComeUponWhileAwayTheStalkerLeaves)
+    {
+        // The player walks into where it was keeping away, and sees it: it goes, on foot, and is gone once out of sight.
+        Arena arena;
+        arena.Build();
+        arena.world.Transforms().Get(arena.stalker)->position = { 0.0f, 0.0f, -35.0f }; // In front of them, still "away"
+        CHECK(arena.Is(StalkerState::Dormant) && arena.Seen());
+        arena.Run(0.5f, [&] { return arena.Is(StalkerState::Concealing); });
+        CHECK(arena.Is(StalkerState::Concealing));
+        arena.Run(3.0f, [] { return false; });
+        CHECK(arena.Apart() > 36.0f && arena.movedInSight == 0);
+        arena.LookAwayFrom(arena.At(arena.stalker));
+        arena.Run(2.0f, [&] { return arena.Apart() > 80.0f; });
+        CHECK(arena.Apart() > 80.0f && arena.movedInSight == 0);
+    }
+
     TEST_CASE(TheStalkerStepsBehindWhatHidesItAndIsGone)
     {
         // Watching from 45 m ahead, a wall a few steps from it: the player never looks away.
@@ -369,6 +388,269 @@ namespace game
         }
     }
 
+    TEST_CASE(AThicketHidesWithoutBeingSolid)
+    {
+        // A bush ahead of the eye: it stops no ray, but nothing behind it is seen through it.
+        World world;
+        const EntityID bush = world.CreateEntity();
+        world.Transforms().Set(bush, Transform{ { 0.0f, 0.0f, -5.0f }, { 0.0f, 0.0f, 0.0f }, { 2.0f, 2.0f, 2.0f } });
+        world.SightScreens().Set(bush, SightScreen{ 0.5f, 1.0f }); // Scaled with it: a metre round, two high
+        CollisionWorld collision;
+        collision.Rebuild(world);
+        CHECK(collision.ScreenCount() == 1);
+        const Vector3 eye{ 0.0f, 1.6f, 0.0f };
+        CHECK(!collision.Raycast(eye, { 0.0f, 0.0f, -1.0f }, 20.0f)); // Bullets pass
+        CHECK(collision.Screened(eye, { 0.0f, 0.7f, -9.0f }));       // Crouched behind it: hidden
+        CHECK(collision.Screened({ 0.0f, 0.7f, -9.0f }, eye));       // ...from either end
+        CHECK(!collision.Screened(eye, { 3.0f, 0.7f, -9.0f }));      // Beside it: seen
+        CHECK(!collision.Screened(eye, { 0.0f, 1.6f, -3.0f }));      // In front of it
+        CHECK(!collision.Screened(eye, { 0.0f, 6.0f, -9.0f }));      // Over the top of it
+        CHECK(!collision.Screened(eye, { 0.0f, 0.7f, -5.3f }));      // Standing in it is not behind it
+        CHECK(!collision.Screened({ 0.0f, 1.6f, -4.6f }, { 0.0f, 0.7f, -9.0f }));
+
+        // The Stalker counts it as hiding: with bushes ahead of a standing player there is somewhere to lie in wait.
+        Arena thicket;
+        for (const float x : { -3.6f, -2.4f, -1.2f, 0.0f, 1.2f, 2.4f, 3.6f })
+        {
+            const EntityID shrub = thicket.world.CreateEntity();
+            thicket.world.Transforms().Set(shrub, Transform{ { x, 0.0f, -11.0f } });
+            thicket.world.SightScreens().Set(shrub, SightScreen{ 0.9f, 2.2f }); // Taller than someone standing: nothing shows over them
+        }
+        thicket.Build();
+        const StalkerDefinition definition = Definition();
+        thicket.It().sightings = definition.ambushAfterSightings;
+        std::uint32_t random = 777u;
+        const std::optional<AmbushPlan> plan = EvaluateAmbush(thicket.world, thicket.grid, thicket.collision, nullptr, thicket.It(), random);
+        CHECK(plan && plan->hidden && plan->score >= definition.ambushThreshold);
+        if (plan)
+        {
+            CHECK(plan->spot.z < -11.5f && std::fabs(plan->spot.x) < 5.0f);
+        }
+    }
+
+    // The milestone's own test, in the real region: half an hour of a player walking a round through the woods, who
+    // notices the Stalker a few seconds after it turns up and looks at it. It follows without attacking at once, is
+    // lost and turns up again, and attacks only after it has been seen often enough, and never moves while it can be seen.
+    TEST_CASE(HalfAnHourOfBeingStalkedInTheSampleRegion)
+    {
+        const auto& data = testdata::SampleRegion();
+        CHECK(data.loaded);
+        if (!data.loaded)
+        {
+            return;
+        }
+        World world;
+        BuildRegion(world, data.region, data.catalogue, data.terrain, PracticeTargetDefinition{});
+        // The woods to themselves: no scavengers (theirs is another test).
+        std::vector<EntityID> scavengers;
+        world.Brains().ForEach([&](EntityID entity, const Brain&) { scavengers.push_back(entity); });
+        for (const EntityID entity : scavengers)
+        {
+            world.DestroyEntity(entity);
+        }
+        CollisionWorld collision;
+        collision.SetGround([&](float x, float z) { return data.terrain.Height(x, z); });
+        collision.Rebuild(world);
+        NavGrid grid;
+        grid.Build(world, collision, data.region.playableMin, data.region.playableMax, NavigationSettings{});
+        const EntityID player = world.FindPlayer();
+        world.BodyHealths().Set(player, MakeBodyHealth(HealthData()));
+        EntityID stalker = InvalidEntity;
+        world.Stalkers().ForEach([&](EntityID entity, const Stalker&) { stalker = entity; });
+        CHECK(stalker != InvalidEntity);
+        if (stalker == InvalidEntity)
+        {
+            return;
+        }
+        world.BodyHealths().Set(stalker, MakeBodyHealth(HealthData()));
+        LoadMessages messages;
+        const auto enemies = LoadEnemyDefinitions(data.dataRoot, "enemies.json", messages);
+        CHECK(enemies.has_value());
+        if (!enemies)
+        {
+            return;
+        }
+        const StalkerDefinition definition = enemies->stalker; // As the game has it: nothing shortened
+        PrepareStalker(world, definition);
+
+        // The player's round: from the spawn through the old wood and back by the road.
+        const std::vector<Vector2> round{ { -15.0f, 62.0f }, { -60.0f, 20.0f }, { -85.0f, -30.0f }, { -55.0f, -70.0f }, { -10.0f, -40.0f }, { 0.0f, 20.0f } };
+        std::size_t leg = 1;
+        const NavigationSettings settings;
+        const auto at = [&](EntityID entity) { return world.Transforms().Get(entity)->position; };
+        const auto seen = [&] { return VisibleToPlayer(world, collision, &data.region.lighting, definition, at(stalker)); };
+
+        constexpr float Minutes = 30.0f;
+        int visits = 0;        // Times it turned up to watch
+        int left = 0;          // Times it was seen and went
+        int ambushes = 0;
+        int stabs = 0;
+        int movedInSight = 0;
+        int sightingsAtFirstAmbush = -1;
+        float firstVisit = -1.0f;
+        float firstAmbush = -1.0f;
+        float nearestWatching = 1.0e9f;
+        float watchedFor = 0.0f;   // Seconds it has stood there this time
+        float healing = 0.0f;
+        StalkerState before = StalkerState::Dormant;
+        for (float time = 0.0f; time < Minutes * 60.0f; time += Step)
+        {
+            // Walking the round, at a walk, looking where they go...
+            Transform& me = *world.Transforms().Get(player);
+            PlayerController& controller = *world.Players().Get(player);
+            const Vector2 goal = round[leg];
+            Vector2 way{ goal.x - me.position.x, goal.y - me.position.z };
+            const float togo = std::sqrt(way.x * way.x + way.y * way.y);
+            if (togo < 2.0f)
+            {
+                leg = (leg + 1) % round.size();
+            }
+            way = togo > 0.01f ? Vector2{ way.x / togo, way.y / togo } : Vector2{ 0.0f, 0.0f };
+            const Stalker& it = *world.Stalkers().Get(stalker);
+            const bool watching = it.state == StalkerState::Observing;
+            watchedFor = watching ? watchedFor + Step : 0.0f;
+            // ...until, a few seconds after it has turned up, they feel it there: stop, and turn to look at it.
+            const bool looking = (watching && watchedFor > 6.0f) || it.state == StalkerState::Concealing;
+            if (looking)
+            {
+                const Vector3 there = at(stalker);
+                controller.yaw = std::atan2(-(there.x - me.position.x), -(there.z - me.position.z));
+                controller.velocity = { 0.0f, 0.0f, 0.0f };
+            }
+            else
+            {
+                const float pace = 1.4f;
+                me.position.x += way.x * pace * Step;
+                me.position.z += way.y * pace * Step;
+                me.position.y = data.terrain.Height(me.position.x, me.position.z);
+                controller.yaw = std::atan2(-way.x, -way.y);
+                controller.velocity = { way.x * pace, 0.0f, way.y * pace };
+            }
+            // (They patch themselves up between times: this is about what it does, not whether they live.)
+            healing += Step;
+            if (healing > 30.0f)
+            {
+                healing = 0.0f;
+                world.BodyHealths().Set(player, MakeBodyHealth(HealthData()));
+            }
+
+            const Vector3 was = at(stalker);
+            const bool seenBefore = seen();
+            const int strikesBefore = it.strikes;
+            world.Update(Step);
+            UpdateStalker(world, grid, collision, Step, &data.region.lighting, true);
+            UpdateNavAgents(world, grid, collision, settings, Step);
+            const Stalker& now = *world.Stalkers().Get(stalker);
+            if (Flat(was, at(stalker)) > 1.0f && (seenBefore || seen()))
+            {
+                ++movedInSight;
+            }
+            stabs += now.strikes > strikesBefore ? 1 : 0;
+            if (now.state != before)
+            {
+                if (now.state == StalkerState::Observing && (before == StalkerState::Dormant || before == StalkerState::Repositioning))
+                {
+                    ++visits;
+                    firstVisit = firstVisit < 0.0f ? time : firstVisit;
+                }
+                left += now.state == StalkerState::Concealing ? 1 : 0;
+                if (now.state == StalkerState::PreparingAmbush)
+                {
+                    ++ambushes;
+                    if (firstAmbush < 0.0f)
+                    {
+                        firstAmbush = time;
+                        sightingsAtFirstAmbush = left;
+                    }
+                }
+                before = now.state;
+            }
+            if (now.state == StalkerState::Observing)
+            {
+                nearestWatching = std::min(nearestWatching, Flat(at(stalker), at(player)));
+            }
+        }
+        std::printf("stalked for %.0f min: turned up %d times (first after %.0f s), seen and left %d, ambushes %d (first after %.0f s, "
+                    "seen %d times by then), stabs %d, nearest it watched from %.0f m, moved in sight %d\n",
+                    Minutes, visits, firstVisit, left, ambushes, firstAmbush, sightingsAtFirstAmbush, stabs, nearestWatching, movedInSight);
+        CHECK(movedInSight == 0);                                    // What is seen of it is real
+        CHECK(visits >= 6 && left >= 4);                             // It follows, is lost, and turns up again
+        CHECK(firstVisit >= definition.firstAppearance - 1.0f);      // ...in its own time
+        CHECK(nearestWatching > definition.tooClose);                // ...keeping its distance
+        CHECK(ambushes >= 1 && stabs >= 1);                          // In the end it comes
+        CHECK(sightingsAtFirstAmbush >= definition.ambushAfterSightings); // ...but not before it has been seen often enough
+        CHECK(firstAmbush > 300.0f);
+        CHECK(ambushes <= 6 && stabs <= 8);                          // ...and not all the time (some it gives up; an attack is two stabs)
+    }
+
+    TEST_CASE(SampleRegionsOldWoodHidesTheStalker)
+    {
+        const auto& data = testdata::SampleRegion();
+        CHECK(data.loaded);
+        if (!data.loaded)
+        {
+            return;
+        }
+        World world;
+        BuildRegion(world, data.region, data.catalogue, data.terrain, PracticeTargetDefinition{});
+        CHECK(world.SightScreens().Size() > 500);
+        CollisionWorld collision;
+        collision.SetGround([&](float x, float z) { return data.terrain.Height(x, z); });
+        collision.Rebuild(world);
+        NavGrid grid;
+        grid.Build(world, collision, data.region.playableMin, data.region.playableMax, NavigationSettings{});
+        const EntityID stalker = world.CreateEntity();
+        world.Transforms().Set(stalker, Transform{ { 250.0f, data.terrain.Height(250.0f, 250.0f), 250.0f } });
+        world.Characters().Set(stalker, CharacterBody{});
+        world.NavAgents().Set(stalker, NavAgent{});
+        world.Stalkers().Set(stalker, Stalker{});
+        const StalkerDefinition definition = Definition();
+        PrepareStalker(world, definition);
+        world.Stalkers().Get(stalker)->sightings = definition.ambushAfterSightings;
+
+        // A player standing still, doing nothing, at places about the old wood (the Stalker's haunt), looking this way
+        // and that: in most of them there is somewhere within reach to lie in wait unseen. (In the open there never is.)
+        const Vector2 haunt = data.region.stalkerPosition;
+        EntityID player = InvalidEntity;
+        int stood = 0;
+        int hidden = 0;
+        int watched = 0;
+        std::uint32_t random = 4242u;
+        for (int i = 0; i < 12; ++i)
+        {
+            const float angle = static_cast<float>(i) * 2.0f * Pi / 12.0f;
+            const float out = 15.0f + 12.0f * static_cast<float>(i % 3);
+            const Vector3 wanted{ haunt.x + std::cos(angle) * out, 0.0f, haunt.y + std::sin(angle) * out };
+            const int cell = grid.NearestWalkable({ wanted.x, data.terrain.Height(wanted.x, wanted.z), wanted.z }, 4.0f);
+            if (cell < 0)
+            {
+                continue;
+            }
+            if (player != InvalidEntity)
+            {
+                world.DestroyEntity(player);
+            }
+            player = CreatePlayer(world, grid.CellCentre(cell), angle * 1.7f);
+            ++stood;
+            // Thick as it is, there is still somewhere to watch them from: a clear line, out of their view, not too near.
+            if (const std::optional<Vector3> watch = FindWatchSpot(world, grid, collision, nullptr, definition, random, 0.0f))
+            {
+                ++watched;
+                CHECK(!VisibleToPlayer(world, collision, nullptr, definition, *watch));
+                CHECK(Flat(*watch, grid.CellCentre(cell)) > definition.tooClose + 2.0f);
+            }
+            if (const std::optional<AmbushPlan> plan = EvaluateAmbush(world, grid, collision, nullptr, *world.Stalkers().Get(stalker), random);
+                plan && plan->hidden && plan->score >= definition.ambushThreshold)
+            {
+                ++hidden;
+                CHECK(!VisibleToPlayer(world, collision, nullptr, definition, plan->spot));
+            }
+        }
+        std::printf("old wood: somewhere to lie in wait at %d of %d places, to watch from at %d\n", hidden, stood, watched);
+        CHECK(stood >= 10 && hidden * 3 >= stood * 2);
+        CHECK(watched * 4 >= stood * 3);
+    }
+
     TEST_CASE(TheStalkerAmbushesFromHidingStabsAndBreaksOff)
     {
         Arena arena;
@@ -400,6 +682,57 @@ namespace game
         arena.It().pause = 0.5f;
         arena.Run(10.0f, [&] { return !arena.Is(StalkerState::Dormant); });
         CHECK(arena.Is(StalkerState::Observing)); // Only watching, this time
+    }
+
+    TEST_CASE(TheStalkersStabKillsAndItIsFasterThanAnyoneRuns)
+    {
+        // As the game has it: one stab is the end, and it comes faster than the player can run.
+        LoadMessages messages;
+        const auto enemies = LoadEnemyDefinitions(testdata::SampleRegion().dataRoot, "enemies.json", messages);
+        CHECK(enemies && enemies->stalker.strikeKills);
+        CHECK(enemies && enemies->stalker.attackSpeed > 5.2f * 1.5f && enemies->stalker.runSpeed > 5.2f && enemies->stalker.walkSpeed > 1.3f);
+
+        Arena arena;
+        arena.Build();
+        arena.It().definition.strikeKills = true;
+        arena.It().definition.attackSpeed = 9.5f;
+        arena.world.Transforms().Get(arena.stalker)->position = { 0.0f, 0.0f, 20.0f }; // Behind them
+        StalkerAttacksNow(arena.world);
+        CHECK(PresenceOfStalker(arena.world).attacked && !PresenceOfStalker(arena.world).stalked);
+        // They run for it, flat out: it still closes twenty metres in a few seconds.
+        const float took = arena.Run(12.0f, [&] { return arena.world.BodyHealths().Get(arena.player)->dead; },
+                                     [&] { arena.MovePlayer({ 0.0f, 0.0f, -5.2f }); });
+        const BodyHealth& body = *arena.world.BodyHealths().Get(arena.player);
+        CHECK(body.dead && body.causeOfDeath == DamageKind::Blade && body.fatalPart == BodyPart::Thorax && body.hits == 1);
+        CHECK(took < 6.0f && arena.It().strikes == 1);
+        // Nothing beats after that.
+        CHECK(!PresenceOfStalker(arena.world).attacked && !PresenceOfStalker(arena.world).stalked);
+
+        // While it only watches: stalked, not attacked. Away: neither.
+        Arena watched;
+        watched.Build();
+        CHECK(!PresenceOfStalker(watched.world).stalked);
+        watched.Watching({ 0.0f, 0.0f, 45.0f });
+        CHECK(PresenceOfStalker(watched.world).stalked && !PresenceOfStalker(watched.world).attacked);
+    }
+
+    TEST_CASE(TheStalkerBringsItsKnifeUpToStabAndPutsItDownAfter)
+    {
+        Arena arena;
+        arena.Build();
+        FirearmDefinition knife;
+        knife.viewModel = "knife";
+        knife.hands.right.wrist = { 0.02f, 0.08f, 0.03f };
+        ArmStalker(arena.world, knife);
+        CHECK(arena.It().blade == "knife" && std::fabs(arena.It().bladeGrip.wrist.y - 0.08f) < 1e-5f && arena.It().bladeUp == 0.0f);
+        arena.world.Transforms().Get(arena.stalker)->position = { 0.0f, 0.0f, 12.0f }; // Behind them
+        StalkerAttacksNow(arena.world);
+        // Coming at them the knife is up before it gets there; the stab starts the thrust.
+        arena.Run(6.0f, [&] { return arena.It().strikes > 0; });
+        CHECK(arena.It().strikes == 1 && arena.It().bladeUp > 0.95f && arena.It().strikeAge < 0.05f);
+        // Done and gone: down at its side again.
+        arena.Run(20.0f, [&] { return !arena.Is(StalkerState::Attacking) && arena.It().bladeUp == 0.0f; });
+        CHECK(!arena.Is(StalkerState::Attacking) && arena.It().bladeUp == 0.0f && arena.It().strikeAge > 0.5f);
     }
 
     TEST_CASE(TheStalkerWaitsForAWalkerToComePastAndBreaksOffWhenShot)

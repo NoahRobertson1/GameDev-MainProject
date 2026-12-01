@@ -120,6 +120,8 @@ namespace game
 
         ComponentStore<Brain>& Brains() { return brains; }
         const ComponentStore<Brain>& Brains() const { return brains; }
+        ComponentStore<SightScreen>& SightScreens() { return sightScreens; }
+        const ComponentStore<SightScreen>& SightScreens() const { return sightScreens; }
         ComponentStore<Stalker>& Stalkers() { return stalkers; }
         const ComponentStore<Stalker>& Stalkers() const { return stalkers; }
 
@@ -196,6 +198,7 @@ namespace game
         ComponentStore<Perception> perceptions;
         ComponentStore<Brain> brains;
         ComponentStore<Stalker> stalkers;
+        ComponentStore<SightScreen> sightScreens;
 
         std::vector<Projectile> projectiles;
         std::vector<SpentCase> spentCases;

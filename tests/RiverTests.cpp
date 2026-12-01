@@ -233,6 +233,67 @@ namespace game
         CHECK(dry);
     }
 
+    TEST_CASE(ScatterRulesCanKeepToAnAreaAndGoFirst)
+    {
+        const Terrain terrain(200.0f, 5, std::vector<float>(25, 0.0f)); // Level
+        RegionDefinition region;
+        region.scatter.seed = 9;
+        ScatterRule everywhere;
+        everywhere.name = "trees";
+        everywhere.models = { "tree" };
+        everywhere.density = 3.0f;
+        everywhere.spacing = 3.0f;
+        everywhere.footprint = 1.0f;
+        region.scatter.rules.push_back(everywhere);
+        ScatterRule stand = everywhere;
+        stand.name = "old trees";
+        stand.models = { "old" };
+        stand.spacing = 8.0f;
+        stand.footprint = 3.0f;
+        stand.areaCentre = { 30.0f, -20.0f };
+        stand.areaRadius = 40.0f;
+        stand.areaBlend = 10.0f;
+        region.scatter.rules.push_back(stand);
+
+        const auto count = [](const std::vector<ScatterPlacement>& placed, std::size_t rule) {
+            return std::count_if(placed.begin(), placed.end(), [&](const ScatterPlacement& p) { return p.rule == rule; });
+        };
+        // Last in the list, the old trees get only the gaps the others left.
+        const std::vector<ScatterPlacement> after = ScatterObjects(region, terrain);
+        // Marked first, they take their ground and the others keep clear of them.
+        region.scatter.rules[1].first = true;
+        const std::vector<ScatterPlacement> before = ScatterObjects(region, terrain);
+        CHECK(count(before, 1) > 20 && count(before, 1) * 2 > count(after, 1) * 3);
+        bool inside = true;
+        bool clear = true;
+        for (const ScatterPlacement& old : before)
+        {
+            if (old.rule != 1)
+            {
+                continue;
+            }
+            inside = inside && std::hypot(old.position.x - 30.0f, old.position.z + 20.0f) <= 40.0f;
+            for (const ScatterPlacement& other : before)
+            {
+                clear = clear && (other.rule == 1 || std::hypot(other.position.x - old.position.x, other.position.z - old.position.z) >= 3.9f);
+            }
+        }
+        CHECK(inside);
+        CHECK(clear);
+        // Away from the area the other rule is as it was: the same trees in the same places.
+        bool same = true;
+        for (const ScatterPlacement& tree : after)
+        {
+            if (tree.rule == 0 && std::hypot(tree.position.x - 30.0f, tree.position.z + 20.0f) > 50.0f)
+            {
+                same = same && std::any_of(before.begin(), before.end(), [&](const ScatterPlacement& other) {
+                    return other.rule == 0 && other.position.x == tree.position.x && other.position.z == tree.position.z;
+                });
+            }
+        }
+        CHECK(same);
+    }
+
     TEST_CASE(SampleRegionHasARiverThatFallsAndABridgeOverIt)
     {
         const auto& data = testdata::SampleRegion();

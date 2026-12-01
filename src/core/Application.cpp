@@ -563,6 +563,10 @@ namespace game
             controller->yaw += config.scriptedTurn * DEG2RAD * frameSeconds;
         }
 
+        if (config.stalkerAttackFrame >= 0 && currentFrame == config.stalkerAttackFrame)
+        {
+            StalkerAttacksNow(world);
+        }
         Simulate(frameSeconds);
         if (config.watchCharacter)
         {
@@ -570,7 +574,8 @@ namespace game
             const int wanted = static_cast<int>(config.watchCharacter->x);
             int index = 0;
             world.Characters().ForEach([&](EntityID entity, const CharacterBody& body) {
-                if (entity == player || index++ != wanted)
+                // (-1: the Stalker, whichever it is.)
+                if (entity == player || (wanted < 0 ? !world.Stalkers().Has(entity) : index++ != wanted))
                 {
                     return;
                 }
@@ -924,6 +929,7 @@ namespace game
         });
         PrepareScavengers(world, enemies, combat.rifle);
         PrepareStalker(world, enemies.stalker);
+        ArmStalker(world, combat.knife);
         // What each scavenger carries: its spare rounds, and things by chance.
         for (const CarriedItem& carried : enemies.carried.items)
         {
@@ -1574,6 +1580,20 @@ namespace game
             else
             {
                 audio.ClearEmitter("waterfall");
+            }
+        }
+        // The player's own heartbeat: faint while the Stalker is about, loud as it comes (loops bound to these
+        // "emitters", which are wherever the listener is: all round, at full strength).
+        const StalkerPresence presence = PresenceOfStalker(world);
+        for (const auto& [name, on] : { std::pair{ "stalked", presence.stalked }, std::pair{ "attacked", presence.attacked } })
+        {
+            if (on && state == GameState::Playing)
+            {
+                audio.SetEmitter(name, listener.position);
+            }
+            else
+            {
+                audio.ClearEmitter(name);
             }
         }
         const StalkerHush hush = HushForStalker(world);

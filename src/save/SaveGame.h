@@ -165,6 +165,22 @@ namespace game
         Vector3 rotation{ 0.0f, 0.0f, 0.0f };
     };
 
+    // The Stalker between visits: what it remembers of the player, and when
+    // it is next due. (Saves are made resting; whatever it was in the middle
+    // of, it is away again when the game is loaded, and turns up in its own
+    // time. Where it stood and its wounds are saved as any character's.)
+    struct SavedStalker
+    {
+        float pause = 0.0f;              // Seconds until it turns up
+        int sightings = 0;               // Times seen and left since its last attack
+        bool hurt = false;
+        bool attacked = false;
+        double sinceLastSeen = 1.0e6;    // Seconds before the save (a great many: never)
+        double sinceLastEncounter = 1.0e6;
+        double sinceLastAttack = 1.0e6;
+        std::uint32_t randomState = 0;
+    };
+
     struct SaveGame
     {
         int version = SaveVersion;
@@ -178,6 +194,7 @@ namespace game
         std::vector<SavedPickup> pickups;
         std::vector<SavedGroup> groups;
         std::vector<SavedEvent> events;
+        std::optional<SavedStalker> stalker;
     };
 
     // Takes the snapshot.

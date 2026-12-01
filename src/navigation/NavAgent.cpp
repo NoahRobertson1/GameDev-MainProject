@@ -149,7 +149,8 @@ namespace game
 
             // How fast it may go: injured legs limp; crouched, it creeps.
             const InjuryEffects injuries = health != nullptr ? Effects(*health) : InjuryEffects{};
-            float speed = agent.running && injuries.canRun ? settings.runSpeed : settings.walkSpeed;
+            float speed = agent.running && injuries.canRun ? (agent.runSpeed > 0.0f ? agent.runSpeed : settings.runSpeed)
+                                                           : (agent.walkSpeed > 0.0f ? agent.walkSpeed : settings.walkSpeed);
             speed = speed + (settings.crouchSpeed - speed) * std::clamp(body->crouch, 0.0f, 1.0f);
             speed *= injuries.moveSpeedScale;
 

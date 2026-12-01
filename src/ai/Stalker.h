@@ -25,6 +25,13 @@ namespace game
     // The Stalker, or InvalidEntity if the region has none.
     EntityID FindStalker(const World& world);
 
+    // Development: the Stalker comes at the player now, from where it stands.
+    void StalkerAttacksNow(World& world);
+
+    // Gives the Stalker its knife: the weapon's model in its right hand, held
+    // as the weapon's own grip has it (after PrepareStalker).
+    void ArmStalker(World& world, const FirearmDefinition& knife);
+
     // Whether the player could see someone standing at `feet` right now: the
     // place is within their view (viewAngle either side of where they face),
     // enough of a figure there would show through the fog (`fog`; none:
@@ -53,6 +60,16 @@ namespace game
         float fade = 6.0f;
     };
     StalkerHush HushForStalker(const World& world);
+
+    // What the player feels of it, for their own heartbeat: `stalked` while
+    // it is about (watching, leaving, waiting in ambush), `attacked` while it
+    // comes at them.
+    struct StalkerPresence
+    {
+        bool stalked = false;
+        bool attacked = false;
+    };
+    StalkerPresence PresenceOfStalker(const World& world);
 
     // An ambush it could set right now: where it would wait, whether
     // hidden there (behind something) or merely behind the player, and how

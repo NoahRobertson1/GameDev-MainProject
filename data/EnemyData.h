@@ -288,6 +288,12 @@ namespace game
         float hushFade = 6.0f;
         float strikeRange = 1.6f;
         float strikeDamage = 30.0f;
+        bool strikeKills = false;       // A stab kills outright (to the chest, whatever strikeDamage is)
+        // How fast it goes (metres per second): leaving and moving about,
+        // running off, and coming at the player.
+        float walkSpeed = 1.8f;
+        float runSpeed = 6.0f;
+        float attackSpeed = 8.0f;
         float strikeInterval = 1.2f;
         int strikes = 2;
         float attackTime = 12.0f;

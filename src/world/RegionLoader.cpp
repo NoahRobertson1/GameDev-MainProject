@@ -200,6 +200,12 @@ namespace game
                 {
                     model.collider = ReadCollider(*collider, Join(path, "collider"), context);
                 }
+                if (const Json* screen = reader.Find("screen"))
+                {
+                    ObjectReader hides(*screen, Join(path, "screen"), context);
+                    model.screenRadius = hides.Number("radius", 0.0f, true);
+                    model.screenHeight = hides.Number("height", 0.0f, true);
+                }
                 if (!context.Failed() && model.switchDistances.size() + 1 != model.levels.size())
                 {
                     context.Fail(Join(path, "switchDistances"), "needs one distance fewer than there are levels");
@@ -445,6 +451,18 @@ namespace game
                     rule.sink = reader.Number("sink", rule.sink);
                     rule.baseRadius = reader.Number("baseRadius", rule.baseRadius);
                     rule.alignToGround = reader.Boolean("alignToGround", rule.alignToGround);
+                    if (reader.Find("area") != nullptr)
+                    {
+                        const std::array<float, 3> area = reader.Numbers<3>("area", { 0.0f, 0.0f, 0.0f });
+                        rule.areaCentre = { area[0], area[1] };
+                        rule.areaRadius = area[2];
+                        if (!context.Failed() && rule.areaRadius <= 0.0f)
+                        {
+                            context.Fail(Join(path, "area"), "is [x, z, radius], the radius more than 0");
+                        }
+                    }
+                    rule.areaBlend = reader.Number("areaBlend", rule.areaBlend);
+                    rule.first = reader.Boolean("first", rule.first);
                     if (!context.Failed() && rule.models.empty())
                     {
                         context.Fail(Join(path, "models"), "needs at least one model");
@@ -534,6 +552,15 @@ namespace game
                 painting.meadowCoverage = reader.Number("meadowCoverage", painting.meadowCoverage);
                 painting.roadVergeWidth = reader.Number("roadVergeWidth", painting.roadVergeWidth);
                 painting.locationGrassBlend = reader.Number("locationGrassBlend", painting.locationGrassBlend);
+                painting.woodsBlend = reader.Number("woodsBlend", painting.woodsBlend);
+                reader.ForEach("woods", [&](const Json& element, const std::string& elementPath) {
+                    if (!element.is_array() || element.size() != 3 || !element[0].is_number() || !element[1].is_number() || !element[2].is_number())
+                    {
+                        context.Fail(elementPath, "expected [x, z, radius]");
+                        return;
+                    }
+                    painting.woods.push_back({ element[0].get<float>(), element[1].get<float>(), element[2].get<float>() });
+                });
             }
         }
         if (context.Failed())

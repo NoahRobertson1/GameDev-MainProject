@@ -460,6 +460,24 @@ namespace game
         SaveGame save;
         save.playedSeconds = world.GetSimulationTime();
 
+        // The Stalker: when it is next due and what it remembers. Caught in the middle of a visit, it
+        // has that visit behind it: away, for as long as it would have stayed away after leaving.
+        world.Stalkers().ForEach([&](EntityID, const Stalker& stalker) {
+            SavedStalker saved;
+            const StalkerDefinition& definition = stalker.definition;
+            const bool away = stalker.state == StalkerState::Dormant;
+            saved.pause = away ? stalker.pause
+                               : stalker.attacked ? std::max(definition.absenceAfterAttack, definition.absenceMin) : definition.absenceMin;
+            saved.sightings = stalker.sightings;
+            saved.hurt = stalker.hurt;
+            saved.attacked = away && stalker.attacked;
+            saved.sinceLastSeen = stalker.memory.timeSinceLastSeen;
+            saved.sinceLastEncounter = stalker.memory.timeSinceLastEncounter;
+            saved.sinceLastAttack = stalker.memory.timeSinceLastAttack;
+            saved.randomState = stalker.randomState;
+            save.stalker = saved;
+        });
+
         // The player.
         if (const Transform* transform = world.Transforms().Get(player))
         {
@@ -819,6 +837,43 @@ namespace game
             });
         }
 
+        // The Stalker: away, due when it was, remembering what it did. The record it has already
+        // acted on is everything up to now.
+        world.Stalkers().ForEach([&](EntityID entity, Stalker& stalker) {
+            const std::uint32_t random = stalker.randomState;
+            Stalker fresh;
+            fresh.definition = stalker.definition;
+            fresh.blade = stalker.blade;
+            fresh.bladeGrip = stalker.bladeGrip;
+            stalker = std::move(fresh);
+            stalker.randomState = random;
+            stalker.pause = stalker.definition.firstAppearance;
+            stalker.eventsUpTo = now;
+            if (const BodyHealth* health = world.BodyHealths().Get(entity))
+            {
+                stalker.hitsTaken = health->hits; // Old wounds are not run from again
+            }
+            if (save.stalker)
+            {
+                const SavedStalker& saved = *save.stalker;
+                stalker.pause = saved.pause;
+                stalker.sightings = saved.sightings;
+                stalker.hurt = saved.hurt;
+                stalker.attacked = saved.attacked;
+                stalker.memory.timeSinceLastSeen = static_cast<float>(saved.sinceLastSeen);
+                stalker.memory.timeSinceLastEncounter = static_cast<float>(saved.sinceLastEncounter);
+                stalker.memory.timeSinceLastAttack = static_cast<float>(saved.sinceLastAttack);
+                stalker.randomState = saved.randomState != 0 ? saved.randomState : random;
+            }
+            if (NavAgent* agent = world.NavAgents().Get(entity))
+            {
+                agent->hasDestination = false;
+                agent->path.clear();
+                agent->route.clear();
+                agent->hold = true;
+            }
+        });
+
         // The Director's record, and who it already has down as dead.
         std::vector<WorldEvent>& events = world.WorldEvents();
         events.clear();
@@ -955,6 +1010,18 @@ namespace game
                                { "radius", event.radius } });
         }
         json["events"] = std::move(events);
+        if (save.stalker)
+        {
+            const SavedStalker& stalker = *save.stalker;
+            json["stalker"] = { { "pause", stalker.pause },
+                                { "sightings", stalker.sightings },
+                                { "hurt", stalker.hurt },
+                                { "attacked", stalker.attacked },
+                                { "sinceLastSeen", stalker.sinceLastSeen },
+                                { "sinceLastEncounter", stalker.sinceLastEncounter },
+                                { "sinceLastAttack", stalker.sinceLastAttack },
+                                { "random", stalker.randomState } };
+        }
         return json.dump(1, '\t');
     }
 
@@ -1038,6 +1105,20 @@ namespace game
                 group.leader = entry.value("leader", std::string());
                 group.fallen = entry.value("fallen", std::vector<std::string>{});
                 save.groups.push_back(std::move(group));
+            }
+            if (json.contains("stalker"))
+            {
+                const Json& entry = json.at("stalker");
+                SavedStalker stalker;
+                stalker.pause = entry.value("pause", 0.0f);
+                stalker.sightings = entry.value("sightings", 0);
+                stalker.hurt = entry.value("hurt", false);
+                stalker.attacked = entry.value("attacked", false);
+                stalker.sinceLastSeen = entry.value("sinceLastSeen", 1.0e6);
+                stalker.sinceLastEncounter = entry.value("sinceLastEncounter", 1.0e6);
+                stalker.sinceLastAttack = entry.value("sinceLastAttack", 1.0e6);
+                stalker.randomState = entry.value("random", 0u);
+                save.stalker = stalker;
             }
             for (const Json& entry : json.value("events", Json::array()))
             {

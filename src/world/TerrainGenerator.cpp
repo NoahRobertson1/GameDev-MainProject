@@ -396,6 +396,11 @@ namespace game
             const float meadowNoise = FractalNoise(p.x, p.y, painting.meadowWavelength, 3, 0.5f, generator.seed + 101u);
             const float meadowThreshold = (0.5f - painting.meadowCoverage) * 0.8f;
             float grass = SmoothStep(meadowThreshold, meadowThreshold + 0.12f, meadowNoise);
+            for (const Vector3& wood : painting.woods)
+            {
+                // Deep woods: the trees stand too close for a meadow.
+                grass *= SmoothStep(wood.z - std::max(painting.woodsBlend, 0.01f), wood.z, Distance(p, { wood.x, wood.y }));
+            }
             const float roadDistance = grid.Bilinear(grid.roadDistance, p.x, p.y);
             grass = std::max(grass, 1.0f - SmoothStep(0.0f, painting.roadVergeWidth, roadDistance));
             for (const LocationPlacement& placement : region.locations)

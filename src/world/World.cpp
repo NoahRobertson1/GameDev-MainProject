@@ -64,6 +64,7 @@ namespace game
         perceptions = other.perceptions;
         brains = other.brains;
         stalkers = other.stalkers;
+        sightScreens = other.sightScreens;
         projectiles = other.projectiles;
         spentCases = other.spentCases;
         worldEvents = other.worldEvents;
@@ -85,7 +86,7 @@ namespace game
             &transforms, &renderables, &modelRenderables, &spins, &itemPickups, &inventories, &needs, &itemUses, &stableIds, &groups, &groupMembers, &safeLocations,
             &colliders, &players, &interactables, &doors, &containers, &healths, &hitboxes, &practiceTargets,
             &firearms, &characters, &walkCircles, &bodyHealths, &revivals, &ragdolls, &navAgents, &perceptions, &brains,
-            &stalkers,
+            &stalkers, &sightScreens,
         };
         for (IComponentStore* store : stores)
         {

@@ -39,7 +39,8 @@ namespace game
         constexpr float RunningPace = 3.5f;    // ...and than this, running
         constexpr float AmbushLead = 4.0f;     // Seconds ahead along the way of a walking player it looks for a place to wait
         constexpr float GiveUpWaiting = 45.0f; // Seconds in ambush before it gives it up
-        constexpr float ChaseEvery = 0.25f;    // Seconds between taking a new line on a moving player
+        constexpr float ChaseEvery = 0.1f;     // Seconds between taking a new line on a moving player
+        constexpr float ChaseLead = 0.6f;      // ...aiming at where they will be this many seconds on
         constexpr std::array<BodyPart, 4> Stabbed{ BodyPart::Thorax, BodyPart::Stomach, BodyPart::LeftArm, BodyPart::RightArm };
 
         float NextRandom(std::uint32_t& state)
@@ -59,7 +60,8 @@ namespace game
         {
             const Vector3 ray = Vector3Subtract(to, from);
             const float length = Vector3Length(ray);
-            return length > 0.1f && query.Raycast(from, ray, length - 0.1f).has_value();
+            // By something solid, or by a thicket that hides without being solid.
+            return length > 0.1f && (query.Raycast(from, ray, length - 0.1f).has_value() || query.Screened(from, to));
         }
 
         void Face(CharacterBody& body, Vector3 position, Vector3 target, float turnSpeed, float deltaSeconds)
@@ -454,6 +456,48 @@ namespace game
         });
     }
 
+    StalkerPresence PresenceOfStalker(const World& world)
+    {
+        StalkerPresence presence;
+        const EntityID player = world.FindPlayer();
+        const BodyHealth* health = player != InvalidEntity ? world.BodyHealths().Get(player) : nullptr;
+        if (health != nullptr && health->dead)
+        {
+            return presence; // Nothing beats
+        }
+        world.Stalkers().ForEach([&](EntityID, const Stalker& stalker) {
+            presence.attacked = presence.attacked || stalker.state == StalkerState::Attacking;
+            presence.stalked = presence.stalked || (stalker.state != StalkerState::Dormant && stalker.state != StalkerState::Attacking);
+        });
+        return presence;
+    }
+
+    void StalkerAttacksNow(World& world)
+    {
+        world.Stalkers().ForEach([&](EntityID entity, Stalker& stalker) {
+            stalker.state = StalkerState::Attacking;
+            stalker.stateTime = 0.0f;
+            stalker.replan = 0.0f;
+            stalker.strikes = 0;
+            stalker.strikeWait = 0.3f;
+            stalker.attacked = true;
+            stalker.memory.timeSinceLastAttack = 0.0f;
+            if (NavAgent* agent = world.NavAgents().Get(entity))
+            {
+                agent->hold = false;
+                agent->crouched = false;
+            }
+        });
+    }
+
+    void ArmStalker(World& world, const FirearmDefinition& knife)
+    {
+        world.Stalkers().ForEach([&](EntityID, Stalker& stalker) {
+            stalker.blade = knife.viewModel;
+            stalker.bladeGrip = knife.hands.right;
+        });
+    }
+
     EntityID FindStalker(const World& world)
     {
         EntityID found = InvalidEntity;
@@ -477,12 +521,18 @@ namespace game
         }
         // Bolder: nearer than usual, but never so near that it would leave at once.
         nearer = std::clamp(nearer, 0.0f, std::max(0.0f, definition.watchDistanceMin - definition.tooClose - 3.0f));
-        const float nearest = definition.watchDistanceMin - nearer;
-        const float furthest = definition.watchDistanceMax - nearer;
+        float nearest = definition.watchDistanceMin - nearer;
+        float furthest = definition.watchDistanceMax - nearer;
         const Vector3 chest{ view.feet.x, view.feet.y + PlayerChest, view.feet.z };
         std::vector<Vector3> spots;
         constexpr int Directions = 24;
         const float start = NextRandom(random) * TwoPi;
+        // In thick woods there may be no clear line from so far off: then from nearer, a band at a
+        // time, down to as near as it will stand.
+        const float band = std::max(furthest - nearest, 4.0f);
+        const float least = definition.tooClose + 3.0f;
+        for (; spots.empty() && furthest > least; furthest = nearest, nearest = std::max(nearest - band, least))
+        {
         for (int d = 0; d < Directions; ++d)
         {
             const float angle = start + TwoPi * static_cast<float>(d) / static_cast<float>(Directions);
@@ -502,6 +552,7 @@ namespace game
                 continue;
             }
             spots.push_back(point);
+        }
         }
         if (spots.empty())
         {
@@ -619,6 +670,13 @@ namespace game
                                 stalker.state == StalkerState::Retreating || stalker.state == StalkerState::PreparingAmbush ||
                                 stalker.state == StalkerState::Attacking;
             stalker.strikeWait = std::max(0.0f, stalker.strikeWait - deltaSeconds);
+            // Its own pace: faster than anyone, and faster still coming at them.
+            agent->walkSpeed = definition.walkSpeed;
+            agent->runSpeed = stalker.state == StalkerState::Attacking ? definition.attackSpeed : definition.runSpeed;
+            // The knife comes up as it goes for them, and down again after.
+            stalker.strikeAge += deltaSeconds;
+            const float up = stalker.state == StalkerState::Attacking ? 1.0f : 0.0f;
+            stalker.bladeUp += std::clamp(up - stalker.bladeUp, -2.0f * deltaSeconds, 5.0f * deltaSeconds);
             if (around)
             {
                 stalker.visitTime += deltaSeconds;
@@ -649,6 +707,12 @@ namespace game
                 agent->hold = true;
                 if (!hunting)
                 {
+                    break;
+                }
+                // Come upon where it was keeping away (they walked into its wood): it does not stand there to be looked at.
+                if (visible && away < definition.observeMax)
+                {
+                    Enter(c, StalkerState::Concealing);
                     break;
                 }
                 // Keeping well away meanwhile (unseen).
@@ -812,16 +876,22 @@ namespace game
                 else if (stalker.replan <= 0.0f)
                 {
                     stalker.replan = ChaseEvery;
-                    SendTo(world, entity, view.feet, true);
+                    // At where they will be, not where they were: someone running is caught, not followed.
+                    SendTo(world, entity, { view.feet.x + view.velocity.x * ChaseLead, view.feet.y, view.feet.z + view.velocity.z * ChaseLead }, true);
                 }
                 BodyHealth* victim = world.BodyHealths().Get(world.FindPlayer());
                 if (away <= definition.strikeRange && std::fabs(position.y - view.feet.y) < 1.5f && stalker.strikeWait <= 0.0f && victim != nullptr)
                 {
-                    const BodyPart part = Stabbed[static_cast<std::size_t>(NextRandom(stalker.randomState) * 4.0f) % Stabbed.size()];
+                    const BodyPart picked = Stabbed[static_cast<std::size_t>(NextRandom(stalker.randomState) * 4.0f) % Stabbed.size()];
+                    const BodyPart part = definition.strikeKills ? BodyPart::Thorax : picked;
                     Vector3 thrust{ view.feet.x - position.x, 0.0f, view.feet.z - position.z };
                     thrust = Vector3Length(thrust) > 0.01f ? Vector3Normalize(thrust) : Vector3{ 0.0f, 0.0f, 1.0f };
-                    const WoundResult wound = Wound(*victim, part, definition.strikeDamage, definition.knifeWounds, DamageKind::Blade, thrust, entity);
-                    world.EmitSound("impact_flesh", view.eye, 1.0f, true);
+                    // (Killing outright: more than the chest has, whatever it has.)
+                    const float damage = definition.strikeKills ? 1.0e4f : definition.strikeDamage;
+                    const WoundResult wound = Wound(*victim, part, damage, definition.knifeWounds, DamageKind::Blade, thrust, entity);
+                    world.EmitSound("knife_swing", { position.x, position.y + 1.2f, position.z });
+                    world.EmitSound("knife_hit_flesh", view.eye, 1.0f, true);
+                    stalker.strikeAge = 0.0f;
                     ++stalker.strikes;
                     stalker.strikeWait = definition.strikeInterval;
                     Log::Info("Stalker stabs the player in the {}: {:.0f} health lost{}{}", DisplayName(part), wound.damage,

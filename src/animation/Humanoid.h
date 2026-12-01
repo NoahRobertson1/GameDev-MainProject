@@ -63,6 +63,16 @@ namespace game
     // Reaches the arm's hand to `placement` (the collarbone helps when it is
     // far), turns the hand to it and bends the fingers round the grip.
     void PlaceHand(PoseEditor& editor, const ArmBones& arm, const HandPlacement& placement, const Pose& rest);
+    // Only the hand itself (turned as placed, fingers and thumb closed), the arm left where it is.
+    void PoseHand(PoseEditor& editor, const ArmBones& arm, const HandPlacement& placement, const Pose& rest);
+
+    // Something carried in a hand wherever the animation has that hand (a
+    // knife at the side): closes the fingers round its grip, and returns
+    // where that puts it (its frame in model space).
+    Matrix HoldInHand(PoseEditor& editor, const ArmBones& arm, const HandGrip& grip, const Pose& rest);
+
+    // The same hand as it is now, as a placement (to blend from: see Blend).
+    HandPlacement HandAsPlaced(const PoseEditor& editor, const ArmBones& arm, const HandGrip& grip);
 
     // Holding a two-handed firearm: the rifle's and bolt's frames in model
     // space, and how far the right hand has gone to the bolt (0 = on the

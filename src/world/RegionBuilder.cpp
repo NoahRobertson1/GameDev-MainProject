@@ -40,6 +40,10 @@ namespace game
                 collider.material = material.value_or(collider.material);
                 world.Colliders().Set(entity, collider);
             }
+            if (const ModelDefinition* definition = FindModel(catalogue, model); definition != nullptr && definition->screenRadius > 0.0f)
+            {
+                world.SightScreens().Set(entity, SightScreen{ definition->screenRadius, definition->screenHeight });
+            }
         }
 
         EntityID AddModel(World& world, const std::string& model, Vector3 position, Vector3 rotation, float scale)

@@ -171,6 +171,12 @@
     // your sight it is gone. After visitSightings such leavings, or
     // visitTime seconds about, the visit is over. Hit, it runs, and stays
     // away twice absenceMax.
+    //
+    // In thick woods, with no clear line from so far off, it watches from
+    // nearer, a band at a time, down to tooClose + 3 m. Bushes and young
+    // firs (a model's "screen" in assets.json) hide it and block its view
+    // like anything solid. It carries the knife of weapons.json, and is
+    // saved with the game (away, whatever it was doing).
     "stalker": {
         "viewAngle": 70,
         "unseenClarity": 0.03,
@@ -222,6 +228,14 @@
         // being hit itself, it breaks off and runs.
         "strikeRange": 1.6,
         "strikeDamage": 30,
+        // strikeKills: a stab kills outright (to the chest; strikeDamage is
+        // then not used). Its pace, in metres a second (you walk at 2.6 and
+        // run at 5.2): walkSpeed leaving when seen, runSpeed running off,
+        // attackSpeed coming at you.
+        "strikeKills": true,
+        "walkSpeed": 2.2,
+        "runSpeed": 7.0,
+        "attackSpeed": 9.5,
         "strikeInterval": 1.2,
         "strikes": 2,
         "attackTime": 12,

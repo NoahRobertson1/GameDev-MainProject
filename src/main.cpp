@@ -34,6 +34,7 @@ namespace
                      "  --aim                   Development: keep the sights raised\n"
                      "  --fire-at F1,F2,...     Development: fire on these frames\n"
                      "  --reload-at F1,F2,...   Development: reload on these frames\n"
+                     "  --stalker-attack FRAME  Development: the Stalker comes at the player on this frame (--watch -1,ANGLE,DISTANCE follows it)\n"
                      "  --hand-editor           Development: the hand editor, on the weapon held (use with --hold; tools/hand_editor.bat)\n"
                      "  --inspect-hands R,U,D   Development: see the held weapon and hands from R degrees round to the right, U up, D metres away\n"
                      "  --move F,R              Development: hold the movement keys (forward, right: -1..1)\n"
@@ -272,6 +273,10 @@ namespace
                     }
                     start = end + 1;
                 }
+            }
+            else if (argument == "--stalker-attack" && i + 1 < argc)
+            {
+                config.stalkerAttackFrame = std::atoi(argv[++i]);
             }
             else if (argument == "--hand-editor")
             {

@@ -201,6 +201,9 @@ namespace game
         float closest = 0.0f;            // The nearest it has got to it
         int replans = 0;                 // Ways looked for since the last progress
         bool hold = false;               // Stands where it is for now (looking at something it noticed)
+        // Its own pace, where it is not everyone's (0: the navigation settings'): metres per second.
+        float walkSpeed = 0.0f;
+        float runSpeed = 0.0f;
     };
 
     // How aware a scavenger is of the player.
@@ -397,6 +400,16 @@ namespace game
         float timeSinceLastAttack = 1.0e6f;
     };
 
+    // Something that hides whoever is behind it without being solid: a bush,
+    // a thicket of young firs. An upright cylinder standing on the entity
+    // (scaled with it) that sight does not pass. Bullets and feet do: see
+    // WorldQuery::Screened.
+    struct SightScreen
+    {
+        float radius = 0.6f;
+        float height = 1.2f;
+    };
+
     // The Stalker: its behaviour and what it is in the middle of. Its
     // definition is copied in, so the component stands alone.
     struct Stalker
@@ -421,6 +434,15 @@ namespace game
         bool attacked = false;             // It came at the player this visit: away longer after
         double eventsUpTo = 0.0;           // The Director's events up to this time have had their effect on when it comes
         std::uint32_t randomState = 0x7F4A7C15u;
+
+        // The knife it carries (see ArmStalker): the model in its right hand
+        // and how the hand holds it; how far it has the knife up, ready (0 at
+        // its side, 1 while it comes at them); and the seconds since it last
+        // stabbed (the thrust is drawn from this).
+        std::string blade;
+        HandGrip bladeGrip;
+        float bladeUp = 0.0f;
+        float strikeAge = 100.0f;
     };
 
     // A test character that gets back up, healed, a while after being killed.

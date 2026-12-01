@@ -42,6 +42,11 @@ namespace game
         float drawDistance = 0.0f;          // Not drawn beyond this (0 = as far as the view distance)
         bool castsShadows = true;
         std::optional<Collider> collider;   // Solid shape given to every placed copy (scaled with it)
+        // Thick enough to hide someone behind it though it stops nobody (a
+        // bush, the skirts of a young fir): an upright cylinder of this radius
+        // and height that sight does not pass (see SightScreen). 0: hides nothing.
+        float screenRadius = 0.0f;
+        float screenHeight = 0.0f;
     };
 
     // An animated character: one glTF file with its mesh, skeleton and
@@ -208,6 +213,14 @@ namespace game
         float baseRadius = 0.0f;         // Spread of the object's base (roots), before scaling: it sits at the
                                          // lowest ground under this circle, so no side floats on a slope
         bool alignToGround = false;      // Lean to follow the slope (rocks, logs); colliders still stay upright
+        // Only within areaRadius of areaCentre (0: everywhere), thinning out
+        // over the last areaBlend metres: a stand of old trees, a thicket.
+        Vector2 areaCentre{ 0.0f, 0.0f };
+        float areaRadius = 0.0f;
+        float areaBlend = 15.0f;
+        // Placed before the rules without this, whatever its place in the
+        // list: it takes the ground it wants and the others fill in round it.
+        bool first = false;
     };
 
     struct ScatterDefinition

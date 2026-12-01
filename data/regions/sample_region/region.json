@@ -28,7 +28,7 @@
 
     // The Stalker starts in the forest west of the road, between the farm
     // and the western wetland (see "stalker" in enemies.json).
-    "stalker": { "position": [ -70, -30 ], "model": "scavenger_a" },
+    "stalker": { "position": [ -70, -30 ], "model": "stalker" },
 
     "locations": [
         { "file": "locations/farmhouse.json", "position": [ 24, 20 ], "yaw": -90 },
@@ -475,6 +475,73 @@
                 "scale": [0.6, 1.2],
                 "sink": 0.12,
                 "alignToGround": true
+            },
+            // The old wood: the Stalker's ground, west of the road between the
+            // farm and the western wetland. Great old firs wide enough to stand
+            // behind, boulders, windfall and thickets, placed before everything
+            // else ("first") so the ordinary forest fills in round them.
+            {
+                "name": "old wood: great firs",
+                "models": [ "fir_tree_01_a", "fir_tree_01_b", "fir_tree_01_c" ],
+                "area": [ -70, -30, 80 ], "areaBlend": 25, "first": true,
+                "density": 2.4,
+                "spacing": 7.0,
+                "footprint": 1.3,
+                "layerWeights": [ 1.0, 0.8, 0.1, 0.5 ],
+                "maxSlope": 0.8,
+                "scale": [ 1.5, 2.0 ],
+                "sink": 0.25,
+                "baseRadius": 0.8
+            },
+            {
+                "name": "old wood: boulders",
+                "models": [ "rock_moss_07", "rock_moss_11", "rock_moss_13", "boulder_01" ],
+                "area": [ -70, -30, 80 ], "areaBlend": 25, "first": true,
+                "density": 0.7,
+                "spacing": 9.0,
+                "footprint": 2.4,
+                "layerWeights": [ 1.0, 0.8, 0.1, 1.0 ],
+                "maxSlope": 0.9,
+                "scale": [ 1.7, 2.8 ],
+                "sink": 0.45
+            },
+            {
+                "name": "old wood: windfall",
+                "models": [ "dead_tree_trunk_02" ],
+                "area": [ -70, -30, 80 ], "areaBlend": 25, "first": true,
+                "density": 0.45,
+                "spacing": 9.0,
+                "footprint": 2.4,
+                "layerWeights": [ 1.0, 0.8, 0.1, 0.3 ],
+                "maxSlope": 0.4,
+                "scale": [ 1.3, 1.9 ],
+                "sink": 0.15,
+                "alignToGround": true
+            },
+            {
+                "name": "old wood: fir thickets",
+                "models": [ "fir_sapling_medium_a", "fir_sapling_medium_b", "fir_sapling_medium_c" ],
+                "area": [ -70, -30, 80 ], "areaBlend": 25, "first": true,
+                "density": 3.0,
+                "spacing": 4.0,
+                "footprint": 0.9,
+                "layerWeights": [ 1.0, 0.8, 0.1, 0.3 ],
+                "maxSlope": 0.8,
+                "scale": [ 0.55, 0.9 ],
+                "sink": 0.05,
+                "baseRadius": 0.4
+            },
+            {
+                "name": "old wood: undergrowth",
+                "models": [ "bush_01_a", "bush_01_b", "bush_01_c", "bush_01_d", "leafy_bush_a", "leafy_bush_b" ],
+                "area": [ -70, -30, 80 ], "areaBlend": 25, "first": true,
+                "density": 3.0,
+                "spacing": 3.0,
+                "footprint": 0.6,
+                "layerWeights": [ 1.0, 0.8, 0.2, 0.2 ],
+                "maxSlope": 0.8,
+                "scale": [ 1.2, 1.8 ],
+                "sink": 0.04
             }
         ]
     },
@@ -510,6 +577,8 @@
         "edgeHeight": 24,
         "edgeWidth": 60,
         "painting": {
+            // No meadow in the old wood (see the "old wood" scatter rules).
+            "woods": [ [ -70, -30, 85 ] ],
             "rockSlopeStart": 0.45,
             "rockSlopeFull": 0.8,
             "meadowWavelength": 90,

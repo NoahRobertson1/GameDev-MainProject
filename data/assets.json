@@ -198,7 +198,10 @@
             "name": "fir_sapling_a",
             "levels": [ "models/fir_sapling/fir_sapling_a_lod0.gltf" ],
             "switchDistances": [],
-            "drawDistance": 70
+            "drawDistance": 70,
+            "screen": { "radius": 1.1, "height": 2.4 },
+            "screen": { "radius": 1.1, "height": 2.4 },
+            "screen": { "radius": 1.1, "height": 2.4 }
         },
         {
             // Knee-high: the player walks through them
@@ -464,43 +467,50 @@
             "name": "leafy_bush_a",
             "levels": [ "models/broadleaf/leafy_bush_a_lod0.gltf", "models/broadleaf/leafy_bush_a_lod1.gltf" ],
             "switchDistances": [ 30 ],
-            "drawDistance": 120
+            "drawDistance": 120,
+            "screen": { "radius": 0.55, "height": 1.2 }
         },
         {
             "name": "leafy_bush_b",
             "levels": [ "models/broadleaf/leafy_bush_b_lod0.gltf", "models/broadleaf/leafy_bush_b_lod1.gltf" ],
             "switchDistances": [ 30 ],
-            "drawDistance": 120
+            "drawDistance": 120,
+            "screen": { "radius": 0.55, "height": 1.2 }
         },
         {
             "name": "leafy_bush_c",
             "levels": [ "models/broadleaf/leafy_bush_c_lod0.gltf", "models/broadleaf/leafy_bush_c_lod1.gltf" ],
             "switchDistances": [ 30 ],
-            "drawDistance": 120
+            "drawDistance": 120,
+            "screen": { "radius": 0.55, "height": 1.2 }
         },
         {
             "name": "bush_01_a",
             "levels": [ "models/shrub_02/bush_01_a_lod0.gltf", "models/shrub_02/bush_01_a_lod1.gltf" ],
             "switchDistances": [ 25 ],
-            "drawDistance": 80
+            "drawDistance": 80,
+            "screen": { "radius": 0.5, "height": 1.15 }
         },
         {
             "name": "bush_01_b",
             "levels": [ "models/shrub_02/bush_01_b_lod0.gltf", "models/shrub_02/bush_01_b_lod1.gltf" ],
             "switchDistances": [ 25 ],
-            "drawDistance": 80
+            "drawDistance": 80,
+            "screen": { "radius": 0.5, "height": 1.15 }
         },
         {
             "name": "bush_01_c",
             "levels": [ "models/shrub_02/bush_01_c_lod0.gltf", "models/shrub_02/bush_01_c_lod1.gltf" ],
             "switchDistances": [ 25 ],
-            "drawDistance": 80
+            "drawDistance": 80,
+            "screen": { "radius": 0.5, "height": 1.15 }
         },
         {
             "name": "bush_01_d",
             "levels": [ "models/shrub_02/bush_01_d_lod0.gltf", "models/shrub_02/bush_01_d_lod1.gltf" ],
             "switchDistances": [ 25 ],
-            "drawDistance": 80
+            "drawDistance": 80,
+            "screen": { "radius": 0.5, "height": 1.15 }
         },
         {
             "name": "bush_02_a",
@@ -1139,6 +1149,18 @@
             "leftArm": [ "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l" ],
             "rightArm": [ "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r" ],
             "eye": [ -0.030, 0.040, 0.100 ]
+        },
+        {
+            // The Stalker: tall and lean in a long black hooded robe, a pale blank mask over the face
+            "name": "stalker",
+            "file": "models/stalker/stalker.gltf",
+            "leftAnkle": "foot_l", "leftToe": "ball_l",
+            "rightAnkle": "foot_r", "rightToe": "ball_r",
+            "spine": [ "spine_01", "spine_02", "spine_03" ],
+            "neck": "neck_01", "head": "head",
+            "leftArm": [ "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l" ],
+            "rightArm": [ "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r" ],
+            "eye": [ -0.030, 0.039, 0.101 ]
         },
         {
             // The player's own body: another MakeHuman man, in an olive sweater and cargo pants

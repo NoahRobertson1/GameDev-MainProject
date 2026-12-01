@@ -1542,6 +1542,28 @@
             ]
         },
         {
+            "name": "heartbeat",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 1,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 1of8/Airborne Sound - Human/Heartbeat,Sound Design,Pulse,Throb,Steady,Accelerate,Panic,Fear.wav",
+            "output": "ambience/heartbeat",
+            "clipName": "beat",
+            "usedFor": "your own heartbeat: faint while the Stalker is about, loud as it comes at you (loops)",
+            "channels": 2,
+            "peak": -6.0,
+            "quality": 5,
+            "fadeIn": 0.01,
+            "fadeOut": 0.02,
+            // Whole beats, cut just before a beat so each repeats without a seam:
+            // 01 four slow beats (brought up to about 55 a minute), 02 eight of
+            // the fastest (to about 120 a minute).
+            "clips": [
+                { "start": 1.60, "length": 6.54, "tempo": 1.5 },
+                { "start": 49.30, "length": 6.48, "tempo": 1.65 }
+            ]
+        },
+        {
             "name": "casing_leaves",
             "kind": "sonniss-sound",
             "bundle": "2016",
@@ -2569,6 +2591,13 @@
             "makehumanPack": true
         },
         {
+            "name": "makehuman_suits",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip",
+            "usedFor": "characters: MakeHuman's CC0 suits (a monk's robe and its hood) for the Stalker",
+            "makehumanPack": true
+        },
+        {
             "name": "mannequin",
             "kind": "built-character",
             "script": "build_mannequin.py",
@@ -2728,6 +2757,37 @@
                 "rifle_run": "mixamo:Rifle Run",
                 "rifle_crouch_idle": "mixamo:Idle Crouching Aiming",
                 "rifle_crouch_walk": "mixamo:Rifle Crouch Walk"
+            }
+        },
+        {
+            "name": "stalker",
+            "kind": "built-character",
+            "script": "build_stalker.py",
+            "makehuman": true,
+            "usedFor": "the Stalker: a tall, lean figure in a long black hooded robe, black gloves and boots, with a pale blank mask (made by build_stalker.py)",
+            "options": {
+                "macro": { "gender": 1.0, "age": 0.6, "muscle": 0.45, "weight": 0.3, "height": 0.82, "proportions": 0.6,
+                           "race": { "caucasian": 0.9, "asian": 0.05, "african": 0.05 } },
+                "skin": "middleage_caucasian_male",
+                "eyebrows": "eyebrow001",
+                "hair": "",
+                "clothes": [ "donitz_monk_robe", "donitz_monk_robe_hood", "cortu_cargo_pants", "toigo_ankle_boots_male", "toigo_gloves_long" ],
+                "dye": { "cargo_pants_diff": [ 0.035, 0.035, 0.04 ], "BootsAnkleM": [ 0.03, 0.03, 0.03 ], "Gloves01UV": [ 0.03, 0.03, 0.032 ] },
+                "wear": { "middleage_lightskinned_male_diffuse": [ 0.04, 0.04, 0.045 ] },
+                "robe": { "texture": "robe_brown__diffuse", "colour": [ 0.012, 0.013, 0.018 ] },
+                "mask": { "colour": [ 0.8, 0.77, 0.68 ], "socket": [ 0.004, 0.004, 0.004 ], "stand": 0.006, "eye": [ 0.02, 0.012 ] }
+            },
+            "clips": {
+                "idle": "Idle_Loop",
+                "walk": "Walk_Loop",
+                "jog": "Jog_Fwd_Loop",
+                "sprint": "Sprint_Loop",
+                "crouch_idle": "Crouch_Idle_Loop",
+                "crouch_walk": "Crouch_Fwd_Loop",
+                "hit_chest": "Hit_Chest",
+                "hit_head": "Hit_Head",
+                "death": "Death01",
+                "stab": "Sword_Attack"
             }
         },
         {

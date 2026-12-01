@@ -300,7 +300,7 @@ namespace game
             {
                 // Heard from where its emitter is: louder nearer, from its side; not hushed (the water runs on).
                 float wanted = 0.0f;
-                float pan = 0.5f;
+                float pan = 0.0f; // -1 left, 0 centre, 1 right
                 if (const auto found = emitters.find(definition->emitter); found != emitters.end())
                 {
                     const Vector3 away{ found->second.x - listener.position.x, found->second.y - listener.position.y,
@@ -311,10 +311,10 @@ namespace game
                     pan = Pan(listener, found->second);
                     // Right beside it, it is all round.
                     const float beside = std::clamp(distance / std::max(definition->nearDistance * 2.0f, 0.5f), 0.0f, 1.0f);
-                    pan = 0.5f + (pan - 0.5f) * beside;
+                    pan *= beside;
                 }
                 float& gain = ambienceEmitterGain[i];
-                const float change = frameSeconds * 1.5f;
+                const float change = frameSeconds * std::max(definition->fade, 0.01f);
                 gain += std::clamp(wanted - gain, -change, change);
                 SetMusicVolume(ambience[i], ambienceVolumes[i] * bank.masterVolume * (1.0f - 0.5f * ambienceDip) * gain);
                 SetMusicPan(ambience[i], pan);

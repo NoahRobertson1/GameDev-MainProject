@@ -298,7 +298,59 @@ namespace game
         }
         const bool hinged = Vector3Length(arm.hinge) > 0.5f;
         ReachWithLimb(editor, arm.upperArm, arm.forearm, arm.hand, placement.wrist, placement.elbow, hinged ? &arm.hinge : nullptr);
+        PoseHand(editor, arm, placement, rest);
+    }
 
+    namespace
+    {
+        // Which way a hand lies now: along its fingers, and the way its palm faces.
+        void HandAxes(const PoseEditor& editor, const ArmBones& arm, Vector3& along, Vector3& palm)
+        {
+            const Quaternion frame = QuaternionMultiply(editor.Rotation(arm.hand), QuaternionInvert(arm.frameOffset));
+            along = Vector3RotateByQuaternion({ 1.0f, 0.0f, 0.0f }, frame);
+            palm = Vector3Scale(Vector3RotateByQuaternion({ 0.0f, 0.0f, 1.0f }, frame), arm.side);
+        }
+    }
+
+    HandPlacement HandAsPlaced(const PoseEditor& editor, const ArmBones& arm, const HandGrip& grip)
+    {
+        HandPlacement placement;
+        placement.wrist = editor.Position(arm.hand);
+        HandAxes(editor, arm, placement.fingers, placement.palm);
+        // The elbow where it is: out from the line from shoulder to wrist.
+        const Vector3 shoulder = editor.Position(arm.upperArm);
+        const Vector3 elbow = editor.Position(arm.forearm);
+        const Vector3 line = Vector3Normalize(Vector3Subtract(placement.wrist, shoulder));
+        const Vector3 out = Flatten(Vector3Subtract(elbow, shoulder), line);
+        placement.elbow = Vector3Length(out) > 1e-4f ? Vector3Normalize(out) : Vector3{ 0.0f, -1.0f, 0.0f };
+        placement.curl = grip.curl;
+        placement.index = grip.index;
+        placement.ring = grip.ring;
+        placement.pinky = grip.pinky;
+        placement.thumb = grip.thumb;
+        placement.thumbAim = grip.thumbAim;
+        placement.thumbTip = grip.thumbTip;
+        placement.spread = grip.spread;
+        return placement;
+    }
+
+    Matrix HoldInHand(PoseEditor& editor, const ArmBones& arm, const HandGrip& grip, const Pose& rest)
+    {
+        const HandPlacement placement = HandAsPlaced(editor, arm, grip);
+        PoseHand(editor, arm, placement, rest);
+        // The thing's frame: its grip's directions turned onto the hand's.
+        const Vector3 gripAlong = Vector3Normalize(grip.fingers);
+        const Vector3 gripPalm = Vector3Normalize(Flatten(grip.palm, gripAlong));
+        const Vector3 along = Vector3Normalize(placement.fingers);
+        const Vector3 palm = Vector3Normalize(Flatten(placement.palm, along));
+        const Quaternion turn = QuaternionMultiply(RotationFromAxes(along, palm, Vector3CrossProduct(along, palm)),
+                                                   QuaternionInvert(RotationFromAxes(gripAlong, gripPalm, Vector3CrossProduct(gripAlong, gripPalm))));
+        const Vector3 origin = Vector3Subtract(placement.wrist, Vector3RotateByQuaternion(grip.wrist, turn));
+        return MatrixMultiply(QuaternionToMatrix(turn), MatrixTranslate(origin.x, origin.y, origin.z));
+    }
+
+    void PoseHand(PoseEditor& editor, const ArmBones& arm, const HandPlacement& placement, const Pose& rest)
+    {
         // The hand's frame (see PrepareArm): along the fingers, across them, and palm-or-back.
         const Vector3 along = Vector3Normalize(placement.fingers);
         const Vector3 palm = Vector3Normalize(Flatten(placement.palm, along));

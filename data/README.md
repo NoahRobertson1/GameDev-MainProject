@@ -42,9 +42,10 @@ Scatter rules place trees, rocks, logs, stumps and ferns from the region's fixed
 * `spacing`: the minimum distance between objects of the same rule. `footprint` is the radius other rules keep clear of.
 * `layerWeights`: how much each terrain layer suits the rule (forest floor, grass, mud, rock).
 * `maxSlope`: the steepest ground allowed, as rise per metre. `minSlope`: the flattest (rock faces want steep ground). `faceDownhill`: the model's front (+Z) is turned to look down the slope and its foot stands on the ground under its front, so a rock face is set into a bank and faces out of it.
+* `area`: `[x, z, radius]`, only within that circle (thinning out over the last `areaBlend` metres, 15 by default): a stand of old trees, a thicket. `first`: placed before every rule without it, wherever it is in the list, so it takes the ground it wants and the ordinary forest fills in round it (the sample region's "old wood", the Stalker's ground, is five such rules; the generator's `painting.woods`, a list of `[x, z, radius]`, keeps meadow out of it).
 * `scale`: the random size range. `sink` pushes objects into the ground (more on slopes), so nothing floats. `baseRadius` is the spread of an object's base (a tree's roots): it rests on the lowest ground under that circle, so no side hangs in the air on a slope. `alignToGround` tilts objects to follow the slope.
 
-Nothing is placed on roads, in water (wetlands and rivers), or inside a location's `clearRadius`. Models get their collider from `assets.json`, scaled with the object.
+Nothing is placed on roads, in water (wetlands and rivers), or inside a location's `clearRadius`. Models get their collider from `assets.json`, scaled with the object. A model there may also have a `screen` (`radius`, `height`): thick enough to hide someone behind it though it stops nobody and no bullet (bushes, young firs). The Stalker counts these as hiding places and as blocking its view; scavengers' sight does not use them yet.
 
 ## Grass
 
@@ -102,7 +103,7 @@ A model's `collider` only stops characters. Bullets (and other rays) hit the mod
 * `voices`: how many copies of each clip can play at once.
 * `duckAmbience`: how far (0–1) the ambience dips when the sound is heard at full volume, as ears do after a gunshot. It comes back over `duckRecovery` seconds (set once, at the top of the file). Quieter, more distant plays dip it less.
 
-`ambience` lists looping background sounds (`file`, `volume`): the summer birdsong, kept low, and running water. One with an `emitter` is heard only near wherever the game says that emitter is: `river` (the nearest of a river's course) or `waterfall` (the nearest fall), at full volume within `nearDistance` metres and gone `range` metres beyond, from its side. `ambientEvents` lists sounds that happen now and then (at the moment only the gusts of wind):
+`ambience` lists looping background sounds (`file`, `volume`): the summer birdsong, kept low, and running water. One with an `emitter` is heard only near wherever the game says that emitter is: `river` (the nearest of a river's course) or `waterfall` (the nearest fall), at full volume within `nearDistance` metres and gone `range` metres beyond, from its side. `stalked` and `attacked` are wherever you are while the Stalker is about, or coming at you (your own heartbeat); `fade` is how fast such a loop comes up and dies away (volumes per second, 1.5 by default). `ambientEvents` lists sounds that happen now and then (at the moment only the gusts of wind):
 
 * `sound`: one of the sounds above.
 * `interval`: seconds from one to the next, picked at random in this range.
