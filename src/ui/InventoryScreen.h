@@ -46,6 +46,7 @@ namespace game
         double time = 0.0;     // Seconds (any clock), for telling a double click
         bool toggle = false;   // The inventory key
         bool back = false;     // Esc: puts a document away, or closes
+        float wheel = 0.0f;    // The mouse wheel, in notches (up is positive): scrolls the slots
     };
 
     // What the player asked for, for the game to carry out.
@@ -73,7 +74,8 @@ namespace game
 
     // Where everything is on the screen: three columns, the weapons and
     // what is chosen on the left, the body in the middle, the slots on the
-    // right.
+    // right: five across, as many rows as fit, the rest reached with the
+    // mouse wheel.
     struct InventoryLayout
     {
         float scale = 1.0f;
@@ -86,7 +88,11 @@ namespace game
         Rectangle drop{};
         Vector2 body{};      // Where the body figure is drawn...
         float bodyScale = 1.0f; // ...this much bigger than BodyFigureWidth x BodyFigureHeight
-        std::vector<Rectangle> slots;
+        std::vector<Rectangle> slots; // One for each slot; those scrolled out of sight have no size
+        Rectangle grid{};    // The part of the slots that is seen...
+        int rows = 0;        // ...how many rows there are in all...
+        int visibleRows = 0; // ...how many of them are seen at once...
+        int scroll = 0;      // ...and the first of those (0: the top)
         std::vector<Rectangle> loot; // What is being searched, in a fourth column (none: nothing is)
         Rectangle help{};    // The button that shows what to do (bottom left)
         std::vector<Rectangle> columns; // All of each column: let go of a drag outside these to drop it
@@ -120,7 +126,9 @@ namespace game
         // Call between BeginDrawing() and EndDrawing().
         void Draw(const InventoryView& view) const;
 
-        static InventoryLayout Arrange(int slotCount, int lootCount, Vector2 screen);
+        // `scroll`: the first row of slots shown (kept within what there is).
+        static InventoryLayout Arrange(int slotCount, int lootCount, Vector2 screen, int scroll = 0);
+        int Scroll() const { return scroll; }
 
         // Chooses a slot (NoSlot, WeaponSlot or a slot), and reads it if it is a document.
         void Choose(int slot, bool read = false)
@@ -147,6 +155,7 @@ namespace game
         bool dragging = false;
         bool reading = false;  // The chosen document's text is shown
         bool showHelp = false; // What to do is shown
+        int scroll = 0;        // The first row of slots shown
         Vector2 mouse{ 0.0f, 0.0f };
         int lastClicked = NoSlot; // For a double click: where...
         double lastClickTime = -1.0; // ...and when

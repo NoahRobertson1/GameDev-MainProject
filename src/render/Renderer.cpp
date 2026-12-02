@@ -84,6 +84,8 @@ namespace game
     {
         const auto start = std::chrono::steady_clock::now();
         lighting = region.lighting;
+        scenery.clear();
+        sceneryWorld = nullptr;
         if (modelShader.IsValid())
         {
             for (const ModelDefinition& definition : catalogue.models)
@@ -474,9 +476,59 @@ namespace game
         EndMode3D();
     }
 
+    void Renderer::BuildScenery(const World& world)
+    {
+        constexpr float CellSize = 32.0f;
+        scenery.clear();
+        sceneryWorld = &world;
+        std::unordered_map<std::int64_t, std::size_t> cellOf;
+        world.ModelRenderables().ForEach([&](EntityID entity, const ModelRenderable& renderable) {
+            const Transform* transform = world.Transforms().Get(entity);
+            const LodModel* model = renderable.fixed ? models.Find(renderable.model) : nullptr;
+            if (transform == nullptr || model == nullptr)
+            {
+                return;
+            }
+            const auto column = static_cast<std::int64_t>(std::floor(transform->position.x / CellSize));
+            const auto row = static_cast<std::int64_t>(std::floor(transform->position.z / CellSize));
+            const auto [found, added] = cellOf.try_emplace(column * 1000003 + row, scenery.size());
+            if (added)
+            {
+                scenery.emplace_back();
+            }
+            SceneryInstance instance;
+            instance.position = transform->position;
+            instance.radius = model->boundingRadius * std::max({ transform->scale.x, transform->scale.y, transform->scale.z });
+            instance.id = renderable.model;
+            instance.model = model;
+            instance.matrix = ToMatrix(*transform);
+            instance.card = ToCardMatrix(*transform);
+            scenery[found->second].instances.push_back(instance);
+        });
+        for (SceneryCell& cell : scenery)
+        {
+            Vector3 low = cell.instances.front().position;
+            Vector3 high = low;
+            for (const SceneryInstance& instance : cell.instances)
+            {
+                low = Vector3Min(low, instance.position);
+                high = Vector3Max(high, instance.position);
+            }
+            cell.centre = Vector3Scale(Vector3Add(low, high), 0.5f);
+            for (const SceneryInstance& instance : cell.instances)
+            {
+                cell.radius = std::max(cell.radius, Vector3Distance(cell.centre, instance.position) + instance.radius);
+            }
+        }
+    }
+
     void Renderer::CollectInstances(const World& world, const Frustum& frustum, Vector3 cameraPosition, bool shadows,
                                     RenderStats& stats)
     {
+        if (sceneryWorld != &world)
+        {
+            BuildScenery(world);
+        }
         for (auto& [id, batch] : batches)
         {
             for (std::vector<Matrix>& transforms : batch.byLod)
@@ -495,29 +547,13 @@ namespace game
         const ShadowSettings& shadowSettings = shadowMap.Settings();
         const float shadowReach = shadowSettings.coverage * (0.75f + shadowSettings.forwardShift);
 
-        world.ModelRenderables().ForEach([&](EntityID entity, const ModelRenderable& renderable) {
-            const Transform* transform = world.Transforms().Get(entity);
-            if (transform == nullptr)
-            {
-                return;
-            }
-
-            const LodModel* model = models.Find(renderable.model);
-            if (model == nullptr)
-            {
-                if (reportedMissing.insert(renderable.model).second)
-                {
-                    Log::Warning("No model loaded for id {:#010x}; instances will be skipped", renderable.model);
-                }
-                return;
-            }
-
-            const float scale = std::max({ transform->scale.x, transform->scale.y, transform->scale.z });
-            const float radius = model->boundingRadius * scale;
-            const float distance = Vector3Distance(transform->position, cameraPosition);
-            const auto ownLimit = drawDistances.find(renderable.model);
+        // One copy of a model: into its batch if it is in view, and among the shadow casters if near enough.
+        // `matrix` and `card` are only called for what is drawn.
+        const auto collect = [&](ModelId id, const LodModel* model, Vector3 position, float radius, const auto& matrixOf, const auto& cardOf) {
+            const float distance = Vector3Distance(position, cameraPosition);
+            const auto ownLimit = drawDistances.find(id);
             const float drawDistance = ownLimit != drawDistances.end() ? std::min(ownLimit->second, view.viewDistance) : view.viewDistance;
-            const bool visible = distance - radius <= drawDistance && frustum.ContainsSphere(transform->position, radius);
+            const bool visible = distance - radius <= drawDistance && frustum.ContainsSphere(position, radius);
             const bool caster = shadows && model->castsShadows && distance - radius <= std::min(shadowReach, drawDistance);
             if (!visible && !caster)
             {
@@ -525,16 +561,16 @@ namespace game
                 return;
             }
 
-            ModelBatch& batch = batches[renderable.model];
+            ModelBatch& batch = batches[id];
             batch.byLod.resize(model->levels.size());
-            const Matrix matrix = ToMatrix(*transform);
+            const Matrix matrix = matrixOf();
 
             if (visible)
             {
-                const auto impostor = impostorDistances.find(renderable.model);
+                const auto impostor = impostorDistances.find(id);
                 if (impostor != impostorDistances.end() && lodMode == LodMode::Auto && distance > impostor->second)
                 {
-                    batch.impostors.push_back(ToCardMatrix(*transform));
+                    batch.impostors.push_back(cardOf());
                     ++stats.impostors;
                 }
                 else
@@ -553,12 +589,55 @@ namespace game
 
             if (caster)
             {
-                batch.casterPositions.push_back(transform->position);
+                batch.casterPositions.push_back(position);
                 batch.casterRadii.push_back(radius);
                 batch.casterDistances.push_back(distance);
                 batch.casterTransforms.push_back(matrix);
             }
+        };
+
+        // What can move or go (doors, lids, things lying about): each one, every frame.
+        world.ModelRenderables().ForEach([&](EntityID entity, const ModelRenderable& renderable) {
+            if (renderable.fixed)
+            {
+                return;
+            }
+            const Transform* transform = world.Transforms().Get(entity);
+            if (transform == nullptr)
+            {
+                return;
+            }
+
+            const LodModel* model = models.Find(renderable.model);
+            if (model == nullptr)
+            {
+                if (reportedMissing.insert(renderable.model).second)
+                {
+                    Log::Warning("No model loaded for id {:#010x}; instances will be skipped", renderable.model);
+                }
+                return;
+            }
+            const float scale = std::max({ transform->scale.x, transform->scale.y, transform->scale.z });
+            collect(renderable.model, model, transform->position, model->boundingRadius * scale,
+                    [&] { return ToMatrix(*transform); }, [&] { return ToCardMatrix(*transform); });
         });
+
+        // The fixed scenery: only the cells within reach of the camera.
+        const float reach = std::max(view.viewDistance, shadows ? shadowReach : 0.0f);
+        for (const SceneryCell& cell : scenery)
+        {
+            const float distance = Vector3Distance(cell.centre, cameraPosition) - cell.radius;
+            if (distance > reach || (!(shadows && distance <= shadowReach) && !frustum.ContainsSphere(cell.centre, cell.radius)))
+            {
+                stats.culledInstances += static_cast<int>(cell.instances.size());
+                continue;
+            }
+            for (const SceneryInstance& instance : cell.instances)
+            {
+                collect(instance.id, instance.model, instance.position, instance.radius, [&] { return instance.matrix; },
+                        [&] { return instance.card; });
+            }
+        }
 
         // Spent cases: too small to cast a shadow the shadow map could show.
         for (const SpentCase& spent : world.SpentCases())

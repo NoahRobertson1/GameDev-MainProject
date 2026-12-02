@@ -122,6 +122,25 @@ namespace game
             std::vector<Matrix> shadowCards;
         };
 
+        // The region's fixed scenery (ModelRenderable::fixed), sorted into
+        // square cells so that only the cells near the camera are looked at.
+        struct SceneryInstance
+        {
+            Vector3 position{};
+            float radius = 0.0f;
+            ModelId id = 0;
+            const LodModel* model = nullptr;
+            Matrix matrix{};
+            Matrix card{}; // Standing upright, for when it is drawn as an impostor
+        };
+        struct SceneryCell
+        {
+            Vector3 centre{};
+            float radius = 0.0f; // Of a sphere holding everything in it
+            std::vector<SceneryInstance> instances;
+        };
+        void BuildScenery(const World& world);
+
         void CollectInstances(const World& world, const Frustum& frustum, Vector3 cameraPosition, bool shadows, RenderStats& stats);
         void DrawShadowPass(const World& world, const Camera3D& camera, std::span<const CharacterDraw> characters,
                             const ViewModelPose* held, RenderStats& stats);
@@ -168,5 +187,8 @@ namespace game
         // Per-frame scratch space, kept between frames to avoid reallocating.
         std::unordered_map<ModelId, ModelBatch> batches;
         std::unordered_set<ModelId> reportedMissing;
+
+        std::vector<SceneryCell> scenery;
+        const World* sceneryWorld = nullptr; // Whose scenery it is; none until first drawn
     };
 }

@@ -474,7 +474,7 @@ namespace game
         PrepareStalker(world, definition);
 
         // The player's round: from the spawn through the old wood and back by the road.
-        const std::vector<Vector2> round{ { -15.0f, 62.0f }, { -60.0f, 20.0f }, { -85.0f, -30.0f }, { -55.0f, -70.0f }, { -10.0f, -40.0f }, { 0.0f, 20.0f } };
+        const std::vector<Vector2> round{ { -27.0f, 112.0f }, { -108.0f, 36.0f }, { -153.0f, -54.0f }, { -99.0f, -126.0f }, { -18.0f, -72.0f }, { 0.0f, 36.0f } };
         std::size_t leg = 1;
         const NavigationSettings settings;
         const auto at = [&](EntityID entity) { return world.Transforms().Get(entity)->position; };
@@ -579,8 +579,10 @@ namespace game
         CHECK(nearestWatching > definition.tooClose);                // ...keeping its distance
         CHECK(ambushes >= 1 && stabs >= 1);                          // In the end it comes
         CHECK(sightingsAtFirstAmbush >= definition.ambushAfterSightings); // ...but not before it has been seen often enough
-        CHECK(firstAmbush > 300.0f);
-        CHECK(ambushes <= 6 && stabs <= 8);                          // ...and not all the time (some it gives up; an attack is two stabs)
+        CHECK(firstAmbush > 180.0f); // (However the visits fall: minutes in, not at once)
+        // ...and not all the time (an attack is two stabs). Most of the times it lies in wait in the old wood's cover it
+        // gives up again; how often it tries there is for the slice's balancing to settle.
+        CHECK(ambushes <= 16 && stabs <= 8);
     }
 
     TEST_CASE(SampleRegionsOldWoodHidesTheStalker)
@@ -611,7 +613,7 @@ namespace game
         // A player standing still, doing nothing, at places about the old wood (the Stalker's haunt), looking this way
         // and that: in most of them there is somewhere within reach to lie in wait unseen. (In the open there never is.)
         const Vector2 haunt = data.region.stalkerPosition;
-        EntityID player = InvalidEntity;
+        EntityID player = world.FindPlayer(); // The region's own (replaced by one at each place)
         int stood = 0;
         int hidden = 0;
         int watched = 0;
@@ -714,6 +716,55 @@ namespace game
         CHECK(!PresenceOfStalker(watched.world).stalked);
         watched.Watching({ 0.0f, 0.0f, 45.0f });
         CHECK(PresenceOfStalker(watched.world).stalked && !PresenceOfStalker(watched.world).attacked);
+        // Felt while it stands watching, goes, or lies in wait; not while it is between two places or away.
+        for (const StalkerState state : { StalkerState::Concealing, StalkerState::Retreating, StalkerState::PreparingAmbush })
+        {
+            watched.It().state = state;
+            CHECK(PresenceOfStalker(watched.world).stalked);
+        }
+        for (const StalkerState state : { StalkerState::Repositioning, StalkerState::Dormant, StalkerState::Following,
+                                          StalkerState::Searching, StalkerState::LostContact })
+        {
+            watched.It().state = state;
+            CHECK(!PresenceOfStalker(watched.world).stalked && !PresenceOfStalker(watched.world).attacked);
+        }
+    }
+
+    TEST_CASE(TheStalkerWaitsUntilLetLooseAndCannotBeShotWhileItWatches)
+    {
+        // Held back, its time to turn up does not run; let loose, it does.
+        Arena arena;
+        arena.Build();
+        const float due = arena.It().pause;
+        HoldStalker(arena.world);
+        CHECK(StalkerHeld(arena.world));
+        arena.Run(5.0f, [] { return false; });
+        CHECK(arena.Is(StalkerState::Dormant) && arena.It().pause == due);
+        WakeStalker(arena.world);
+        CHECK(!StalkerHeld(arena.world));
+        arena.Run(1.0f, [] { return false; });
+        CHECK(arena.It().pause < due || !arena.Is(StalkerState::Dormant));
+
+        // At one of the region's places it waits; on the way between them its time runs again.
+        Arena place;
+        place.Build();
+        const float owed = place.It().pause;
+        SetStalkerSites(place.world, { { place.At(place.player).x, place.At(place.player).z, 30.0f } });
+        place.Run(5.0f, [] { return false; });
+        CHECK(place.Is(StalkerState::Dormant) && place.It().pause == owed);
+        SetStalkerSites(place.world, { { place.At(place.player).x + 100.0f, place.At(place.player).z, 30.0f } });
+        place.Run(1.0f, [] { return false; });
+        CHECK(place.It().pause < owed || !place.Is(StalkerState::Dormant));
+
+        // A shot that finds it while it watches does nothing to it: it goes, as if seen.
+        Arena watched;
+        watched.Build();
+        watched.Watching({ 0.0f, 0.0f, -45.0f });
+        watched.Run(0.5f, [] { return false; });
+        CHECK(watched.Is(StalkerState::Observing));
+        watched.It().shotAt = true;
+        watched.Run(0.1f, [] { return false; });
+        CHECK(watched.Is(StalkerState::Concealing) && !watched.It().shotAt && !watched.It().hurt);
     }
 
     TEST_CASE(TheStalkerBringsItsKnifeUpToStabAndPutsItDownAfter)

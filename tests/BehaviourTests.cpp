@@ -341,12 +341,12 @@ namespace game
     TEST_CASE(ScavengersCallOutWhereThePlayerIsAndComeToEachOthersShots)
     {
         // One sees the player; its mate 20 m away faces away behind a wall; a third of the
-        // group is 200 m off; and a stranger (of no group of theirs) stands by the mate.
+        // group is 180 m off; and a stranger (of no group of theirs) stands by the mate.
         Arena arena;
         CreatePlayer(arena.world, { 0.0f, 0.0f, 20.0f }, 0.0f);
         const EntityID watcher = AddScavenger(arena.world, { 0.0f, 0.0f, 0.0f }, 0.0f);
         const EntityID mate = AddScavenger(arena.world, { 20.0f, 0.0f, 0.0f }, 3.14159265f);
-        const EntityID far = AddScavenger(arena.world, { 0.0f, 0.0f, -200.0f }, 3.14159265f);
+        const EntityID far = AddScavenger(arena.world, { 0.0f, 0.0f, -180.0f }, 3.14159265f);
         AddBox(arena.world, { 20.0f, 1.5f, 3.0f }, { 6.0f, 3.0f, 0.3f });
         const EntityID stranger = AddScavenger(arena.world, { 22.0f, 0.0f, 0.0f }, 3.14159265f);
         const EntityID three[]{ watcher, mate, far };
@@ -370,7 +370,7 @@ namespace game
         const Perception& heard = *arena.world.Perceptions().Get(far);
         CHECK(heard.level == Awareness::Alert);
         // Somewhere round the shooter: no more than that is known of where the player is.
-        CHECK(Vector3Distance(heard.known.position, { 0.0f, 0.0f, 0.0f }) < 0.12f * 200.0f + heard.definition.teammateShotError + 1.0f);
+        CHECK(Vector3Distance(heard.known.position, { 0.0f, 0.0f, 0.0f }) < 0.12f * 180.0f + heard.definition.teammateShotError + 1.0f);
         CHECK(heard.known.error > heard.definition.teammateShotError);
     }
 
@@ -558,7 +558,13 @@ namespace game
         }
         World world;
         BuildRegion(world, data.region, data.catalogue, data.terrain, PracticeTargetDefinition{});
-        const EntityID player = CreatePlayer(world, { 6.0f, data.terrain.Height(6.0f, 14.0f), 14.0f }, 0.0f);
+        const EntityID player = world.FindPlayer(); // The region's own, moved there from where they begin
+        Vector2 yard{};
+        for (const LocationPlacement& placement : data.region.locations)
+        {
+            yard = placement.file == "locations/farmhouse.json" ? Vector2{ placement.position.x - 18.0f, placement.position.y - 6.0f } : yard;
+        }
+        world.Transforms().Get(player)->position = { yard.x, data.terrain.Height(yard.x, yard.y), yard.y };
         PrepareScavengers(world, Enemies(), Rifle());
         world.Brains().ForEach([&](EntityID entity, const Brain&) { world.BodyHealths().Set(entity, MakeBodyHealth(HealthData())); });
         CollisionWorld collision;
@@ -566,8 +572,8 @@ namespace game
         collision.Rebuild(world);
         NavGrid grid;
         grid.Build(world, collision, data.region.playableMin, data.region.playableMax, NavigationSettings{});
-        // Four at the camp, two at the farmhouse; two at the petrol station, four at the checkpoint, three at the logging camp.
-        CHECK(world.Brains().Size() == 15 && world.Groups().Size() == 5);
+        // Four at the camp, two at the farmhouse; two at the petrol station, six at the checkpoint, three at the logging camp.
+        CHECK(world.Brains().Size() == 17 && world.Groups().Size() == 5);
 
         struct Watch
         {

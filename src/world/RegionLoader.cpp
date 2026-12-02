@@ -68,10 +68,14 @@ namespace game
             {
                 object.type = LocationObjectType::Rest;
             }
+            else if (type == "interior")
+            {
+                object.type = LocationObjectType::Interior;
+            }
             else if (!context.Failed())
             {
                 context.Fail(Join(path, "type"),
-                             "expected \"box\", \"model\", \"door\", \"container\", \"target\", \"character\", \"item\" or \"rest\"");
+                             "expected \"box\", \"model\", \"door\", \"container\", \"target\", \"character\", \"item\", \"rest\" or \"interior\"");
                 return;
             }
             object.id = reader.String("id", {});
@@ -103,6 +107,8 @@ namespace game
             object.walkRadius = reader.Number("walkRadius", object.walkRadius);
             object.walkSpeed = reader.Number("walkSpeed", object.walkSpeed);
             object.crouched = reader.Boolean("crouched", object.crouched);
+            object.dead = reader.Boolean("dead", object.dead);
+            object.lock = reader.String("lock", {});
             object.armed = reader.Boolean("armed", object.armed);
             object.patrol = reader.Points("patrol");
             object.run = reader.Boolean("run", object.run);
@@ -319,6 +325,18 @@ namespace game
                 ObjectReader spawn(*spawnValue, "spawn", context);
                 region.spawnPosition = spawn.Vec2("position", region.spawnPosition, true);
                 region.spawnYaw = spawn.Angle("yaw", region.spawnYaw);
+            }
+
+            if (const Json* exitValue = root.Find("exit"))
+            {
+                ObjectReader exit(*exitValue, "exit", context);
+                region.hasExit = true;
+                region.exitPosition = exit.Vec2("position", region.exitPosition, true);
+                region.exitRadius = exit.Number("radius", region.exitRadius);
+                if (!context.Failed() && region.exitRadius <= 0.0f)
+                {
+                    context.Fail("exit.radius", "must be positive");
+                }
             }
 
             if (const Json* stalkerValue = root.Find("stalker"))

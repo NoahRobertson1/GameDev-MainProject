@@ -115,12 +115,65 @@ namespace game
         }
     }
 
+    std::optional<float> CompassOffset(float heading, float bearing, float span, float halfWidth)
+    {
+        const float turn = std::remainder(bearing - heading, 360.0f); // -180..180: right of the way faced is positive
+        if (std::fabs(turn) > span)
+        {
+            return std::nullopt;
+        }
+        return turn / span * halfWidth;
+    }
+
     void Hud::Draw(const std::string& prompt, const std::string& interactKey, const HudStatus& status) const
     {
         const int centreX = GetScreenWidth() / 2;
         const int centreY = GetScreenHeight() / 2;
 
         DrawEdgeGlow(BleedingColor, 0.45f * damageFlash * damageFlash);
+
+        if (status.heading >= 0.0f)
+        {
+            // The compass: a strip along the top showing what lies 70 degrees to each side of the way
+            // faced, a tick every 15 degrees, a letter at each of the eight points, fading at its ends.
+            constexpr float Span = 70.0f;
+            constexpr float HalfWidth = 190.0f;
+            constexpr int Top = 16;
+            constexpr int LetterSize = 18;
+            constexpr int SmallLetterSize = 13;
+            // A dark band behind it, fading out to each side, so that it reads against a bright sky.
+            const int bandHalf = static_cast<int>(HalfWidth) + 30;
+            const Color dark{ 0, 0, 0, 95 };
+            const Color clear{ 0, 0, 0, 0 };
+            DrawRectangleGradientH(centreX - bandHalf, Top - 5, bandHalf, LetterSize + 16, clear, dark);
+            DrawRectangleGradientH(centreX, Top - 5, bandHalf, LetterSize + 16, dark, clear);
+            static constexpr std::array<const char*, 8> Points{ "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+            for (int bearing = 0; bearing < 360; bearing += 15)
+            {
+                const std::optional<float> offset = CompassOffset(status.heading, static_cast<float>(bearing), Span, HalfWidth);
+                if (!offset)
+                {
+                    continue;
+                }
+                const float fade = std::clamp((1.0f - std::fabs(*offset) / HalfWidth) * 3.0f, 0.0f, 1.0f);
+                const int x = centreX + static_cast<int>(std::lround(*offset));
+                if (bearing % 45 == 0)
+                {
+                    const bool cardinal = bearing % 90 == 0;
+                    const char* letter = Points[static_cast<std::size_t>(bearing / 45)];
+                    const int size = cardinal ? LetterSize : SmallLetterSize;
+                    const auto alpha = static_cast<unsigned char>((cardinal ? 255.0f : 200.0f) * fade);
+                    DrawShadowedText(letter, x - MeasureUiText(letter, size) / 2, Top + (LetterSize - size) / 2, size,
+                                     Color{ PromptColor.r, PromptColor.g, PromptColor.b, alpha });
+                }
+                else
+                {
+                    DrawRectangle(x, Top + 6, 1, 7, Color{ PromptColor.r, PromptColor.g, PromptColor.b, static_cast<unsigned char>(160.0f * fade) });
+                }
+            }
+            // The way faced: a small mark under the middle of the strip.
+            DrawRectangle(centreX - 1, Top + LetterSize + 3, 2, 6, Color{ PromptColor.r, PromptColor.g, PromptColor.b, 235 });
+        }
 
         // A small dot: enough to aim at things without cluttering the view.
         // Aiming uses the rifle's own sights instead.
@@ -288,6 +341,49 @@ namespace game
                            static_cast<int>(bounds.y + (bounds.height - static_cast<float>(size)) * 0.5f), size, PromptColor);
             }
         }
+    }
+
+    void Hud::DrawEscapeScreen(const EscapeScreen& escape) const
+    {
+        const auto phase = [&](float from, float to) {
+            const float t = std::clamp((escape.secondsSince - from) / (to - from), 0.0f, 1.0f);
+            return t * t * (3.0f - 2.0f * t);
+        };
+        const int width = GetScreenWidth();
+        const int height = GetScreenHeight();
+        DrawRectangle(0, 0, width, height, WithAlpha(BLACK, phase(0.0f, 2.5f)));
+        const float text = phase(2.0f, 3.0f);
+        if (text <= 0.0f)
+        {
+            return;
+        }
+        const float scale = static_cast<float>(height) / 720.0f;
+        int y = static_cast<int>(static_cast<float>(height) * 0.36f);
+        const auto centred = [&](const std::string& line, int size, Color color) {
+            DrawShadowedText(line.c_str(), (width - MeasureUiText(line.c_str(), size)) / 2, y, size, WithAlpha(color, text));
+            y += size + static_cast<int>(12.0f * scale);
+        };
+        centred("YOU GOT OUT", static_cast<int>(56.0f * scale), Color{ 214, 208, 190, 255 });
+        const int seconds = static_cast<int>(escape.secondsTaken);
+        centred(std::format("{}:{:02}", seconds / 60, seconds % 60), static_cast<int>(18.0f * scale), Color{ 170, 166, 158, 255 });
+        if (escape.secondsSince >= DeathButtonsAfter)
+        {
+            const Rectangle bounds = EscapeButton({ static_cast<float>(width), static_cast<float>(height) });
+            const int size = static_cast<int>(20.0f * scale);
+            const bool hovered = CheckCollisionPointRec(escape.mouse, bounds);
+            DrawRectangleRec(bounds, hovered ? Color{ 78, 96, 70, 230 } : Color{ 44, 52, 46, 200 });
+            DrawRectangleLinesEx(bounds, 1.0f, Color{ 120, 130, 110, 200 });
+            const char* label = "Main menu";
+            DrawUiText(label, static_cast<int>(bounds.x + (bounds.width - static_cast<float>(MeasureUiText(label, size))) * 0.5f),
+                       static_cast<int>(bounds.y + (bounds.height - static_cast<float>(size)) * 0.5f), size, PromptColor);
+        }
+    }
+
+    Rectangle Hud::EscapeButton(Vector2 screen)
+    {
+        const float scale = screen.y / 720.0f;
+        const float width = 180.0f * scale;
+        return { (screen.x - width) * 0.5f, screen.y * 0.82f, width, 40.0f * scale };
     }
 
     Rectangle Hud::DeathButton(int index, Vector2 screen)

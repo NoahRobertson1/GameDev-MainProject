@@ -20,6 +20,8 @@
     "clearRadius": 19,
 
     "objects": [
+        // Indoors: the kiosk (the game is saved on coming in; see "interior" in data/README.md).
+        { "type": "interior", "id": "kiosk", "position": [ -1.0, 0.15, -6.5 ], "size": [ 7.6, 3.0, 4.6 ] },
         { "type": "model", "model": "gas_station", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
 
         // ---- What is solid: invisible boxes matching the model (written out by its build

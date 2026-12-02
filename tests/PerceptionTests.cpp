@@ -259,11 +259,16 @@ namespace game
         Watch(world, collision, 0.2f, [] { return false; });
         CHECK(Of(world, scavenger).level == Awareness::Unaware);
 
-        // A gunshot 300 m off: alerted, knowing roughly where.
+        // A gunshot 300 m off is heard, and no more: uneasy, not knowing where to go.
         world.EmitNoise(NoiseKind::Gunshot, { 0.0f, 1.6f, 300.0f }, 700.0f, player);
         Watch(world, collision, 0.2f, [] { return false; });
+        CHECK(Of(world, scavenger).level == Awareness::Suspicious && !Of(world, scavenger).knowsWhere);
+
+        // One 150 m off: alerted, knowing roughly where.
+        world.EmitNoise(NoiseKind::Gunshot, { 0.0f, 1.6f, 150.0f }, 700.0f, player);
+        Watch(world, collision, 0.2f, [] { return false; });
         CHECK(Of(world, scavenger).level == Awareness::Alert && Of(world, scavenger).knowsWhere);
-        CHECK(Vector3Distance(Of(world, scavenger).known.position, { 0.0f, 1.6f, 300.0f }) <= Senses().heardError * 300.0f + 1.0f);
+        CHECK(Vector3Distance(Of(world, scavenger).known.position, { 0.0f, 1.6f, 150.0f }) <= Senses().heardError * 150.0f + 1.0f);
 
         // It remembers for a while, then calms down.
         Watch(world, collision, Senses().memory * 0.5f, [] { return false; });
@@ -295,11 +300,11 @@ namespace game
     TEST_CASE(ScavengersCanBeMadeToForgetThePlayer)
     {
         World world;
-        const EntityID player = CreatePlayer(world, { 0.0f, 0.0f, 300.0f }, 0.0f);
+        const EntityID player = CreatePlayer(world, { 0.0f, 0.0f, 150.0f }, 0.0f);
         const EntityID scavenger = AddScavenger(world, { 0.0f, 0.0f, 0.0f }, 0.0f);
         CollisionWorld collision;
         collision.Rebuild(world);
-        world.EmitNoise(NoiseKind::Gunshot, { 0.0f, 1.6f, 300.0f }, 700.0f, player);
+        world.EmitNoise(NoiseKind::Gunshot, { 0.0f, 1.6f, 150.0f }, 700.0f, player);
         Watch(world, collision, 0.2f, [] { return false; });
         CHECK(Of(world, scavenger).level == Awareness::Alert);
 
@@ -308,7 +313,7 @@ namespace game
         CHECK(Of(world, scavenger).level == Awareness::Unaware && !Of(world, scavenger).knowsWhere);
 
         // It still hears what comes after.
-        world.EmitNoise(NoiseKind::Gunshot, { 0.0f, 1.6f, 300.0f }, 700.0f, player);
+        world.EmitNoise(NoiseKind::Gunshot, { 0.0f, 1.6f, 150.0f }, 700.0f, player);
         Watch(world, collision, 0.2f, [] { return false; });
         CHECK(Of(world, scavenger).level == Awareness::Alert);
     }

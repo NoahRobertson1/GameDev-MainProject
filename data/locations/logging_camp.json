@@ -20,6 +20,8 @@
     "clearRadius": 18,
 
     "objects": [
+        // Indoors: the cabin (the game is saved on coming in; see "interior" in data/README.md).
+        { "type": "interior", "id": "cabin", "position": [ -6.5, 0.15, 5.0 ], "size": [ 4.8, 2.4, 3.3 ] },
         { "type": "model", "model": "logging_camp", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
 
         // ---- What is solid: invisible boxes matching the model (written out by its build
@@ -105,9 +107,12 @@
 
         // ---- Left lying about: the foreman's letter and a knife on the cabin's table, the rifle
         // glass he left up in the high seat, tea in the shed, things by the fire
+        { "type": "item", "item": "note_cutting", "position": [ -6.6, 0.86, -3.7 ], "yaw": 15 },
+        // The key to the loggers' gate in the army's fence, on the cabin's table.
+        { "type": "item", "item": "key_loggers_gate", "position": [ -6.6, 0.91, 6.25 ], "yaw": 140 },
         { "type": "item", "item": "note_logging", "position": [ -7.1, 0.91, 6.3 ], "yaw": 20 },
         { "type": "item", "item": "knife", "position": [ -6.5, 0.91, 6.05 ], "yaw": 110 },
-        { "type": "item", "item": "scope_4x", "position": [ 11.2, 2.4, 0.95 ], "yaw": 40 },
+        { "type": "item", "item": "ammo_792", "quantity": 5, "position": [ 11.2, 2.4, 0.95 ], "yaw": 40 },
         { "type": "item", "item": "thermos", "position": [ -5.0, 0.86, -3.5 ] },
         { "type": "item", "item": "canned_fish", "position": [ 2.9, 0.0, 0.6 ], "yaw": 40 },
         { "type": "item", "item": "water_jug", "position": [ -3.5, 0.0, 5.9 ], "yaw": 30 },

@@ -1,0 +1,25 @@
+// In the old wood, where the Stalker keeps: a chair carried a long way from
+// anywhere, set down facing the farm, with a knife stood in a stump beside
+// it and things that belonged to other people laid out in a row.
+//
+// Positions are in metres relative to the location's origin (the chair);
+// +Z is the way the chair faces.
+{
+    "name": "The seat",
+    "flattenRadius": 0,
+    "flattenBlend": 0,
+    "clearRadius": 2,
+
+    "objects": [
+        { "type": "model", "model": "plastic_chair", "position": [ 0.0, 0.0, 0.0 ], "yaw": 0, "solid": false, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ 0.9, 0.0, 0.1 ], "scale": 0.6, "onGround": true },
+        // The loggers' axe, and what was taken from others: flasks, a notepad, tins, in a row at its feet.
+        { "type": "model", "model": "wooden_axe", "position": [ -0.8, 0.0, 0.2 ], "yaw": 90, "solid": false, "onGround": true },
+        { "type": "model", "model": "thermos", "position": [ -0.6, 0.0, 1.1 ], "solid": false, "onGround": true },
+        { "type": "model", "model": "thermos", "position": [ -0.3, 0.0, 1.1 ], "solid": false, "onGround": true },
+        { "type": "model", "model": "notepad", "position": [ 0.0, 0.0, 1.1 ], "solid": false, "onGround": true },
+        { "type": "model", "model": "can_beans", "position": [ 0.3, 0.0, 1.1 ], "solid": false, "onGround": true },
+        { "type": "model", "model": "can_fish", "position": [ 0.6, 0.0, 1.1 ], "solid": false, "onGround": true },
+        { "type": "model", "model": "bandage_roll", "position": [ 0.9, 0.0, 1.1 ], "solid": false, "onGround": true }
+    ]
+}

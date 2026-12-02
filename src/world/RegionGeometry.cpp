@@ -45,6 +45,13 @@ namespace game
         }
     }
 
+    bool AtExit(const RegionDefinition& region, Vector3 position)
+    {
+        const float dx = position.x - region.exitPosition.x;
+        const float dz = position.z - region.exitPosition.y;
+        return region.hasExit && dx * dx + dz * dz <= region.exitRadius * region.exitRadius;
+    }
+
     std::vector<Vector2> RoadCentreLine(const RoadDefinition& road, float step)
     {
         const std::vector<Vector2>& p = road.points;

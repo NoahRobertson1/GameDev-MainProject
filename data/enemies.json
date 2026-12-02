@@ -35,6 +35,13 @@
         "footstepSuspicion": 0.6,
         "doorSuspicion": 0.7,
         "heardError": 0.12,
+        // A shot carries a long way (see shotNoiseRadius in weapons.json), but
+        // only within gunshotAlertRange metres does it alert them and bring
+        // them; further off it is shooting somewhere, and only makes them
+        // uneasy. The sample region keeps its guarded places further apart
+        // than this.
+        "gunshotAlertRange": 200,
+        "distantShotSuspicion": 0.4,
         // What it knows of where you are is an estimate that gets less sure:
         // off by up to its error when learned (nothing when seen, 12% of the
         // distance when heard, toldError more when told by another), plus
@@ -180,9 +187,11 @@
     "stalker": {
         "viewAngle": 70,
         "unseenClarity": 0.03,
+        // (Its time to turn up runs only while you are on the way between
+        // places: at one of the region's places, or near it, it waits.)
         "firstAppearance": 60,
-        "absenceMin": 90,
-        "absenceMax": 240,
+        "absenceMin": 60,
+        "absenceMax": 150,
         "awayDistance": 150,
         "watchDistanceMin": 40,
         "watchDistanceMax": 52,
@@ -197,8 +206,10 @@
 
         // Ambush. When it would next turn up it weighs an ambush instead,
         // but only once you have seen it (and it has left) ambushAfterSightings
-        // times since its last attack, attackCooldown seconds after that
-        // attack, and with no scavenger alive within witnessDistance of you.
+        // times since its last attack, or it has come and gone
+        // ambushAfterVisits times whether you saw it or not; attackCooldown
+        // seconds after that attack; and with no scavenger alive within
+        // witnessDistance of you.
         // It looks for somewhere ambushDistanceMin to ambushDistanceMax
         // metres from you (or beside the way you are walking) that you cannot
         // see: hidden behind something (concealment 1), or failing that right
@@ -208,7 +219,8 @@
         // more it sets the ambush: so from cover whenever there is some, and
         // from behind in the open only when you are busy or running.
         "attackCooldown": 420,
-        "ambushAfterSightings": 3,
+        "ambushAfterSightings": 2,
+        "ambushAfterVisits": 0,
         "witnessDistance": 40,
         "ambushDistanceMin": 9,
         "ambushDistanceMax": 16,

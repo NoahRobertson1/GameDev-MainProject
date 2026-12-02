@@ -469,7 +469,9 @@ namespace game
             saved.pause = away ? stalker.pause
                                : stalker.attacked ? std::max(definition.absenceAfterAttack, definition.absenceMin) : definition.absenceMin;
             saved.sightings = stalker.sightings;
+            saved.visits = stalker.visits;
             saved.hurt = stalker.hurt;
+            saved.held = stalker.held;
             saved.attacked = away && stalker.attacked;
             saved.sinceLastSeen = stalker.memory.timeSinceLastSeen;
             saved.sinceLastEncounter = stalker.memory.timeSinceLastEncounter;
@@ -844,6 +846,7 @@ namespace game
             Stalker fresh;
             fresh.definition = stalker.definition;
             fresh.blade = stalker.blade;
+            fresh.sites = std::move(stalker.sites);
             fresh.bladeGrip = stalker.bladeGrip;
             stalker = std::move(fresh);
             stalker.randomState = random;
@@ -858,7 +861,9 @@ namespace game
                 const SavedStalker& saved = *save.stalker;
                 stalker.pause = saved.pause;
                 stalker.sightings = saved.sightings;
+                stalker.visits = saved.visits;
                 stalker.hurt = saved.hurt;
+                stalker.held = saved.held;
                 stalker.attacked = saved.attacked;
                 stalker.memory.timeSinceLastSeen = static_cast<float>(saved.sinceLastSeen);
                 stalker.memory.timeSinceLastEncounter = static_cast<float>(saved.sinceLastEncounter);
@@ -1015,8 +1020,10 @@ namespace game
             const SavedStalker& stalker = *save.stalker;
             json["stalker"] = { { "pause", stalker.pause },
                                 { "sightings", stalker.sightings },
+                                { "visits", stalker.visits },
                                 { "hurt", stalker.hurt },
                                 { "attacked", stalker.attacked },
+                                { "held", stalker.held },
                                 { "sinceLastSeen", stalker.sinceLastSeen },
                                 { "sinceLastEncounter", stalker.sinceLastEncounter },
                                 { "sinceLastAttack", stalker.sinceLastAttack },
@@ -1112,8 +1119,10 @@ namespace game
                 SavedStalker stalker;
                 stalker.pause = entry.value("pause", 0.0f);
                 stalker.sightings = entry.value("sightings", 0);
+                stalker.visits = entry.value("visits", 0);
                 stalker.hurt = entry.value("hurt", false);
                 stalker.attacked = entry.value("attacked", false);
+                stalker.held = entry.value("held", false);
                 stalker.sinceLastSeen = entry.value("sinceLastSeen", 1.0e6);
                 stalker.sinceLastEncounter = entry.value("sinceLastEncounter", 1.0e6);
                 stalker.sinceLastAttack = entry.value("sinceLastAttack", 1.0e6);

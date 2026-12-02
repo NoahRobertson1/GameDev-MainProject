@@ -12,7 +12,9 @@
 
 #include <raymath.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <optional>
 #include <string>
 
@@ -386,7 +388,7 @@ namespace game
             }
             else if (group.name == "checkpoint")
             {
-                CHECK(group.members.size() == 4);
+                CHECK(group.members.size() == 6);
             }
             else
             {
@@ -398,6 +400,25 @@ namespace game
         LoadMessages messages;
         const auto enemies = LoadEnemyDefinitions(data.dataRoot, "enemies.json", messages);
         CHECK(enemies && enemies->group.shareRadius > 5.0f && messages.warnings.empty());
+
+        // The groups keep far enough apart that shooting at one does not bring the next: nobody of one group stands
+        // within a gunshot's alerting range (and some to spare, for a fight that moves about) of anybody of another.
+        if (enemies)
+        {
+            float nearest = 1.0e9f;
+            world.GroupMembers().ForEach([&](EntityID one, const GroupMember& first) {
+                world.GroupMembers().ForEach([&](EntityID other, const GroupMember& second) {
+                    if (first.group != second.group)
+                    {
+                        nearest = std::min(nearest, Vector3Distance(world.Transforms().Get(one)->position,
+                                                                    world.Transforms().Get(other)->position));
+                    }
+                });
+            });
+            std::printf("groups: the nearest two of different groups stand %.0f m apart (a shot alerts within %.0f m)\n", nearest,
+                        enemies->perception.gunshotAlertRange);
+            CHECK(nearest > enemies->perception.gunshotAlertRange + 30.0f);
+        }
         LoadMessages bad;
         CHECK(!ParseLocation(R"({ "name": "Camp", "objects": [
             { "type": "character", "model": "scavenger_a", "position": [ 0, 0, 0 ], "enemy": true, "role": "cook" } ] })", "camp.json", bad));

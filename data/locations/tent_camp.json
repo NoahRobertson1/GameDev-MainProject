@@ -1,0 +1,33 @@
+// An abandoned tent beside the loggers' cutting, behind the hill west of the
+// checkpoint: a two-man ridge tent with a cold fire in front of it, a
+// rucksack left behind, and a note for someone who never came.
+//
+// Positions are in metres relative to the location's origin (the middle of
+// the tent, at ground level); +Z is the tent's open front. The tent's model
+// is drawn as it is; an invisible box is what is solid (the back two thirds
+// of it, so that what lies in its mouth can be reached).
+{
+    "name": "Abandoned tent",
+    "flattenRadius": 4,
+    "flattenBlend": 5,
+    "clearRadius": 6,
+
+    "objects": [
+        { "type": "model", "model": "tent", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
+        { "type": "box", "position": [ 0.0, 0.5, -0.45 ], "size": [ 1.5, 1.0, 1.4 ], "visible": false },
+
+        // The fire: a ring of stones, long cold, and a log to sit on.
+        { "type": "model", "model": "boulder_01", "position": [ 0.4, 0.0, 3.4 ], "scale": 0.2, "yaw": 10, "solid": false, "onGround": true },
+        { "type": "model", "model": "boulder_01", "position": [ -0.4, 0.0, 3.45 ], "scale": 0.18, "yaw": 80, "solid": false, "onGround": true },
+        { "type": "model", "model": "boulder_01", "position": [ 0.05, 0.0, 3.85 ], "scale": 0.22, "yaw": 140, "solid": false, "onGround": true },
+        { "type": "model", "model": "boulder_01", "position": [ -0.05, 0.0, 3.0 ], "scale": 0.19, "yaw": 200, "solid": false, "onGround": true },
+        { "type": "model", "model": "dead_tree_trunk", "position": [ 2.3, 0.0, 3.6 ], "yaw": 100, "onGround": true },
+
+        // Left behind: the rucksack by the mouth of the tent, a tin and the note inside it.
+        { "type": "container", "id": "rucksack", "model": "rucksack", "position": [ 1.25, 0.0, 1.5 ], "yaw": -25, "size": [ 0.42, 0.44, 0.24 ],
+          "color": "#5c6142", "contents": [ [ "canned_fish", 1 ], [ "chocolate", 1 ], [ "bandage", 1 ], [ "ammo_792", 5 ] ], "onGround": true },
+        { "type": "item", "item": "note_tent", "position": [ 0.35, 0.02, 0.85 ], "yaw": 30 },
+        { "type": "item", "item": "canned_beans", "position": [ 0.55, 0.012, 0.5 ], "yaw": 70 },
+        { "type": "item", "item": "water_jug", "position": [ -1.3, 0.0, 1.7 ], "yaw": 40, "onGround": true }
+    ]
+}

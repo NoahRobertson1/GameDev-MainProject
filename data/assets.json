@@ -244,6 +244,45 @@
             "switchDistances": [],
             "drawDistance": 80
         },
+        // An abandoned ridge tent and a rucksack (tools/asset_pipeline/blender/build_tent.py).
+        // The tent's collision is an invisible box in the location file.
+        {
+            "name": "tent",
+            "levels": [ "models/tent/tent_lod0.gltf" ],
+            "switchDistances": []
+        },
+        {
+            // The army's perimeter fence: 4 m lengths, the gate's leaf (a door), and the keys to the gates
+            "name": "fence_panel",
+            "levels": [ "models/fence/fence_panel_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 250,
+            "collider": { "shape": "box", "size": [ 4.0, 3.9, 0.16 ], "offset": [ 0.0, 0.75, 0.0 ], "material": "metal" }
+        },
+        {
+            "name": "fence_gate",
+            "levels": [ "models/fence/fence_gate_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 250
+        },
+        {
+            "name": "gate_key",
+            "levels": [ "models/fence/gate_key_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 30
+        },
+        {
+            "name": "rucksack",
+            "levels": [ "models/tent/rucksack_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "rucksack_lid",
+            "levels": [ "models/tent/rucksack_lid_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
         // The player's rifle, drawn in first person (tools/asset_pipeline/blender/build_rifle.py).
         // The bolt and its sleeve are separate so they can be worked; none is placed in the world.
         {

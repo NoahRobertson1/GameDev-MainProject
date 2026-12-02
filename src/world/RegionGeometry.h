@@ -19,6 +19,9 @@ namespace game
     // (Catmull-Rom), sampled roughly every `step` metres.
     std::vector<Vector2> RoadCentreLine(const RoadDefinition& road, float step = 2.0f);
 
+    // Whether someone standing there has reached the region's way out.
+    bool AtExit(const RegionDefinition& region, Vector3 position);
+
     struct PolylineDistance
     {
         float distance = 0.0f; // To the nearest point on the line

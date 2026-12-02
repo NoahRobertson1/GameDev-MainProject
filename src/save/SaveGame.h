@@ -173,8 +173,10 @@ namespace game
     {
         float pause = 0.0f;              // Seconds until it turns up
         int sightings = 0;               // Times seen and left since its last attack
+        int visits = 0;                  // Times it has come and gone since then
         bool hurt = false;
         bool attacked = false;
+        bool held = false;               // Not yet let loose (the player has not been inside a building)
         double sinceLastSeen = 1.0e6;    // Seconds before the save (a great many: never)
         double sinceLastEncounter = 1.0e6;
         double sinceLastAttack = 1.0e6;

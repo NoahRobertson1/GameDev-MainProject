@@ -272,6 +272,7 @@ namespace game
             {
             case StalkerState::Dormant:
                 // The visit is over: away for a long while (longer still if it was hurt).
+                stalker.visits += stalker.visitTime > 0.0f ? 1 : 0;
                 stalker.pause = definition.absenceMin + (definition.absenceMax - definition.absenceMin) * NextRandom(stalker.randomState);
                 if (stalker.attacked)
                 {
@@ -310,6 +311,7 @@ namespace game
                 stalker.memory.timeSinceLastAttack = 0.0f;
                 stalker.attacked = true;
                 stalker.sightings = 0;
+                stalker.visits = 0;
                 stalker.strikes = 0;
                 stalker.strikeWait = 0.3f;
                 break;
@@ -325,8 +327,9 @@ namespace game
         const StalkerDefinition& definition = stalker.definition;
         const PlayerView view = ViewOfPlayer(world);
         // Its history: seen often enough since it last attacked, and that long enough ago.
-        if (!view.alive || stalker.sightings < definition.ambushAfterSightings ||
-            stalker.memory.timeSinceLastAttack < definition.attackCooldown)
+        const bool seenEnough = stalker.sightings >= definition.ambushAfterSightings;
+        const bool comeEnough = definition.ambushAfterVisits > 0 && stalker.visits >= definition.ambushAfterVisits;
+        if (!view.alive || (!seenEnough && !comeEnough) || stalker.memory.timeSinceLastAttack < definition.attackCooldown)
         {
             return std::nullopt;
         }
@@ -456,6 +459,34 @@ namespace game
         });
     }
 
+    void SetStalkerSites(World& world, const std::vector<Vector3>& sites)
+    {
+        world.Stalkers().ForEach([&](EntityID, Stalker& stalker) { stalker.sites = sites; });
+    }
+
+    void HoldStalker(World& world)
+    {
+        world.Stalkers().ForEach([](EntityID, Stalker& stalker) { stalker.held = true; });
+    }
+
+    void WakeStalker(World& world)
+    {
+        world.Stalkers().ForEach([](EntityID, Stalker& stalker) {
+            if (stalker.held)
+            {
+                stalker.held = false;
+                Log::Info("Stalker: let loose (due in {:.0f} s)", stalker.pause);
+            }
+        });
+    }
+
+    bool StalkerHeld(const World& world)
+    {
+        bool held = false;
+        world.Stalkers().ForEach([&](EntityID, const Stalker& stalker) { held = held || stalker.held; });
+        return held;
+    }
+
     StalkerPresence PresenceOfStalker(const World& world)
     {
         StalkerPresence presence;
@@ -467,7 +498,8 @@ namespace game
         }
         world.Stalkers().ForEach([&](EntityID, const Stalker& stalker) {
             presence.attacked = presence.attacked || stalker.state == StalkerState::Attacking;
-            presence.stalked = presence.stalked || (stalker.state != StalkerState::Dormant && stalker.state != StalkerState::Attacking);
+            presence.stalked = presence.stalked || stalker.state == StalkerState::Observing || stalker.state == StalkerState::Concealing ||
+                               stalker.state == StalkerState::Retreating || stalker.state == StalkerState::PreparingAmbush;
         });
         return presence;
     }
@@ -689,6 +721,16 @@ namespace game
                 stalker.hurt = true;
                 Enter(c, StalkerState::Retreating);
             }
+            // Shot at while it could not be hurt (watching, following): it goes, as if seen.
+            if (stalker.shotAt)
+            {
+                stalker.shotAt = false;
+                if (stalker.state == StalkerState::Observing || stalker.state == StalkerState::Following ||
+                    stalker.state == StalkerState::Searching)
+                {
+                    Enter(c, StalkerState::Concealing);
+                }
+            }
             // Nobody to stalk (the player dead, or being left alone): away, as soon as it can go unseen.
             if (!hunting && around && !visible)
             {
@@ -727,6 +769,17 @@ namespace game
                             Relocate(c, *far);
                         }
                     }
+                }
+                if (stalker.held && stalker.state == StalkerState::Dormant)
+                {
+                    break; // Not yet let loose
+                }
+                // It comes on the way from one place to the next: while they are at one, it waits.
+                if (std::any_of(stalker.sites.begin(), stalker.sites.end(), [&](const Vector3& site) {
+                        return std::hypot(view.feet.x - site.x, view.feet.z - site.y) < site.z;
+                    }))
+                {
+                    break;
                 }
                 stalker.pause -= deltaSeconds;
                 if (stalker.state == StalkerState::Dormant && drawn > 0.0f && stalker.pause > definition.arriveAfter)

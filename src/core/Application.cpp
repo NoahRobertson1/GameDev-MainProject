@@ -35,6 +35,7 @@
 #include "ui/UiFont.h"
 #include "world/HitMesh.h"
 #include "world/RegionBuilder.h"
+#include "world/RegionGeometry.h"
 #include "world/RegionLoader.h"
 
 #include <raylib.h>
@@ -269,7 +270,7 @@ namespace game
 
     void Application::UpdateMainMenu()
     {
-        mainMenu.SetOptions(worldBuilt && !PlayerDead(), HasSave());
+        mainMenu.SetOptions(worldBuilt && !PlayerDead() && !Escaped(), HasSave());
         switch (mainMenu.Update(input))
         {
         case MainMenuChoice::Resume:
@@ -305,6 +306,26 @@ namespace game
 
     void Application::UpdatePlaying(float frameSeconds)
     {
+        // Out of the region: the world has stopped; the screen for it, and its one button.
+        if (Escaped())
+        {
+            SetInventoryOpen(false);
+            escapedFor += frameSeconds;
+            if (escapedFor >= Hud::DeathButtonsAfter)
+            {
+                if (IsCursorHidden())
+                {
+                    EnableCursor();
+                }
+                const Vector2 screen{ static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight()) };
+                if (input.IsPressed(InputAction::MenuConfirm) ||
+                    (input.IsPressed(InputAction::UiClick) && CheckCollisionPointRec(input.GetMousePosition(), Hud::EscapeButton(screen))))
+                {
+                    ChangeState(GameState::MainMenu);
+                }
+            }
+            return;
+        }
         // Development: the hand editor stops the world and takes the mouse.
         if (config.handEditor && !PlayerDead())
         {
@@ -351,6 +372,7 @@ namespace game
             pointer.released = input.IsReleased(InputAction::UiClick);
             pointer.toggle = input.IsPressed(InputAction::ToggleInventory);
             pointer.back = input.IsPressed(InputAction::Quit);
+            pointer.wheel = GetMouseWheelMove();
             const InventoryRequest request = inventoryScreen.Update(
                 pointer, PlayerInventoryView(), { static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight()) });
             CarryOut(request);
@@ -917,8 +939,10 @@ namespace game
             BodyHealth body = MakeBodyHealth(health);
             seed = seed * 1664525u + 1013904223u;
             body.randomState = seed | 1u;
+            const bool corpse = world.Characters().Get(entity)->corpse;
+            body.dead = corpse; // A body the region placed: it goes limp where it stands as the game begins
             world.BodyHealths().Set(entity, body);
-            if (entity != player && !world.Brains().Has(entity) && !world.Stalkers().Has(entity))
+            if (entity != player && !corpse && !world.Brains().Has(entity) && !world.Stalkers().Has(entity))
             {
                 world.Revivals().Set(entity, Revives{});
                 if (world.Characters().Get(entity)->animator.armed)
@@ -929,6 +953,27 @@ namespace game
         });
         PrepareScavengers(world, enemies, combat.rifle);
         PrepareStalker(world, enemies.stalker);
+        // Where there are buildings to come into, the Stalker waits until the player has been inside one
+        // other than where they begin.
+        interiors = RegionInteriors(region, terrain);
+        startInterior = InteriorAt({ region.spawnPosition.x, terrain.Height(region.spawnPosition.x, region.spawnPosition.y) + 0.2f,
+                                     region.spawnPosition.y });
+        insideInterior = startInterior; // Nothing is saved for beginning there
+        // It comes on the walk between places, not at them: each place that is one (not a fence or a thing by the
+        // road), and some way round it.
+        std::vector<Vector3> sites;
+        for (const LocationPlacement& placement : region.locations)
+        {
+            if (placement.location.clearRadius >= 3.0f)
+            {
+                sites.push_back({ placement.position.x, placement.position.y, placement.location.clearRadius + 25.0f });
+            }
+        }
+        SetStalkerSites(world, sites);
+        if (static_cast<int>(interiors.size()) > (startInterior >= 0 ? 1 : 0))
+        {
+            HoldStalker(world);
+        }
         ArmStalker(world, combat.knife);
         // What each scavenger carries: its spare rounds, and things by chance.
         for (const CarriedItem& carried : enemies.carried.items)
@@ -1100,6 +1145,7 @@ namespace game
         }
         UpdateBehaviour(world, navGrid, collision, stepSeconds);
         UpdateStalker(world, navGrid, collision, stepSeconds, &region.lighting, !config.peaceful);
+        UpdateInteriors(stepSeconds);
         for (const EntityID holder : holders)
         {
             SpendReserve(world, holder, items);
@@ -1254,6 +1300,15 @@ namespace game
         UpdateProjectiles(world, collision, stepSeconds, people);
         UpdateSpentCases(world, collision, stepSeconds);
 
+        if (!PlayerDead() && !Escaped() && !flyCamera)
+        {
+            if (const Transform* me = world.Transforms().Get(player); me != nullptr && AtExit(region, me->position))
+            {
+                escapeTime = world.GetSimulationTime();
+                escapedFor = 0.0f;
+                Log::Info("Player got out of the region (after {:.0f} s)", escapeTime - spawnTime);
+            }
+        }
         if (PlayerDead() && deathTime < 0.0)
         {
             deathTime = world.GetSimulationTime();
@@ -1740,24 +1795,77 @@ namespace game
             return;
         }
         StopUsing(world, player);
+        const StableId* name = world.StableIds().Get(place);
+        SaveNow(name != nullptr ? name->id : std::string());
+    }
+
+    int Application::InteriorAt(Vector3 feet) const
+    {
+        for (std::size_t i = 0; i < interiors.size(); ++i)
+        {
+            if (Inside(interiors[i], feet))
+            {
+                return static_cast<int>(i);
+            }
+        }
+        return -1;
+    }
+
+    void Application::UpdateInteriors(float stepSeconds)
+    {
+        const Transform* transform = world.Transforms().Get(player);
+        if (transform == nullptr || PlayerDead() || interiors.empty())
+        {
+            return;
+        }
+        const int now = InteriorAt(transform->position);
+        if (now != insideInterior)
+        {
+            insideInterior = now;
+            autosavePending = now >= 0;
+            autosaveCheck = 0.0f;
+            if (now >= 0 && now != startInterior)
+            {
+                WakeStalker(world); // They have got somewhere: from now on it comes
+            }
+        }
+        if (!autosavePending)
+        {
+            return;
+        }
+        // Saved on coming in; if they are being hunted (or it is coming at them), once that is over.
+        autosaveCheck -= stepSeconds;
+        if (autosaveCheck > 0.0f)
+        {
+            return;
+        }
+        autosaveCheck = 1.0f;
+        if (PlayerHunted(world) || PresenceOfStalker(world).attacked)
+        {
+            return;
+        }
+        autosavePending = false;
+        SaveNow(interiors[static_cast<std::size_t>(now)].name);
+    }
+
+    bool Application::SaveNow(const std::string& place)
+    {
         const auto start = std::chrono::steady_clock::now();
         SaveGame save = CaptureSave(world, player, items);
         save.region = config.regionFile;
-        if (const StableId* name = world.StableIds().Get(place))
-        {
-            save.place = name->id;
-        }
+        save.place = place;
         std::string error;
         if (!WriteSaveFile(SavePath(), save, error))
         {
             Log::Error("Saving: {}", error);
             hud.ShowMessage("Couldn't save.", 2.5f);
-            return;
+            return false;
         }
         Log::Info("Saved to {} ({} characters, {} containers, {} doors, {} things lying about; {:.1f} ms)", SavePath().string(),
                   save.characters.size(), save.containers.size(), save.doors.size(), save.pickups.size(),
                   std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
         hud.ShowMessage("Saved.", 2.0f);
+        return true;
     }
 
     bool Application::LoadSave()
@@ -1828,7 +1936,14 @@ namespace game
         lastShotTime = -100.0;
         turnRate = { 0.0f, 0.0f };
         spawnTime = world.GetSimulationTime();
+        // Wherever they now are (a save made indoors is loaded indoors): nothing is saved or let loose for being there.
+        if (const Transform* transform = world.Transforms().Get(player))
+        {
+            insideInterior = InteriorAt(transform->position);
+        }
+        autosavePending = false;
         deathTime = -1.0;
+        escapeTime = -1.0;
         hud.Reset();
         if (state == GameState::Playing)
         {
@@ -2345,7 +2460,15 @@ namespace game
             {
                 DrawPerception(view);
             }
-            if (PlayerDead() && !flyCamera)
+            if (Escaped())
+            {
+                EscapeScreen escape;
+                escape.secondsSince = escapedFor;
+                escape.secondsTaken = static_cast<float>(escapeTime - spawnTime);
+                escape.mouse = input.GetMousePosition();
+                hud.DrawEscapeScreen(escape);
+            }
+            else if (PlayerDead() && !flyCamera)
             {
                 DeathScreen death;
                 death.cause = CauseOfDeath();
@@ -2359,6 +2482,12 @@ namespace game
             {
                 HudStatus status = PlayerHudStatus();
                 status.crosshair = status.crosshair && !inventoryScreen.IsOpen();
+                if (const PlayerController* controller = world.Players().Get(player); controller != nullptr && !inventoryScreen.IsOpen())
+                {
+                    // Yaw 0 looks north (-Z) and turns left as it grows: the heading is its opposite, 0 to 360.
+                    const float heading = std::fmod(-controller->yaw * RAD2DEG, 360.0f);
+                    status.heading = heading < 0.0f ? heading + 360.0f : heading;
+                }
                 status.hasBody = status.hasBody && !inventoryScreen.IsOpen(); // The inventory shows it
                 hud.Draw(interactionPrompt, "E", status);
                 inventoryScreen.Draw(PlayerInventoryView());

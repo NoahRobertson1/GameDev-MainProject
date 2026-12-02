@@ -1,0 +1,24 @@
+// On the bank of the pond in the south-east: a chair set where the fishing
+// was, a tackle box, and a few planks laid out over the water.
+//
+// Positions are in metres relative to the location's origin (the chair);
+// +Z is towards the water.
+{
+    "name": "Pond seat",
+    "flattenRadius": 0,
+    "flattenBlend": 0,
+    "clearRadius": 3,
+
+    "objects": [
+        { "type": "model", "model": "plastic_chair", "position": [ 0.0, 0.0, 0.0 ], "yaw": 0, "solid": false, "onGround": true },
+        { "type": "container", "id": "tackle_box", "model": "toolbox", "position": [ 0.9, 0.0, 0.2 ], "yaw": 70, "size": [ 0.52, 0.17, 0.22 ],
+          "color": "#2f4a3a", "material": "metal", "contents": [ [ "canned_fish", 1 ], [ "ammo_9x18", 5 ], [ "bandage", 1 ] ], "onGround": true },
+        { "type": "item", "item": "thermos", "position": [ -0.6, 0.0, 0.3 ], "onGround": true },
+        { "type": "model", "model": "boulder_01", "position": [ -1.6, 0.0, 1.0 ], "scale": 0.35, "yaw": 80, "onGround": true },
+        // A fire, long cold.
+        { "type": "model", "model": "boulder_01", "position": [ 1.9, 0.0, -1.6 ], "scale": 0.2, "yaw": 10, "solid": false, "onGround": true },
+        { "type": "model", "model": "boulder_01", "position": [ 2.5, 0.0, -1.3 ], "scale": 0.18, "yaw": 130, "solid": false, "onGround": true },
+        { "type": "model", "model": "boulder_01", "position": [ 2.3, 0.0, -2.0 ], "scale": 0.21, "yaw": 250, "solid": false, "onGround": true },
+        { "type": "model", "model": "dry_branch_a", "position": [ 2.2, 0.0, -1.6 ], "scale": 1.5, "solid": false, "onGround": true }
+    ]
+}

@@ -1,7 +1,7 @@
 // A military checkpoint across the road, given up by the soldiers and held
 // now by scavengers: a barrier (its arm stuck half-way up), the guard's
 // booth, concrete blocks set as a chicane, two sandbagged positions, an army
-// tent, a generator, a table and brazier. A group of four holds it.
+// tent, a generator, a table and brazier. A group of six holds it.
 //
 // Placing it: ON the road. The origin goes on the road's centre line and the
 // road runs along the location's Z axis, so turn the location to the road's
@@ -95,9 +95,9 @@
 
         // ---- To look in: the guard's footlocker in the booth, a chest in the tent, a crate at the sandbags
         { "type": "container", "id": "booth_locker", "model": "footlocker", "position": [ -5.2, 0.12, 1.42 ], "yaw": 180, "size": [ 0.8, 0.3, 0.42 ],
-          "color": "#33392a", "material": "metal", "contents": [ [ "pm", 1 ], [ "ammo_9x18", 16 ] ] },
+          "color": "#33392a", "material": "metal", "contents": [ [ "ammo_9x18", 16 ], [ "bandage", 2 ] ] },
         { "type": "container", "id": "tent_chest", "model": "wooden_military_crate", "position": [ 10.9, 0.02, -5.4 ], "size": [ 1.24, 0.42, 0.52 ],
-          "hinge": [ 0.0, 0.4132, -0.2348 ], "contents": [ [ "ammo_792", 20 ], [ "red_dot", 1 ], [ "medkit", 1 ], [ "canned_beans", 2 ] ] },
+          "hinge": [ 0.0, 0.4132, -0.2348 ], "contents": [ [ "ammo_792", 20 ], [ "medkit", 1 ], [ "canned_beans", 2 ] ] },
         { "type": "container", "id": "position_crate", "model": "wooden_crate_01", "position": [ 5.2, 0.0, 2.9 ], "yaw": 10, "size": [ 0.82, 0.32, 0.41 ],
           "hinge": [ 0.0, 0.3095, -0.2011 ], "contents": [ [ "ammo_792", 10 ], [ "bandage", 2 ] ] },
 
@@ -125,12 +125,15 @@
         { "type": "model", "model": "trashbag", "position": [ 6.7, 0.0, -6.9 ], "yaw": 150, "solid": false, "onGround": true },
         { "type": "model", "model": "covered_car", "position": [ 4.4, 0.0, 17.0 ], "yaw": 12, "onGround": true },
 
-        // ---- Scavengers (data/enemies.json), a group of four: the leader by the barrier, a rifleman
-        // in each sandbagged position, the scout walking round the whole place
+        // ---- Scavengers (data/enemies.json), a group of six: the leader by the barrier, a rifleman
+        // in each sandbagged position, the scout walking round the whole place, a lookout up the
+        // road (north, -Z) and one more at the back, by the way out
         { "type": "character", "model": "scavenger_b", "position": [ -2.4, 0.0, 2.6 ], "yaw": 20, "enemy": true, "role": "leader" },
         { "type": "character", "model": "scavenger_a", "position": [ 5.7, 0.0, 3.3 ], "yaw": 0, "enemy": true },
         { "type": "character", "model": "scavenger_c", "position": [ 7.0, 0.0, -9.0 ], "yaw": 0, "enemy": true, "role": "scout",
           "patrol": [ [ 7.5, 12.0 ], [ -7.5, 11.0 ], [ -9.5, -9.5 ], [ 7.0, -9.0 ] ] },
-        { "type": "character", "model": "scavenger_a", "position": [ -6.1, 0.0, -5.0 ], "yaw": 180, "enemy": true, "role": "flanker" }
+        { "type": "character", "model": "scavenger_a", "position": [ -6.1, 0.0, -5.0 ], "yaw": 180, "enemy": true, "role": "flanker" },
+        { "type": "character", "model": "scavenger_b", "position": [ 3.2, 0.0, -12.5 ], "yaw": 180, "enemy": true },
+        { "type": "character", "model": "scavenger_c", "position": [ -4.5, 0.0, 10.0 ], "yaw": 150, "enemy": true }
     ]
 }

@@ -3473,6 +3473,30 @@
                 { "name": "hunters_hut", "exclude": [ "cot_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
                 { "name": "cot", "objects": [ "cot_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
             ]
+        },
+        {
+            "name": "tent",
+            "kind": "built-model",
+            "script": "build_tent.py",
+            "textures": [ "fabric061", "planks037a" ],
+            "usedFor": "abandoned tents (small found places), and a rucksack as a separate model",
+            "outputs": [
+                { "name": "tent", "exclude": [ "rucksack_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "rucksack", "objects": [ "rucksack_body_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "rucksack_lid", "objects": [ "rucksack_lid_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "fence",
+            "kind": "built-model",
+            "script": "build_fence.py",
+            "textures": [ "corrugatedsteel006a", "concrete034", "rust004", "paintedmetal006" ],
+            "usedFor": "the army's perimeter fence across the south of the sample region, its gates and their keys",
+            "outputs": [
+                { "name": "fence_panel", "objects": [ "fence_panel_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "fence_gate", "objects": [ "fence_gate_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "gate_key", "objects": [ "gate_key_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
         }
     ]
 }

@@ -89,7 +89,10 @@ namespace game
         Target,    // A practice target (training dummy); position is where it stands, facing +Z
         Character, // A character from the asset catalogue, standing where it is placed (a scavenger, or a test fixture)
         Item,      // Something lying there to be picked up (an item from data/items.json); position is where it rests
-        Rest       // Somewhere to rest and save the game (a cot at a safe location): a solid box, or a model
+        Rest,      // Somewhere to rest and save the game (a cot at a safe location): a solid box, or a model
+        Interior   // The inside of a main building (nothing is made of it): the game is saved on coming in,
+                   // and the Stalker waits until the player has been inside one. Position: the centre of
+                   // its floor; size: the room.
     };
 
     // One object in a location. Positions are relative to the location's
@@ -109,6 +112,8 @@ namespace game
         bool visible = true;                  // Boxes: false = collision only (the look comes from a model)
         std::string model;                    // Models; doors and containers may use one instead of boxes
         float openAngle = 0.0f;               // Doors: radians when fully open (0 = default tuning)
+        std::string lock;                     // Doors: the item (its key in data/items.json) that must be carried
+                                              // to open it (none: it is not locked)
         std::vector<std::pair<std::string, int>> contents; // Containers: item keys (data/items.json) and how many...
         int slots = 0;                        // ...in this many slots (0 = the default, or as many as the contents need)
         std::string item;                     // Items: its key in data/items.json...
@@ -123,6 +128,7 @@ namespace game
         float walkRadius = 0.0f;              // Characters: walk round a circle this wide (0 = stand still)...
         float walkSpeed = 0.0f;               // ...at this speed (metres per second)
         bool crouched = false;                // Characters: crouch
+        bool dead = false;                    // Characters: a body, dead from the start (it falls where it is placed)
         bool armed = false;                   // Characters: carry a rifle (the player's kind)
         std::vector<Vector2> patrol;          // Characters: walk round these points [x, z] (in the location's own
                                               // coordinates), finding their own way between them...
@@ -256,6 +262,11 @@ namespace game
         Vector2 playableMax{ 250.0f, 250.0f };
         Vector2 spawnPosition{ 0.0f, 0.0f };
         float spawnYaw = 0.0f;
+        // The way out, if the region has one: the player who comes within
+        // `exitRadius` of it has got out, and the game is over (see AtExit).
+        bool hasExit = false;
+        Vector2 exitPosition{ 0.0f, 0.0f };
+        float exitRadius = 20.0f;
         // The Stalker (see ai/Stalker), if the region has one: where it starts, and the character it is.
         bool hasStalker = false;
         Vector2 stalkerPosition{ 0.0f, 0.0f };

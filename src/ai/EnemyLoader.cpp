@@ -174,6 +174,8 @@ namespace game
             p.footstepSuspicion = reader.Number("footstepSuspicion", p.footstepSuspicion);
             p.doorSuspicion = reader.Number("doorSuspicion", p.doorSuspicion);
             p.heardError = reader.Number("heardError", p.heardError);
+            p.gunshotAlertRange = reader.Number("gunshotAlertRange", p.gunshotAlertRange);
+            p.distantShotSuspicion = reader.Number("distantShotSuspicion", p.distantShotSuspicion);
             p.driftSpeed = reader.Number("driftSpeed", p.driftSpeed);
             p.maxUncertainty = reader.Number("maxUncertainty", p.maxUncertainty);
             p.confidenceRange = reader.Number("confidenceRange", p.confidenceRange);
@@ -245,6 +247,7 @@ namespace game
             s.visitTime = reader.Number("visitTime", s.visitTime);
             s.attackCooldown = reader.Number("attackCooldown", s.attackCooldown);
             s.ambushAfterSightings = reader.Integer("ambushAfterSightings", s.ambushAfterSightings);
+            s.ambushAfterVisits = reader.Integer("ambushAfterVisits", s.ambushAfterVisits);
             s.witnessDistance = reader.Number("witnessDistance", s.witnessDistance);
             s.ambushDistanceMin = reader.Number("ambushDistanceMin", s.ambushDistanceMin);
             s.ambushDistanceMax = reader.Number("ambushDistanceMax", s.ambushDistanceMax);

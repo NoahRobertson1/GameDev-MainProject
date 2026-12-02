@@ -128,6 +128,10 @@ namespace game
     struct ModelRenderable
     {
         ModelId model = 0;
+        // Scenery that never moves or goes away once the region is built (the
+        // scattered trees, rocks and plants): the renderer keeps these in a
+        // grid of its own rather than looking at every one each frame.
+        bool fixed = false;
     };
 
     // An animated character (a person): its model and skeleton by name, and
@@ -141,6 +145,7 @@ namespace game
         Vector3 previousPosition{ 0.0f, 0.0f, 0.0f }; // At the last step, for smooth drawing between steps
         float moveSpeed = 0.0f;  // Ground speed this step (metres per second): what the steps follow
         float crouch = 0.0f;     // 0 standing .. 1 crouched
+        bool corpse = false;     // Placed as a body: dead from the start, and stays so
         float scale = 1.0f;      // Drawn this much bigger than modelled
         bool turningOnTheSpot = false; // Stepping round to face the way it looks
         float aimPitch = 0.0f;   // Aiming: radians the upper body bends up (or down, negative) towards the target
@@ -425,11 +430,17 @@ namespace game
         float visitTime = 0.0f;            // Seconds it has been about, this visit...
         int departures = 0;                // ...and times it has been seen and left
         int sightings = 0;                 // Times seen and left since its last attack
+        int visits = 0;                    // Times it has come and gone since its last attack, seen or not
+        std::vector<Vector3> sites;        // The region's places (x, z, radius): it comes on the way between
+                                           // them, not while the player is at one (SetStalkerSites)
         bool lyingInWait = false;          // Ambush: hidden where it waits (else in the open behind them)
         int strikes = 0;                   // Attack: stabs landed...
         float strikeWait = 0.0f;           // ...and seconds until it can stab again
         std::uint32_t hitsTaken = 0;       // Its BodyHealth's hits it has reacted to
         bool hurt = false;                 // Hit: it stays away a long time after this
+        bool held = false;                 // Not yet let loose: away, and its time to turn up not counting down
+                                           // (until the player has been inside a building: WakeStalker)
+        bool shotAt = false;               // A shot or blade found it while it could not be hurt: it goes
         bool fleeing = false;              // Leaving straight away from the player, not for cover
         bool attacked = false;             // It came at the player this visit: away longer after
         double eventsUpTo = 0.0;           // The Director's events up to this time have had their effect on when it comes
@@ -632,6 +643,7 @@ namespace game
         float angle = 0.0f;      // Current swing; 0 = closed
         bool open = false;       // Target state
         EntityID user = InvalidEntity; // Who last opened or shut it (whose noise it is)
+        ItemID key = InvalidItem; // Locked: only whoever carries this item can open it (and nobody finds a way through it)
     };
 
     // A container with a hinged lid (a separate entity, pitched open).

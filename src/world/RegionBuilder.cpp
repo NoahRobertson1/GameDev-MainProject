@@ -107,7 +107,7 @@ namespace game
         // extends along +X before yaw is applied. Drawn as a box, or with
         // `model`, whose origin is the middle of its hinge edge.
         EntityID AddDoor(World& world, Vector3 hinge, Vector3 size, float yaw, Color color, float openAngle, const std::string& model,
-                     SurfaceMaterial material)
+                     SurfaceMaterial material, const std::string& lock)
         {
             const Vector3 panelOffset{ size.x * 0.5f, 0.0f, 0.0f };
             const EntityID door = world.CreateEntity();
@@ -127,6 +127,7 @@ namespace game
 
             Door state;
             state.closedYaw = yaw;
+            state.key = lock.empty() ? InvalidItem : ItemIdFromName(lock);
             if (openAngle != 0.0f)
             {
                 state.openAngle = openAngle;
@@ -228,9 +229,12 @@ namespace game
                     break;
                 }
                 case LocationObjectType::Door:
-                    name(AddDoor(world, position, object.size, rotation.y, object.color, object.openAngle, object.model, material), object,
-                         "door", doors);
+                    name(AddDoor(world, position, object.size, rotation.y, object.color, object.openAngle, object.model, material,
+                                 object.lock),
+                         object, "door", doors);
                     break;
+                case LocationObjectType::Interior:
+                    break; // Nothing is made of it (see RegionInteriors)
                 case LocationObjectType::Container:
                 {
                     // Its slots: what it holds, then empty ones.
@@ -289,6 +293,7 @@ namespace game
                     body.previousYaw = rotation.y;
                     body.previousPosition = position;
                     body.crouch = object.crouched ? 1.0f : 0.0f;
+                    body.corpse = object.dead;
                     body.animator.armed = object.armed; // Given its rifle once the weapons are loaded
                     world.Characters().Set(entity, body);
                     if (!object.patrol.empty() || object.enemy)
@@ -377,6 +382,39 @@ namespace game
         }
     }
 
+    std::vector<InteriorVolume> RegionInteriors(const RegionDefinition& region, const Terrain& terrain)
+    {
+        std::vector<InteriorVolume> interiors;
+        for (std::size_t i = 0; i < region.locations.size(); ++i)
+        {
+            const LocationPlacement& placement = region.locations[i];
+            const Vector3 origin{ placement.position.x, terrain.Height(placement.position.x, placement.position.y), placement.position.y };
+            int count = 0;
+            for (const LocationObject& object : placement.location.objects)
+            {
+                if (object.type != LocationObjectType::Interior)
+                {
+                    continue;
+                }
+                ++count;
+                InteriorVolume interior;
+                interior.name = PlacementName(region, i) + "/" + (object.id.empty() ? "interior" + std::to_string(count) : object.id);
+                interior.centre = Add(origin, RotateYaw(object.position, placement.yaw));
+                interior.size = object.size;
+                interior.yaw = placement.yaw + object.rotation.y;
+                interiors.push_back(std::move(interior));
+            }
+        }
+        return interiors;
+    }
+
+    bool Inside(const InteriorVolume& interior, Vector3 feet)
+    {
+        const Vector3 local = RotateYaw({ feet.x - interior.centre.x, 0.0f, feet.z - interior.centre.z }, -interior.yaw);
+        return std::fabs(local.x) <= interior.size.x * 0.5f && std::fabs(local.z) <= interior.size.z * 0.5f &&
+               feet.y >= interior.centre.y - 0.6f && feet.y <= interior.centre.y + interior.size.y;
+    }
+
     RegionBuildStats BuildRegion(World& world, const RegionDefinition& region, const AssetCatalogue& catalogue,
                                  const Terrain& terrain, const PracticeTargetDefinition& target)
     {
@@ -390,6 +428,7 @@ namespace game
         for (const ScatterPlacement& placement : ScatterObjects(region, terrain))
         {
             const EntityID entity = AddModel(world, placement.model, placement.position, placement.rotation, placement.scale);
+            world.ModelRenderables().Get(entity)->fixed = true;
             SetModelCollider(world, entity, catalogue, placement.model);
             ++stats.scatteredPerRule[placement.rule];
             ++stats.scatteredObjects;

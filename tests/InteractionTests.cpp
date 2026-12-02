@@ -117,6 +117,29 @@ namespace game
         CHECK(Near(world.Doors().Get(door)->angle, 0.0f));
     }
 
+    TEST_CASE(LockedDoorOpensOnlyForWhoeverCarriesItsKey)
+    {
+        World world;
+        const EntityID door = AddDoor(world, -0.6f, -1.5f);
+        const ItemID key = 77;
+        world.Doors().Get(door)->key = key;
+        const EntityID user = CreatePlayer(world, { 0.0f, 0.0f, 0.0f }, 0.0f);
+        world.Inventories().Set(user, Inventory{ { ItemStack{ InvalidItem, 0 }, ItemStack{ InvalidItem, 0 } } });
+
+        // Without it: it rattles and holds, however often.
+        CHECK(InteractionPrompt(world, door) == "Locked");
+        CHECK(Interact(world, door, user) == "It is locked." && !world.Doors().Get(door)->open);
+        CHECK(Interact(world, door, user) == "It is locked." && !world.Doors().Get(door)->open);
+
+        // Carrying it: it opens (the key is kept), and shuts again as any door.
+        world.Inventories().Get(user)->slots[1] = ItemStack{ key, 1 };
+        CHECK(InteractionPrompt(world, door) == "Unlock");
+        CHECK(Interact(world, door, user).empty() && world.Doors().Get(door)->open);
+        CHECK(CountItem(*world.Inventories().Get(user), key) == 1);
+        CHECK(InteractionPrompt(world, door) == "Close door");
+        CHECK(Interact(world, door, user).empty() && !world.Doors().Get(door)->open);
+    }
+
     TEST_CASE(OpenDoorNoLongerBlocksTheDoorway)
     {
         World world;

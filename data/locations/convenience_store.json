@@ -19,6 +19,8 @@
     "clearRadius": 17,
 
     "objects": [
+        // Indoors (the game is saved on coming in; see "interior" in data/README.md).
+        { "type": "interior", "id": "shop", "position": [ 0.0, 0.15, 0.0 ], "size": [ 11.6, 3.2, 7.6 ] },
         { "type": "model", "model": "convenience_store", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
 
         // ---- What is solid: invisible boxes matching the model (written out by its build
@@ -89,7 +91,7 @@
         { "type": "container", "id": "storeroom_carton2", "model": "carton", "position": [ 2.4, 0.15, -2.1 ], "yaw": -15, "size": [ 0.5, 0.34, 0.4 ],
           "color": "#80633f", "contents": [ [ "canned_beans", 2 ], [ "lemonade", 1 ] ] },
         { "type": "container", "id": "stash", "model": "footlocker", "position": [ -2.85, 0.15, -3.45 ], "size": [ 0.8, 0.3, 0.42 ],
-          "color": "#33392a", "material": "metal", "contents": [ [ "medkit", 1 ], [ "ammo_9x18", 12 ], [ "canned_fish", 2 ], [ "water_jug", 1 ] ] },
+          "color": "#33392a", "material": "metal", "contents": [ [ "pm", 1 ], [ "ammo_9x18", 16 ], [ "medkit", 1 ], [ "canned_fish", 2 ], [ "water_jug", 1 ] ] },
 
         // ---- Left lying about: a note on the counter, what the looters missed on the shelves
         { "type": "item", "item": "note_store", "position": [ 3.0, 1.15, 2.05 ], "yaw": 15 },

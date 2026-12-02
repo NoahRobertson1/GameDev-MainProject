@@ -257,7 +257,8 @@ namespace game
                 {
                     // Another scavenger shooting: something is up over there. It goes towards them
                     // (unless it knows better), and hears where the player is when it gets within call.
-                    if (noise.kind == NoiseKind::Gunshot && world.Perceptions().Has(noise.source))
+                    if (noise.kind == NoiseKind::Gunshot && distance <= definition.gunshotAlertRange &&
+                        world.Perceptions().Has(noise.source))
                     {
                         // The player is somewhere about there, no more than that.
                         Alert(perception);
@@ -270,6 +271,12 @@ namespace game
                 switch (noise.kind)
                 {
                 case NoiseKind::Gunshot:
+                    if (distance > definition.gunshotAlertRange)
+                    {
+                        // Shooting, a long way off: uneasy, but it is not coming.
+                        Suspect(perception, definition.distantShotSuspicion);
+                        break;
+                    }
                     Alert(perception);
                     perception.shotAtTime = now;
                     Learn(perception, Estimate(noise.position, definition.heardError * distance, InformationSource::Heard, player, now, random), now);
@@ -327,7 +334,7 @@ namespace game
                             const Vector3 ray = Vector3Subtract(point, eye);
                             const float length = Vector3Length(ray);
                             const std::optional<RayHit> hit = query.Raycast(eye, ray, std::max(length - 0.05f, 0.0f));
-                            clear += hit.has_value() ? 0 : 1;
+                            clear += hit.has_value() || query.Screened(eye, point) ? 0 : 1; // Behind something solid, or a thicket
                         }
                         perception.visible = static_cast<float>(clear) / static_cast<float>(LookedAt.size());
                         const float speed = std::hypot(controller->velocity.x, controller->velocity.z);

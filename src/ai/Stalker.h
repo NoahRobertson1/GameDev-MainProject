@@ -61,9 +61,21 @@ namespace game
     };
     StalkerHush HushForStalker(const World& world);
 
+    // The region's places, each (x, z, radius): the Stalker turns up while
+    // the player is on the way between them. At one, its time to turn up
+    // does not run and it does not arrive (what it has begun, it goes on with).
+    void SetStalkerSites(World& world, const std::vector<Vector3>& sites);
+
+    // Holds the Stalker back (after PrepareStalker): it stays away, its time
+    // to turn up not counting down, until WakeStalker. Whether it is held.
+    void HoldStalker(World& world);
+    void WakeStalker(World& world);
+    bool StalkerHeld(const World& world);
+
     // What the player feels of it, for their own heartbeat: `stalked` while
-    // it is about (watching, leaving, waiting in ambush), `attacked` while it
-    // comes at them.
+    // it stands watching, goes (seen, or hit), or waits in ambush; `attacked`
+    // while it comes at them. Nothing while it is away, even for a moment
+    // between two places.
     struct StalkerPresence
     {
         bool stalked = false;

@@ -340,9 +340,9 @@ namespace game
         for (const EntityID entity : world.ModelRenderables().Entities())
         {
             const Vector3 p = world.Transforms().Get(entity)->position;
-            if (inLocation(p))
+            if (inLocation(p) || world.Doors().Has(entity))
             {
-                continue;
+                continue; // (A door's place is the middle of its hinge edge: the gates in the fence)
             }
             const float ground = data.terrain.Height(p.x, p.z);
             // (A rock face on a steep slope is set into it: its foot is on the ground under its

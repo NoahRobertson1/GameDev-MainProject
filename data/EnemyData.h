@@ -78,6 +78,12 @@ namespace game
         float footstepSuspicion = 0.6f; // A footstep right beside it (less further off)
         float doorSuspicion = 0.7f;     // A door opened or shut nearby
         float heardError = 0.12f;       // Where a sound came from is only known to within this share of its distance
+        // A shot is heard a long way off, but only one within gunshotAlertRange
+        // metres alerts it and tells it where to go; one further away than
+        // that is shooting somewhere, and makes it uneasy
+        // (distantShotSuspicion) and no more.
+        float gunshotAlertRange = 200.0f;
+        float distantShotSuspicion = 0.4f;
         // Fighting together: the members of a group pass on what they know
         // when near one another (GroupDefinition); further off, and between
         // groups, they hear each other's shots and come towards them.
@@ -246,6 +252,9 @@ namespace game
         // more, it sets the ambush.
         float attackCooldown = 420.0f;
         int ambushAfterSightings = 3;
+        // ...or once it has come and gone ambushAfterVisits times since that
+        // attack, seen or not (0: only sightings count).
+        int ambushAfterVisits = 0;
         float witnessDistance = 40.0f;
         float ambushDistanceMin = 9.0f;
         float ambushDistanceMax = 16.0f;

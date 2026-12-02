@@ -22,6 +22,7 @@
 #include "data/RegionData.h"
 #include "world/CollisionWorld.h"
 #include "world/Terrain.h"
+#include "world/RegionBuilder.h"
 #include "world/World.h"
 
 #include <cstdint>
@@ -160,6 +161,9 @@ namespace game
         void SetInventoryOpen(bool open, EntityID searching = InvalidEntity); // Searching: a container or body beside it
         void GiveStartingNeeds(); // Energy and water as a person starts (or as --needs says)
         void RestAt(EntityID place); // Saves there, unless the scavengers are hunting the player
+        bool SaveNow(const std::string& place); // Writes the save (made at `place`); false if it could not be written
+        int InteriorAt(Vector3 feet) const;     // Which of `interiors` that is inside (-1: none)
+        void UpdateInteriors(float stepSeconds); // Coming into a main building: the game is saved, the Stalker let loose
         bool LoadSave();             // Back to the last save (false: there is none, or it can't be read)
         std::filesystem::path SavePath() const;
         bool HasSave() const;
@@ -167,6 +171,7 @@ namespace game
         void CarryOut(const InventoryRequest& request); // What was asked for on the inventory screen
         std::pair<Vector3, float> DropPlace() const;     // Where the player lays something down, and turned how
         bool PlayerDead() const;
+        bool Escaped() const { return escapeTime >= 0.0; }
         std::string CauseOfDeath() const;
         void HurtPlayer(const ScriptedInjury& injury);
         void DrawHitZones(const Camera3D& view) const; // Development: --hit-zones
@@ -234,6 +239,13 @@ namespace game
         bool aimHeld = false;
         bool hurtRequested = false;       // Debug: pressed since the last simulation step
         double spawnTime = 0.0;           // Simulation time the player last started
+        std::vector<InteriorVolume> interiors; // The insides of the region's main buildings
+        int insideInterior = -1;          // The one the player is in (-1: outdoors)
+        int startInterior = -1;           // The one they begin in: coming back into it lets nothing loose
+        bool autosavePending = false;     // Came in while hunted: saved once that is over, if still inside
+        float autosaveCheck = 0.0f;       // Seconds until that is looked at again
+        double escapeTime = -1.0;         // Simulation time the player got out (negative until then): the world stops there
+        float escapedFor = 0.0f;          // Seconds since, as the clock on the wall has them
         double deathTime = -1.0;          // Simulation time the player died (negative while alive)
 
         // For the rifle held in first person (visual only).

@@ -19,8 +19,9 @@ namespace game
 {
     namespace
     {
-        constexpr int Columns = 2;            // Slots across: a tall grid
-        constexpr float Slot = 84.0f;         // At 720 lines: a slot's side...
+        constexpr int Columns = 5;            // Slots across; the rows that do not fit are scrolled to
+        constexpr int LootColumns = 2;        // What is searched: a tall grid
+        constexpr float Slot = 76.0f;         // At 720 lines: a slot's side...
         constexpr float Gap = 8.0f;           // ...the space between slots...
         constexpr float ColumnGap = 56.0f;    // ...and between the columns
         constexpr float LeftWidth = 300.0f;   // The weapons and details column
@@ -155,7 +156,7 @@ namespace game
         reading = false;
     }
 
-    InventoryLayout InventoryScreen::Arrange(int slotCount, int lootCount, Vector2 screen)
+    InventoryLayout InventoryScreen::Arrange(int slotCount, int lootCount, Vector2 screen, int scroll)
     {
         InventoryLayout layout;
         const float scale = std::clamp(std::min(screen.y / 720.0f, screen.x / 1280.0f), 0.6f, 2.5f);
@@ -164,17 +165,20 @@ namespace game
         const float gap = Gap * scale;
         const int rows = std::max(1, (slotCount + Columns - 1) / Columns);
         const float gridWidth = static_cast<float>(Columns) * slot + static_cast<float>(Columns - 1) * gap;
-        const float gridHeight = static_cast<float>(rows) * slot + static_cast<float>(rows - 1) * gap;
         const float leftWidth = LeftWidth * scale;
         const float bodyScale = BodyScale * scale;
         const float bodyWidth = BodyFigureWidth * bodyScale;
         const float columnGap = ColumnGap * scale;
         const float spacing = 20.0f * scale;
         const float leftFixed = (WeaponHeight + SecondHeight) * scale + 2.0f * spacing;
-        const int lootRows = (lootCount + Columns - 1) / Columns;
+        const int lootRows = (lootCount + LootColumns - 1) / LootColumns;
+        const float lootWidth = static_cast<float>(LootColumns) * slot + static_cast<float>(LootColumns - 1) * gap;
         const float lootHeight = static_cast<float>(lootRows) * slot + static_cast<float>(std::max(lootRows - 1, 0)) * gap;
-        const float height = std::max({ gridHeight, lootHeight, leftFixed + DetailsHeight * scale, BodyFigureHeight * bodyScale });
-        const float width = leftWidth + bodyWidth + gridWidth + 2.0f * columnGap + (lootCount > 0 ? gridWidth + columnGap : 0.0f);
+        // As tall as the other columns; the slots show the rows that fit in that.
+        const float height = std::max({ lootHeight, leftFixed + DetailsHeight * scale, BodyFigureHeight * bodyScale });
+        const int visibleRows = std::clamp(static_cast<int>((height + gap) / (slot + gap)), 1, rows);
+        scroll = std::clamp(scroll, 0, rows - visibleRows);
+        const float width = leftWidth + bodyWidth + gridWidth + 2.0f * columnGap + (lootCount > 0 ? lootWidth + columnGap : 0.0f);
         const float left = std::round((screen.x - width) * 0.5f);
         const float top = std::round((screen.y - height) * 0.5f);
 
@@ -204,18 +208,24 @@ namespace game
 
         // Right: the slots.
         const float gridLeft = bodyLeft + bodyWidth + columnGap;
+        layout.rows = rows;
+        layout.visibleRows = visibleRows;
+        layout.scroll = scroll;
+        layout.grid = { gridLeft, top, gridWidth, static_cast<float>(visibleRows) * (slot + gap) - gap };
         for (int i = 0; i < slotCount; ++i)
         {
             const float column = static_cast<float>(i % Columns);
-            const float row = static_cast<float>(i / Columns);
-            layout.slots.push_back({ gridLeft + column * (slot + gap), top + row * (slot + gap), slot, slot });
+            const int row = i / Columns - scroll;
+            layout.slots.push_back(row >= 0 && row < visibleRows
+                                       ? Rectangle{ gridLeft + column * (slot + gap), top + static_cast<float>(row) * (slot + gap), slot, slot }
+                                       : Rectangle{}); // Scrolled out of sight
         }
         // Further right: what is being searched.
         const float lootLeft = gridLeft + gridWidth + columnGap;
         for (int i = 0; i < lootCount; ++i)
         {
-            const float column = static_cast<float>(i % Columns);
-            const float row = static_cast<float>(i / Columns);
+            const float column = static_cast<float>(i % LootColumns);
+            const float row = static_cast<float>(i / LootColumns);
             layout.loot.push_back({ lootLeft + column * (slot + gap), top + row * (slot + gap), slot, slot });
         }
         const float margin = 16.0f * scale;
@@ -223,7 +233,7 @@ namespace game
         layout.columns = { { left, top, leftWidth, height }, { bodyLeft, top, bodyWidth, height }, { gridLeft, top, gridWidth, height } };
         if (lootCount > 0)
         {
-            layout.columns.push_back({ lootLeft, top, gridWidth, height });
+            layout.columns.push_back({ lootLeft, top, lootWidth, height });
         }
         return layout;
     }
@@ -331,7 +341,10 @@ namespace game
         }
 
         const Inventory& inventory = *view.inventory;
-        const InventoryLayout layout = Arrange(static_cast<int>(inventory.slots.size()), LootCount(view), screen);
+        // The wheel moves the slots a row a notch (up: towards the top).
+        scroll -= static_cast<int>(std::lround(input.wheel));
+        const InventoryLayout layout = Arrange(static_cast<int>(inventory.slots.size()), LootCount(view), screen, scroll);
+        scroll = layout.scroll;
         const auto holds = [&](int slot) {
             const ItemStack* stack = StackAt(view, slot);
             if (IsFitted(slot))
@@ -461,7 +474,7 @@ namespace game
         const Inventory& inventory = *view.inventory;
         const ItemDefinitions& items = *view.items;
         const Vector2 screen{ static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight()) };
-        const InventoryLayout layout = Arrange(static_cast<int>(inventory.slots.size()), LootCount(view), screen);
+        const InventoryLayout layout = Arrange(static_cast<int>(inventory.slots.size()), LootCount(view), screen, scroll);
         const float scale = layout.scale;
         const auto icon = [&](ItemID item) { return view.icon ? view.icon(item) : nullptr; };
         const int smallSize = FontSize(15.0f, scale);
@@ -545,6 +558,10 @@ namespace game
         const auto drawSlots = [&](const std::vector<Rectangle>& bounds, int first, Color colour) {
             for (std::size_t i = 0; i < bounds.size(); ++i)
             {
+                if (bounds[i].width <= 0.0f)
+                {
+                    continue; // Scrolled out of sight
+                }
                 const int index = first + static_cast<int>(i);
                 const ItemStack* stack = StackAt(view, index);
                 const ItemDefinition* item = stack != nullptr ? items.Find(stack->item) : nullptr;
@@ -576,6 +593,15 @@ namespace game
         };
         drawSlots(layout.slots, 0, BoxColor);
         drawSlots(layout.loot, LootSlot, LootBoxColor);
+        if (layout.rows > layout.visibleRows)
+        {
+            // More rows than are seen: a bar beside them, as long as the part shown.
+            const Rectangle track{ layout.grid.x + layout.grid.width + 6.0f * scale, layout.grid.y, 4.0f * scale, layout.grid.height };
+            DrawRectangleRec(track, BoxColor);
+            const float rows = static_cast<float>(layout.rows);
+            DrawRectangleRec({ track.x, track.y + track.height * static_cast<float>(layout.scroll) / rows, track.width,
+                               track.height * static_cast<float>(layout.visibleRows) / rows }, EdgeColor);
+        }
 
         // About what is chosen (nothing while nothing is).
         const Rectangle& details = layout.details;
@@ -638,7 +664,7 @@ namespace game
                    static_cast<int>(layout.help.y + (layout.help.height - static_cast<float>(helpSize)) * 0.5f), helpSize, TextColor);
         if (showHelp)
         {
-            constexpr std::array<const char*, 8> Lines{ "Click: see what it is", "Drag onto a slot: move", "Double-click: move across (searching)",
+            constexpr std::array<const char*, 9> Lines{ "Click: see what it is", "Drag onto a slot: move", "Mouse wheel: more slots", "Double-click: move across (searching)",
                                                         "Drag onto the body: use it there", "Drag onto the weapon: take in hand, or fit",
                                                         "1, 2, 3: rifle, pistol, knife", "Drag into the clear: drop", "Tab or Esc: close" };
             float width = 0.0f;

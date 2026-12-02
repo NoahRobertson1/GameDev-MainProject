@@ -1,5 +1,7 @@
 #include "TestFramework.h"
 
+#include <cmath>
+
 #include "ui/Hud.h"
 #include "ui/MainMenu.h"
 
@@ -79,5 +81,16 @@ namespace game
         CHECK(Hud::DeathButtonAt({ again.x + 5.0f, again.y + 5.0f }, screen) == DeathChoice::TryAgain);
         CHECK(Hud::DeathButtonAt({ menu.x + 5.0f, menu.y + 5.0f }, screen) == DeathChoice::MainMenu);
         CHECK(Hud::DeathButtonAt({ 5.0f, 5.0f }, screen) == DeathChoice::None);
+    }
+
+    TEST_CASE(CompassShowsWhatLiesEitherSideOfTheWayFaced)
+    {
+        // Facing north: north in the middle, east off to the right, west to the left, south not on the strip.
+        CHECK(std::fabs(*CompassOffset(0.0f, 0.0f, 70.0f, 190.0f)) < 0.01f);
+        CHECK(!CompassOffset(0.0f, 90.0f, 70.0f, 190.0f) && !CompassOffset(0.0f, 180.0f, 70.0f, 190.0f));
+        CHECK(*CompassOffset(0.0f, 45.0f, 70.0f, 190.0f) > 100.0f && *CompassOffset(0.0f, 315.0f, 70.0f, 190.0f) < -100.0f);
+        // Across north: facing 350, 15 degrees is 25 to the right; facing 10, 345 is 25 to the left.
+        CHECK(std::fabs(*CompassOffset(350.0f, 15.0f, 70.0f, 190.0f) - 25.0f / 70.0f * 190.0f) < 0.01f);
+        CHECK(std::fabs(*CompassOffset(10.0f, 345.0f, 70.0f, 190.0f) + 25.0f / 70.0f * 190.0f) < 0.01f);
     }
 }

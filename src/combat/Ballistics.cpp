@@ -60,6 +60,14 @@ namespace game
 
         void HandleCharacterHit(World& world, const Projectile& bullet, const CharacterHit& hit)
         {
+            // The Stalker cannot be hurt while it only watches or goes: the shot finds nothing, and it leaves.
+            // Lying in wait and coming at them it is flesh like anyone.
+            if (Stalker* stalker = world.Stalkers().Get(hit.entity);
+                stalker != nullptr && stalker->state != StalkerState::PreparingAmbush && stalker->state != StalkerState::Attacking)
+            {
+                stalker->shotAt = true;
+                return;
+            }
             ImpactEvent impact;
             impact.point = hit.point;
             impact.normal = hit.normal;

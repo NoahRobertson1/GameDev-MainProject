@@ -273,17 +273,17 @@ These must be credited wherever the game is distributed:
 | [Ground 071](https://ambientcg.com/view?id=Ground071) | Terrain: mud and dirt road (`assets/textures/ground071/`) |
 | [Rock 064](https://ambientcg.com/view?id=Rock064) | Terrain: rock on steep slopes and ridges (`assets/textures/rock064/`); the bridge's dry-stone abutments (`assets/models/timber_bridge/textures/`) |
 | [Wood Siding 008](https://ambientcg.com/view?id=WoodSiding008) | Farmhouse and hunter's hut walls (`assets/models/farmhouse/textures/`, `assets/models/hunters_hut/textures/`) |
-| [Corrugated Steel 006 A](https://ambientcg.com/view?id=CorrugatedSteel006A) | Farmhouse and hut roofs |
-| [Planks 037 A](https://ambientcg.com/view?id=Planks037A) | Farmhouse floor, porch, door, boards and trim; the hut's floor and trim, and the cot's frame; the bridge's deck and handrails (also as a greyed copy made by `build_bridge.py`) |
+| [Corrugated Steel 006 A](https://ambientcg.com/view?id=CorrugatedSteel006A) | Farmhouse and hut roofs; the perimeter fence's sheet and its gates (`assets/models/fence/`) |
+| [Planks 037 A](https://ambientcg.com/view?id=Planks037A) | Farmhouse floor, porch, door, boards and trim; the hut's floor and trim, and the cot's frame; the abandoned tent's poles and pegs; the bridge's deck and handrails (also as a greyed copy made by `build_bridge.py`) |
 | [Bricks 106 A](https://ambientcg.com/view?id=Bricks106A) | Farmhouse foundation and chimney |
 | [Bark 012](https://ambientcg.com/view?id=Bark012) | Bark of the alders and leafy bushes (`assets/models/broadleaf/`) |
 | [Wood 027](https://ambientcg.com/view?id=Wood027) | Rifle: the walnut grain of the stock and handguard, baked into `assets/models/k98k/textures/` |
-| [Fabric 061](https://ambientcg.com/view?id=Fabric061) | The cot's canvas and blanket in the hunter's hut; the checkpoint's sandbags and tent |
+| [Fabric 061](https://ambientcg.com/view?id=Fabric061) | The cot's canvas and blanket in the hunter's hut; the checkpoint's sandbags and tent; the abandoned tent and rucksack (`assets/models/tent/`) |
 | [Asphalt 012](https://ambientcg.com/view?id=Asphalt012) | The petrol station's forecourt and the shop's car park (`assets/models/gas_station/textures/`, `assets/models/convenience_store/textures/`) |
-| [Concrete 034](https://ambientcg.com/view?id=Concrete034) | Slabs, kerbs, floors and road blocks at the petrol station, the shop and the checkpoint |
+| [Concrete 034](https://ambientcg.com/view?id=Concrete034) | Slabs, kerbs, floors and road blocks at the petrol station, the shop and the checkpoint; the perimeter fence's posts |
 | [Painted Plaster 017](https://ambientcg.com/view?id=PaintedPlaster017) | The petrol station kiosk's and the shop's walls |
-| [Rust 004](https://ambientcg.com/view?id=Rust004) | Rusted steel at the four roadside places: canopy columns, pumps, drums, posts, machinery |
-| [Painted Metal 006](https://ambientcg.com/view?id=PaintedMetal006) | The checkpoint's booth (`assets/models/checkpoint/textures/`) |
+| [Rust 004](https://ambientcg.com/view?id=Rust004) | Rusted steel at the four roadside places: canopy columns, pumps, drums, posts, machinery; the perimeter fence's rails and gate frames, and the gate keys |
+| [Painted Metal 006](https://ambientcg.com/view?id=PaintedMetal006) | The checkpoint's booth (`assets/models/checkpoint/textures/`); the tags on the gate keys |
 | [Bark 014](https://ambientcg.com/view?id=Bark014) | Felled logs at the logging camp (`assets/models/logging_camp/textures/`); the bridge's stringers and kerb logs |
 | [Cardboard 004](https://ambientcg.com/view?id=Cardboard004) | Downloaded for cardboard boxes at the roadside places; not used yet (they are plain colours) |
 
@@ -400,4 +400,8 @@ The Makarov PM pistol (`assets/models/pm/`: its frame, slide, magazine and sight
 | claude-opus-5-5 | 2026-11-05 | I used the model to implement item definitions, inventory, looting, designated save locations, and save/load. I also had it update some AI behaviors. |
 | claude-opus-5-5 | 2026-11-19 | I used the model to implement group behavior between the enemies. |
 | claude-opus-5-5 | 2026-11-20 I used the model to limit chase distance of enemies and began stalker enemy. |
-
+| claude-fable-5-2 | 2026-11-28 | I used the model to give the stalker its ambush, knife attack, and breaking off when it is hurt or seen. |
+| claude-fable-5-2 | 2026-11-29 | I used the model to set how often the stalker appears and add its sound cues. It also added a pistol, a knife, weapon attachments (red dot, scope, suppressor), more nature (river, waterfall, cliffs, more plants and trees), and four new places (petrol station, shop, checkpoint, logging camp), and updated attribution.md with the new assets and sounds. |
+| claude-fable-5-2 | 2026-11-30 | I used the model to finish the stalker (hiding in the forest, its black cloak and mask model, saving, heartbeat) and to start the vertical slice: a starting hut, a way out with an end screen, notes that lead from place to place, and small places to find. |
+| claude-fable-5-2 | 2026-12-01 | I used the model to make the map 1.8 times bigger, limit how far a gunshot alerts enemies, add a compass, add unguarded places with notes, add the perimeter fence with locked gates and keys, autosave on entering buildings, and rework when the stalker appears and when it can be hurt. |
+| claude-fable-5-2 | 2026-12-02 | I used the model to move the scope to the farmhouse, make the inventory five slots wide and scrollable, and add these rows to attribution.md. |

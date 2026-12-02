@@ -1,0 +1,24 @@
+// Where the hunter from the hut got to: the edge of the road north of the
+// bridge, lying where he stopped. His body, the last page
+// he wrote, and what he was carrying.
+//
+// Positions are in metres relative to the location's origin (the body);
+// +Z is the way he faced (towards the road).
+{
+    "name": "The hunter",
+    "flattenRadius": 2,
+    "flattenBlend": 3,
+    "clearRadius": 2.5,
+
+    "objects": [
+        // The body: dead from the start (it falls where it stands as the game begins).
+        { "type": "character", "id": "hunter", "model": "scavenger_c", "position": [ 0.0, 0.0, 0.0 ], "yaw": 0, "dead": true },
+
+        // What he carried: his pack, a tin he had opened, his flask, and the page.
+        { "type": "container", "id": "hunters_pack", "model": "rucksack", "position": [ -1.1, 0.0, 0.5 ], "yaw": 60, "size": [ 0.42, 0.44, 0.24 ],
+          "color": "#5c6142", "contents": [ [ "ammo_792", 10 ], [ "bandage", 2 ], [ "canned_beans", 1 ] ], "onGround": true },
+        { "type": "item", "item": "note_hunter", "position": [ 0.7, 0.02, 0.9 ], "yaw": 40, "onGround": true },
+        { "type": "item", "item": "thermos", "position": [ 0.9, 0.0, 0.3 ], "onGround": true },
+        { "type": "item", "item": "canned_fish", "position": [ -0.6, 0.0, 1.2 ], "yaw": 20, "onGround": true }
+    ]
+}

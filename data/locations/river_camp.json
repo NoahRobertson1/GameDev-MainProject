@@ -1,0 +1,37 @@
+// Two anglers' tent on the bank below the falls: abandoned in a hurry, the
+// tins stacked in a tower beside the fire, one pair of hands' worth of gear
+// still there.
+//
+// Positions are in metres relative to the location's origin (the middle of
+// the tent, at ground level); +Z is the tent's open front (see
+// tent_camp.json for how the tent is made solid).
+{
+    "name": "Anglers' tent",
+    "flattenRadius": 4,
+    "flattenBlend": 5,
+    "clearRadius": 6,
+
+    "objects": [
+        { "type": "model", "model": "tent", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
+        { "type": "box", "position": [ 0.0, 0.5, -0.45 ], "size": [ 1.5, 1.0, 1.4 ], "visible": false },
+
+        // The fire, and the tins someone stacked beside it.
+        { "type": "model", "model": "boulder_01", "position": [ 0.4, 0.0, 3.2 ], "scale": 0.2, "yaw": 30, "solid": false, "onGround": true },
+        { "type": "model", "model": "boulder_01", "position": [ -0.4, 0.0, 3.25 ], "scale": 0.19, "yaw": 100, "solid": false, "onGround": true },
+        { "type": "model", "model": "boulder_01", "position": [ 0.0, 0.0, 3.65 ], "scale": 0.21, "yaw": 160, "solid": false, "onGround": true },
+        { "type": "model", "model": "boulder_01", "position": [ 0.0, 0.0, 2.8 ], "scale": 0.2, "yaw": 220, "solid": false, "onGround": true },
+        { "type": "model", "model": "can_fish", "position": [ 1.5, 0.0, 2.9 ], "solid": false, "onGround": true },
+        { "type": "model", "model": "can_fish", "position": [ 1.5, 0.045, 2.9 ], "yaw": 40, "solid": false, "onGround": true },
+        { "type": "model", "model": "can_fish", "position": [ 1.5, 0.09, 2.9 ], "yaw": 80, "solid": false, "onGround": true },
+        { "type": "model", "model": "can_fish", "position": [ 1.5, 0.135, 2.9 ], "yaw": 120, "solid": false, "onGround": true },
+        { "type": "model", "model": "can_fish", "position": [ 1.5, 0.18, 2.9 ], "yaw": 160, "solid": false, "onGround": true },
+        { "type": "model", "model": "plastic_chair", "position": [ -1.8, 0.0, 3.4 ], "yaw": 120, "solid": false, "onGround": true },
+
+        // What is left: a rucksack, the diary, and something to eat and drink.
+        { "type": "container", "id": "anglers_pack", "model": "rucksack", "position": [ 1.2, 0.0, 1.5 ], "yaw": -20, "size": [ 0.42, 0.44, 0.24 ],
+          "color": "#5c6142", "contents": [ [ "canned_fish", 2 ], [ "ammo_9x18", 6 ], [ "bandage", 1 ] ], "onGround": true },
+        { "type": "item", "item": "note_river", "position": [ 0.35, 0.02, 0.85 ], "yaw": -20 },
+        { "type": "item", "item": "lemonade", "position": [ 0.6, 0.012, 0.45 ] },
+        { "type": "item", "item": "thermos", "position": [ -1.2, 0.0, 1.8 ], "onGround": true }
+    ]
+}
