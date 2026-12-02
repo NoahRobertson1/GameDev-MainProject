@@ -10,6 +10,7 @@
 
 #include <raymath.h>
 
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -175,6 +176,30 @@ namespace game
                 {
                     draw.held.push_back({ ModelIdFromName(part), rifle });
                 }
+            }
+            // The Stalker's knife: in its right hand at its side, brought up as it comes at them, thrust when it stabs.
+            if (const Stalker* stalker = world.Stalkers().Get(entity); stalker != nullptr && rig->humanoid.valid && !stalker->blade.empty())
+            {
+                const ArmBones& arm = rig->humanoid.right;
+                const float age = stalker->strikeAge + alpha * stepSeconds;
+                const float thrust = age < 0.09f ? age / 0.09f : 1.0f - std::clamp((age - 0.2f) / 0.35f, 0.0f, 1.0f);
+                const float up = std::clamp(std::max(stalker->bladeUp, thrust), 0.0f, 1.0f);
+                Matrix knife{};
+                if (up > 0.001f)
+                {
+                    // Where it holds the knife ready, and at the end of the thrust (characters face +Z; their right is -X):
+                    // the knife's own frame turned round to face that way, point up and forward, level as it goes in.
+                    const Vector3 shoulder = editor.Position(arm.upperArm);
+                    const float t = thrust * thrust * (3.0f - 2.0f * thrust);
+                    const Vector3 at = Vector3Add(shoulder, Vector3Lerp({ 0.03f, -0.36f, 0.24f }, { 0.12f, -0.10f, 0.52f }, t));
+                    const float pitch = 0.75f + (0.05f - 0.75f) * t; // Radians the point is raised
+                    const Matrix ready = MatrixMultiply(MatrixMultiply(MatrixRotateX(pitch), MatrixRotateY(PI)), MatrixTranslate(at.x, at.y, at.z));
+                    const HandPlacement held = Blend(HandAsPlaced(editor, arm, stalker->bladeGrip), PlaceGrip(stalker->bladeGrip, ready),
+                                                     up * up * (3.0f - 2.0f * up));
+                    PlaceHand(editor, arm, held, rig->skeleton.rest);
+                }
+                knife = HoldInHand(editor, arm, stalker->bladeGrip, rig->skeleton.rest);
+                draw.held.push_back({ ModelIdFromName(stalker->blade), MatrixMultiply(knife, draw.transform) });
             }
             SkinningMatrices(rig->skeleton, modelSpace, draw.bones);
         });

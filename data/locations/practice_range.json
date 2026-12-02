@@ -1,6 +1,6 @@
 // A makeshift shooting range near the road: a plank bench to shoot from and
-// three straw training dummies at 10, 25 and 50 metres, for trying out the
-// rifle (Milestone 4).
+// three straw training dummies at 10, 25 and 50 metres, for trying out
+// whatever you have found to shoot with.
 //
 // The origin is the middle of the lane. The bench is at +Z and the targets
 // stand down the lane towards -Z, facing the bench (a target's front faces
@@ -16,21 +16,10 @@
         { "type": "box", "position": [ 0.0, 0.87, 25.0 ], "size": [ 1.4, 0.06, 0.6 ], "color": "#6e5a44", "onGround": true },
         { "type": "box", "position": [ 0.0, 0.42, 25.0 ], "size": [ 1.1, 0.84, 0.08 ], "color": "#5d4b38", "onGround": true },
 
+        // (Nothing is left on the bench: the pistol and what fits on a weapon
+        // are found about the region. To try them, start with --hold.)
         { "type": "target", "position": [ -1.5, 0.0, 15.0 ] },
         { "type": "target", "position": [ 1.0, 0.0, 0.0 ] },
-        { "type": "target", "position": [ -0.5, 0.0, -25.0 ] },
-
-        // Test characters beside the lane (Milestone 5, until enemies arrive):
-        // one standing and one crouching, and three on patrol finding their
-        // own way: one walking to the farmhouse, in through its door and back,
-        // one creeping round crouched, and one running a loop through the trees.
-        { "type": "character", "model": "scavenger_a", "position": [ 4.0, 0.0, 26.0 ], "yaw": 180, "armed": true },
-        { "type": "character", "model": "scavenger_b", "position": [ 5.5, 0.0, 24.0 ], "yaw": 200, "crouched": true, "armed": true },
-        { "type": "character", "model": "scavenger_c", "position": [ 7.0, 0.0, 18.0 ], "armed": true,
-          "patrol": [ [ -30.0, 13.5 ], [ -30.0, 6.5 ], [ -32.5, 4.2 ], [ -36.0, 15.0 ] ] },
-        { "type": "character", "model": "scavenger_b", "position": [ 5.0, 0.0, 10.0 ], "crouched": true, "armed": true,
-          "patrol": [ [ 9.0, 4.0 ], [ 2.0, 2.0 ] ] },
-        { "type": "character", "model": "scavenger_a", "position": [ 12.0, 0.0, 6.0 ], "armed": true, "run": true,
-          "patrol": [ [ 30.0, 0.0 ], [ 25.0, -20.0 ], [ 5.0, -15.0 ] ] }
+        { "type": "target", "position": [ -0.5, 0.0, -25.0 ] }
     ]
 }

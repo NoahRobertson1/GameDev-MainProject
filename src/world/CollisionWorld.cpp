@@ -135,12 +135,88 @@ namespace game
         cylinderStamps.clear();
         meshes.clear();
         meshStamps.clear();
+        screens.clear();
+        screenCells.clear();
     }
 
     void CollisionWorld::Rebuild(const World& world)
     {
         Clear();
         world.Colliders().ForEach([&](EntityID entity, const Collider&) { AddCollider(world, entity, false); });
+        world.SightScreens().ForEach([&](EntityID entity, const SightScreen& screen) {
+            const Transform* transform = world.Transforms().Get(entity);
+            if (transform == nullptr || screen.radius <= 0.0f || screen.height <= 0.0f)
+            {
+                return;
+            }
+            const Screen placed{ transform->position, screen.radius * transform->scale.x, screen.height * transform->scale.y };
+            const auto index = static_cast<std::uint32_t>(screens.size());
+            screens.push_back(placed);
+            for (int row = CellIndex(placed.foot.z - placed.radius); row <= CellIndex(placed.foot.z + placed.radius); ++row)
+            {
+                for (int column = CellIndex(placed.foot.x - placed.radius); column <= CellIndex(placed.foot.x + placed.radius); ++column)
+                {
+                    screenCells[CellKey(column, row)].push_back(index);
+                }
+            }
+        });
+    }
+
+    bool CollisionWorld::Screened(Vector3 from, Vector3 to) const
+    {
+        if (screens.empty())
+        {
+            return false;
+        }
+        const float dx = to.x - from.x;
+        const float dz = to.z - from.z;
+        const float lengthSq = dx * dx + dz * dz;
+        // Walk the cells the line passes over (a screen is in every cell it touches, so
+        // steps of half a cell miss none that matter).
+        const float length = std::sqrt(lengthSq);
+        const int steps = std::max(1, static_cast<int>(std::ceil(length / (cellSize * 0.5f))));
+        std::int64_t lastKey = std::numeric_limits<std::int64_t>::min();
+        for (int step = 0; step <= steps; ++step)
+        {
+            const float at = static_cast<float>(step) / static_cast<float>(steps);
+            const std::int64_t key = CellKey(CellIndex(from.x + dx * at), CellIndex(from.z + dz * at));
+            if (key == lastKey)
+            {
+                continue;
+            }
+            lastKey = key;
+            const auto cell = screenCells.find(key);
+            if (cell == screenCells.end())
+            {
+                continue;
+            }
+            for (const std::uint32_t index : cell->second)
+            {
+                const Screen& screen = screens[index];
+                // Where the line passes nearest the screen's axis (seen from above), and how high it is there.
+                const float t = lengthSq > 1e-6f
+                                    ? std::clamp(((screen.foot.x - from.x) * dx + (screen.foot.z - from.z) * dz) / lengthSq, 0.0f, 1.0f)
+                                    : 0.0f;
+                const float nearX = from.x + dx * t - screen.foot.x;
+                const float nearZ = from.z + dz * t - screen.foot.z;
+                if (nearX * nearX + nearZ * nearZ > screen.radius * screen.radius)
+                {
+                    continue;
+                }
+                // Neither end is hidden by a screen it stands in: only by one between them.
+                const float along = t * length;
+                if (along < screen.radius || length - along < screen.radius)
+                {
+                    continue;
+                }
+                const float y = from.y + (to.y - from.y) * t;
+                if (y >= screen.foot.y && y <= screen.foot.y + screen.height)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     void CollisionWorld::UpdateMovable(const World& world)

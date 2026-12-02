@@ -198,7 +198,7 @@ namespace game
         CHECK(Near(world.Ragdolls().Get(scavenger)->points[1], { 1.5f, 2.0f, 3.0f }));
         CHECK(Near(world.Ragdolls().Get(scavenger)->modelToWorld.m12, 4.0f) && Near(world.Ragdolls().Get(scavenger)->modelToWorld.m14, 6.0f));
         CHECK(CountItem(*world.Inventories().Get(scavenger), ItemIdFromName("ammo_792")) == 20); // What he carried, still on him
-        CHECK(Lying(world, "canned_beans") == 0 && Lying(world, "canned_fish") >= 2 && Lying(world, "k98k") == 1);
+        CHECK(Lying(world, "canned_beans") == 0 && Lying(world, "canned_fish") >= 2 && Lying(world, "k98k") == Lying(built, "k98k") + 1);
         CHECK(Lying(world, "water_jug") == Lying(built, "water_jug"));
 
         // Saved again straight away, it is the same save: nothing is lost or
@@ -268,7 +268,7 @@ namespace game
         {
             return;
         }
-        CHECK(read->groups.size() == 2 && read->events.size() == 2);
+        CHECK(read->groups.size() == 5 && read->events.size() == 2);
 
         // Loaded some minutes later (the clock runs on): all as it was, and as long ago as it was.
         world.Update(500.0f);
@@ -306,6 +306,63 @@ namespace game
         CHECK(ApplySave(world, player, old, items).empty());
         CHECK(world.Groups().Get(camp)->fallen.size() == 2 && world.Perceptions().Get(flanker)->bodies.size() == 2);
         CHECK(world.Perceptions().Get(flanker)->level == Awareness::Unaware);
+    }
+
+    TEST_CASE(SaveKeepsWhatTheStalkerRemembersAndPutsItAway)
+    {
+        const ItemDefinitions& items = Data().items;
+        World world;
+        const EntityID player = Build(world);
+        World built;
+        built.ResetTo(world);
+        EntityID it = InvalidEntity;
+        world.Stalkers().ForEach([&](EntityID entity, const Stalker&) { it = entity; });
+        CHECK(it != InvalidEntity);
+        if (it == InvalidEntity)
+        {
+            return;
+        }
+        world.Update(500.0f);
+
+        // Caught watching, on its third visit, hit once, having attacked ten minutes ago.
+        Stalker& stalker = *world.Stalkers().Get(it);
+        stalker.definition.absenceMin = 90.0f;
+        stalker.definition.absenceAfterAttack = 360.0f;
+        stalker.state = StalkerState::Observing;
+        stalker.sightings = 2;
+        stalker.hurt = true;
+        stalker.memory.timeSinceLastAttack = 600.0f;
+        stalker.memory.timeSinceLastEncounter = 3.0f;
+        stalker.randomState = 99u;
+        world.BodyHealths().Get(it)->hits = 1;
+        world.Transforms().Get(it)->position = { 12.0f, 3.0f, -40.0f };
+
+        std::string error;
+        const std::optional<SaveGame> read = SaveFromJson(SaveToJson(CaptureSave(world, player, items)), error);
+        CHECK(read && read->stalker);
+        if (!read || !read->stalker)
+        {
+            return;
+        }
+        world.ResetTo(built);
+        world.Stalkers().Get(it)->definition.absenceMin = 90.0f;
+        CHECK(ApplySave(world, player, *read, items).empty());
+        const Stalker& after = *world.Stalkers().Get(it);
+        // Away again, due after an ordinary absence; what it remembers is kept, and the old wound is not news.
+        CHECK(after.state == StalkerState::Dormant && Near(after.pause, 90.0f));
+        CHECK(after.sightings == 2 && after.hurt && !after.attacked && after.randomState == 99u);
+        CHECK(Near(after.memory.timeSinceLastAttack, 600.0f) && Near(after.memory.timeSinceLastEncounter, 3.0f));
+        CHECK(after.hitsTaken == 1 && std::abs(after.eventsUpTo - world.GetSimulationTime()) < 1e-6);
+        CHECK(Near(world.Transforms().Get(it)->position, { 12.0f, 3.0f, -40.0f }));
+
+        // Saved while it was away: due exactly when it was. A save without one (an older save): as a new game has it.
+        world.Stalkers().Get(it)->pause = 47.0f;
+        SaveGame away = CaptureSave(world, player, items);
+        CHECK(away.stalker && Near(away.stalker->pause, 47.0f));
+        away.stalker.reset();
+        world.Stalkers().Get(it)->definition.firstAppearance = 61.0f;
+        CHECK(ApplySave(world, player, away, items).empty());
+        CHECK(Near(world.Stalkers().Get(it)->pause, 61.0f) && world.Stalkers().Get(it)->sightings == 0);
     }
 
     TEST_CASE(SaveFileIsReadBackTheSame)

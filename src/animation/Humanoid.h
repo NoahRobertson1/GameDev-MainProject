@@ -51,6 +51,9 @@ namespace game
         std::array<float, 3> ring{};
         std::array<float, 3> pinky{};
         std::array<float, 3> thumb{};
+        Vector3 thumbAim{ 0.0f, 0.0f, 0.0f }; // See HandGrip
+        Vector3 thumbTip{ 0.0f, 0.0f, 0.0f };
+        float spread = 1.0f;
     };
 
     // A grip (in a rifle's or bolt's frame) placed by that frame's matrix.
@@ -60,6 +63,16 @@ namespace game
     // Reaches the arm's hand to `placement` (the collarbone helps when it is
     // far), turns the hand to it and bends the fingers round the grip.
     void PlaceHand(PoseEditor& editor, const ArmBones& arm, const HandPlacement& placement, const Pose& rest);
+    // Only the hand itself (turned as placed, fingers and thumb closed), the arm left where it is.
+    void PoseHand(PoseEditor& editor, const ArmBones& arm, const HandPlacement& placement, const Pose& rest);
+
+    // Something carried in a hand wherever the animation has that hand (a
+    // knife at the side): closes the fingers round its grip, and returns
+    // where that puts it (its frame in model space).
+    Matrix HoldInHand(PoseEditor& editor, const ArmBones& arm, const HandGrip& grip, const Pose& rest);
+
+    // The same hand as it is now, as a placement (to blend from: see Blend).
+    HandPlacement HandAsPlaced(const PoseEditor& editor, const ArmBones& arm, const HandGrip& grip);
 
     // Holding a two-handed firearm: the rifle's and bolt's frames in model
     // space, and how far the right hand has gone to the bolt (0 = on the
@@ -71,6 +84,8 @@ namespace game
         const FirearmHands* hands = nullptr;
         float onBolt = 0.0f;
         float loading = 0.0f;
+        bool leftHand = true; // The left hand holds it too (not a knife)
+        const Matrix* view = nullptr; // The eye's frame in model space: where a free left hand is kept (hands->free)
     };
     void HoldFirearm(PoseEditor& editor, const HumanoidBones& bones, const FirearmHold& hold, const Pose& rest);
 

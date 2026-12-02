@@ -368,6 +368,50 @@ namespace game
         CHECK(inventoryScreen.Update({ .toggle = true }, view, screen).kind == InventoryRequest::Kind::Close);
     }
 
+    TEST_CASE(InventorySlotsAreFiveAcrossAndScroll)
+    {
+        const Vector2 screen{ 1280.0f, 720.0f };
+        const InventoryLayout top = InventoryScreen::Arrange(50, 6, screen);
+        // Five across, ten rows, some of them seen; all of it on the screen, with something searched beside it.
+        CHECK(top.rows == 10 && top.visibleRows >= 3 && top.visibleRows < 10 && top.scroll == 0);
+        CHECK(top.slots.size() == 50 && top.slots[4].y == top.slots[0].y && top.slots[5].y > top.slots[0].y && top.slots[5].x == top.slots[0].x);
+        for (const Rectangle& column : top.columns)
+        {
+            CHECK(column.x >= 0.0f && column.x + column.width <= screen.x && column.y >= 0.0f && column.y + column.height <= screen.y);
+        }
+        const int seen = top.visibleRows * 5;
+        CHECK(top.slots[static_cast<std::size_t>(seen - 1)].width > 0.0f && top.slots[static_cast<std::size_t>(seen)].width == 0.0f);
+        CHECK(top.slots[static_cast<std::size_t>(seen - 1)].y + top.slots[static_cast<std::size_t>(seen - 1)].height <= top.grid.y + top.grid.height + 0.5f);
+
+        // A row down: the first row is gone and the next one is where it was. No further than the last row.
+        const InventoryLayout down = InventoryScreen::Arrange(50, 0, screen, 1);
+        CHECK(down.scroll == 1 && down.slots[0].width == 0.0f && down.slots[5].y == top.slots[0].y && down.slots[static_cast<std::size_t>(seen)].width > 0.0f);
+        const InventoryLayout end = InventoryScreen::Arrange(50, 0, screen, 99);
+        CHECK(end.scroll == 10 - end.visibleRows && end.slots[49].width > 0.0f);
+        CHECK(InventoryScreen::Arrange(50, 0, screen, -3).scroll == 0);
+        // Few enough to see them all: nothing to scroll.
+        CHECK(InventoryScreen::Arrange(10, 0, screen, 2).scroll == 0);
+
+        // The wheel scrolls, and a click then lands on the slot that is shown there.
+        ItemDefinitions items;
+        items.inventory.slots = 50;
+        items.items.push_back({ .key = "note", .id = ItemIdFromName("note"), .name = "Note", .kind = ItemKind::Document, .text = "Hello" });
+        Inventory inventory = MakeStartingInventory(items);
+        inventory.slots[7] = { ItemIdFromName("note"), 1 };
+        InventoryView view;
+        view.inventory = &inventory;
+        view.items = &items;
+        InventoryScreen inventoryScreen;
+        inventoryScreen.Open();
+        inventoryScreen.Update({ .wheel = -1.0f }, view, screen);
+        CHECK(inventoryScreen.Scroll() == 1);
+        const Rectangle where = InventoryScreen::Arrange(50, 0, screen, 1).slots[7]; // Where slot 2 was
+        inventoryScreen.Update({ .mouse = { where.x + 5.0f, where.y + 5.0f }, .clicked = true, .held = true }, view, screen);
+        CHECK(inventoryScreen.Selected() == 7);
+        inventoryScreen.Update({ .wheel = 5.0f }, view, screen);
+        CHECK(inventoryScreen.Scroll() == 0);
+    }
+
     TEST_CASE(StacksMoveBetweenInventoryAndContainer)
     {
         const ItemDefinitions items = TestItems();

@@ -15,12 +15,14 @@
 #include "player/PlayerController.h"
 #include "player/PlayerSounds.h"
 #include "render/Renderer.h"
+#include "ui/HandEditor.h"
 #include "ui/Hud.h"
 #include "ui/InventoryScreen.h"
 #include "ui/MainMenu.h"
 #include "data/RegionData.h"
 #include "world/CollisionWorld.h"
 #include "world/Terrain.h"
+#include "world/RegionBuilder.h"
 #include "world/World.h"
 
 #include <cstdint>
@@ -85,6 +87,7 @@ namespace game
         // Development: put the player at x, z (on the ground) looking along
         // yaw / pitch (degrees) instead of at the region's spawn point.
         std::optional<Vector3> startPlayer; // x, z, yaw
+        std::optional<Vector2> startStalker; // x, z
         float startPlayerPitch = 0.0f;
 
         // Development: act without input, to check the rifle in a recorded
@@ -108,6 +111,10 @@ namespace game
         bool showPerception = false; // ...and what the scavengers have noticed (F10 toggles it)
         bool peaceful = false;       // The scavengers never notice the player
         std::vector<std::pair<std::string, int>> givenItems; // ...carrying these too (item keys and how many)
+        int stalkerAttackFrame = -1; // Development: the Stalker comes at the player on this frame
+        bool handEditor = false; // Development: the hand editor (see ui/HandEditor.h), on the weapon held
+        std::optional<Vector3> inspectHands; // ...and look at the hands on it from round the side (degrees right, degrees up, metres)
+        std::vector<std::string> heldWeapon; // ...holding this weapon (an item key), loaded, with these fitted (attachment item keys)
         std::optional<int> openInventory; // ...and to look at the inventory screen: open, this slot chosen (+100: read)
         std::optional<Vector2> startNeeds; // ...and hunger and thirst: start with this much energy and water
 
@@ -154,6 +161,9 @@ namespace game
         void SetInventoryOpen(bool open, EntityID searching = InvalidEntity); // Searching: a container or body beside it
         void GiveStartingNeeds(); // Energy and water as a person starts (or as --needs says)
         void RestAt(EntityID place); // Saves there, unless the scavengers are hunting the player
+        bool SaveNow(const std::string& place); // Writes the save (made at `place`); false if it could not be written
+        int InteriorAt(Vector3 feet) const;     // Which of `interiors` that is inside (-1: none)
+        void UpdateInteriors(float stepSeconds); // Coming into a main building: the game is saved, the Stalker let loose
         bool LoadSave();             // Back to the last save (false: there is none, or it can't be read)
         std::filesystem::path SavePath() const;
         bool HasSave() const;
@@ -161,6 +171,7 @@ namespace game
         void CarryOut(const InventoryRequest& request); // What was asked for on the inventory screen
         std::pair<Vector3, float> DropPlace() const;     // Where the player lays something down, and turned how
         bool PlayerDead() const;
+        bool Escaped() const { return escapeTime >= 0.0; }
         std::string CauseOfDeath() const;
         void HurtPlayer(const ScriptedInjury& injury);
         void DrawHitZones(const Camera3D& view) const; // Development: --hit-zones
@@ -175,6 +186,12 @@ namespace game
         Camera3D PlayerView() const;   // Out of the player's eyes (even while the fly camera looks)
         Vector3 LookDownShift() const; // How far the player's camera is drawn back from the eye looking down
         std::optional<ViewModelPose> PlayerViewModel(const Camera3D& view) const;
+        // The player's field of view right now (degrees): narrower aiming, and through a scope.
+        float PlayerFieldOfView() const;
+        // Through a magnifying sight: the dark tube round the picture and its reticle; a red dot's dot.
+        void DrawSightPicture(const Camera3D& view, const ViewModelPose* held) const;
+        // Asks for the first weapon of `kind` carried to be taken in hand.
+        void WantWeapon(FirearmKind kind);
         void UpdateAudio(float frameSeconds);
         HudStatus PlayerHudStatus() const;
         void RecordFrameTime(float unclampedFrameSeconds);
@@ -190,6 +207,8 @@ namespace game
         MainMenu mainMenu;
         Hud hud;
         InventoryScreen inventoryScreen;
+        HandEditor handEditor;
+        int handEditorWait = 45; // Frames before it takes over (the weapon is brought up first)
         World builtWorld; // The world as the region built it: saves are laid over a copy of it
         EntityID searching = InvalidEntity; // The container or body shown beside the inventory
 
@@ -213,10 +232,20 @@ namespace game
         PlayerCommand playerCommand;      // Latest input, applied on each simulation step
         bool interactRequested = false;   // Pressed since the last simulation step
         bool fireRequested = false;       // Pressed since the last simulation step
+        RegionWaters waters;              // The region's wetlands and rivers...
+        std::vector<Vector3> waterfalls;  // ...and where its rivers fall (the middle of each drop)
+        int weaponWanted = -1;            // The inventory slot of the weapon being taken in hand (-1: none): the one held comes down first
         bool reloadRequested = false;     // Pressed since the last simulation step
         bool aimHeld = false;
         bool hurtRequested = false;       // Debug: pressed since the last simulation step
         double spawnTime = 0.0;           // Simulation time the player last started
+        std::vector<InteriorVolume> interiors; // The insides of the region's main buildings
+        int insideInterior = -1;          // The one the player is in (-1: outdoors)
+        int startInterior = -1;           // The one they begin in: coming back into it lets nothing loose
+        bool autosavePending = false;     // Came in while hunted: saved once that is over, if still inside
+        float autosaveCheck = 0.0f;       // Seconds until that is looked at again
+        double escapeTime = -1.0;         // Simulation time the player got out (negative until then): the world stops there
+        float escapedFor = 0.0f;          // Seconds since, as the clock on the wall has them
         double deathTime = -1.0;          // Simulation time the player died (negative while alive)
 
         // For the rifle held in first person (visual only).

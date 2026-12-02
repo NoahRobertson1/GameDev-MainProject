@@ -17,6 +17,7 @@
 #include <cmath>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace game
@@ -129,6 +130,22 @@ namespace game
             return "?";
         }
 
+        // `point`, or if that is further than it will go from where it was disturbed, as far that way as it will.
+        Vector3 Leashed(const Context& c, Vector3 point)
+        {
+            const float limit = c.brain.definition.chaseRadius;
+            const Vector3 anchor = c.brain.anchor;
+            const float distance = Flat(point, anchor);
+            if (distance <= limit)
+            {
+                return point;
+            }
+            const float share = limit / distance;
+            const Vector3 pulled{ anchor.x + (point.x - anchor.x) * share, point.y, anchor.z + (point.z - anchor.z) * share };
+            const int cell = c.grid.NearestWalkable(pulled, 5.0f);
+            return cell >= 0 ? c.grid.CellCentre(cell) : pulled;
+        }
+
         // Says a line (shouted, heard from where it stands), if it is that kind and has not just spoken
         // (seeing the player, pain and a kill come out regardless).
         void Say(Context& c, VoiceLine line)
@@ -157,6 +174,10 @@ namespace game
             brain.pause = 0.0f;
             brain.peeking = false;
             c.agent.hold = false;
+            if (from == BrainState::Calm && state != BrainState::Calm && state != BrainState::Dead)
+            {
+                brain.anchor = c.position; // Disturbed here
+            }
             switch (state)
             {
             case BrainState::Calm:
@@ -183,7 +204,7 @@ namespace game
                 }
                 break;
             case BrainState::Investigate:
-                SendTo(c.world, c.entity, c.perception.known.position, false);
+                SendTo(c.world, c.entity, Leashed(c, c.perception.known.position), false);
                 brain.pause = brain.definition.investigateLook;
                 break;
             case BrainState::Engage:
@@ -240,7 +261,7 @@ namespace game
                 // Where they are expected to have got to (on the way they were
                 // seen going), then round about it: wider the less sure it is.
                 const double now = c.world.GetSimulationTime();
-                const Vector3 expected = Expected(c.perception.known, c.perception.definition, now);
+                const Vector3 expected = Leashed(c, Expected(c.perception.known, c.perception.definition, now));
                 const float unsure = Uncertainty(c.perception.known, c.perception.definition, now);
                 const float radius = std::clamp(unsure, brain.definition.searchRadius, brain.definition.searchRadius * 3.0f);
                 brain.searchPoints.clear();
@@ -252,7 +273,7 @@ namespace game
                     const int cell = c.grid.NearestWalkable(near, 3.0f);
                     if (cell >= 0)
                     {
-                        brain.searchPoints.push_back(c.grid.CellCentre(cell));
+                        brain.searchPoints.push_back(Leashed(c, c.grid.CellCentre(cell)));
                     }
                 }
                 if (const int cell = c.grid.NearestWalkable(expected, 3.0f); cell >= 0)
@@ -261,8 +282,9 @@ namespace game
                 }
                 else
                 {
-                    brain.searchPoints.insert(brain.searchPoints.begin(), c.perception.known.position);
+                    brain.searchPoints.insert(brain.searchPoints.begin(), expected);
                 }
+                brain.searchStarted = false;
                 std::reverse(brain.searchPoints.begin(), brain.searchPoints.end()); // Taken from the back
                 break;
             }
@@ -708,9 +730,9 @@ namespace game
                     Enter(c, sees ? BrainState::Engage : BrainState::ToCover);
                     break;
                 }
-                if (agent->hasDestination && Flat(agent->destination, perception->known.position) > 3.0f)
+                if (const Vector3 look = Leashed(c, perception->known.position); agent->hasDestination && Flat(agent->destination, look) > 3.0f)
                 {
-                    SendTo(world, entity, perception->known.position, false); // Heard something else
+                    SendTo(world, entity, look, false); // Heard something else
                 }
                 if (!agent->hasDestination)
                 {
@@ -886,7 +908,7 @@ namespace game
                         }
                         // Running to where they were last seen, then walking round about.
                         const Vector3 next = brain.searchPoints.back();
-                        SendTo(world, entity, next, Flat(next, perception->known.position) < 0.5f);
+                        SendTo(world, entity, next, !std::exchange(brain.searchStarted, true));
                         brain.searchPoints.pop_back();
                         brain.pause = behaviour.searchLook;
                     }

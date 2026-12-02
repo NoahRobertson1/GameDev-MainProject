@@ -35,15 +35,16 @@ namespace game
             b.searchRadius = reader.Number("searchRadius", b.searchRadius);
             b.searchPoints = reader.Integer("searchPoints", b.searchPoints);
             b.searchLook = reader.Number("searchLook", b.searchLook);
+            b.chaseRadius = reader.Number("chaseRadius", b.chaseRadius);
             b.retreatHealth = reader.Number("retreatHealth", b.retreatHealth);
             b.reserveRounds = reader.Integer("reserveRounds", b.reserveRounds);
             if (!context.Failed())
             {
-                for (const float positive : { b.aimTime, b.hideTime, b.peekTime, b.lostSightTime, b.coverRadius, b.engageRange })
+                for (const float positive : { b.aimTime, b.hideTime, b.peekTime, b.lostSightTime, b.coverRadius, b.engageRange, b.chaseRadius })
                 {
                     if (positive <= 0.0f)
                     {
-                        context.Fail(path, "aimTime, hideTime, peekTime, lostSightTime, coverRadius and engageRange must be positive");
+                        context.Fail(path, "aimTime, hideTime, peekTime, lostSightTime, coverRadius, engageRange and chaseRadius must be positive");
                         break;
                     }
                 }
@@ -146,10 +147,11 @@ namespace game
             return c;
         }
 
-        PerceptionDefinition ReadPerception(const Json& value, const std::string& path, Context& context)
+        // `base`: what it has where the file says nothing.
+        PerceptionDefinition ReadPerception(const Json& value, const std::string& path, Context& context, const PerceptionDefinition& base = {})
         {
             ObjectReader reader(value, path, context);
-            PerceptionDefinition p;
+            PerceptionDefinition p = base;
             p.eyeHeight = reader.Number("eyeHeight", p.eyeHeight);
             p.crouchedEyeHeight = reader.Number("crouchedEyeHeight", p.crouchedEyeHeight);
             p.viewAngle = reader.Angle("viewAngle", p.viewAngle);
@@ -172,6 +174,8 @@ namespace game
             p.footstepSuspicion = reader.Number("footstepSuspicion", p.footstepSuspicion);
             p.doorSuspicion = reader.Number("doorSuspicion", p.doorSuspicion);
             p.heardError = reader.Number("heardError", p.heardError);
+            p.gunshotAlertRange = reader.Number("gunshotAlertRange", p.gunshotAlertRange);
+            p.distantShotSuspicion = reader.Number("distantShotSuspicion", p.distantShotSuspicion);
             p.driftSpeed = reader.Number("driftSpeed", p.driftSpeed);
             p.maxUncertainty = reader.Number("maxUncertainty", p.maxUncertainty);
             p.confidenceRange = reader.Number("confidenceRange", p.confidenceRange);
@@ -213,6 +217,143 @@ namespace game
                 context.Fail(Join(path, "suspiciousAt"), "must be between 0 and 1");
             }
             return p;
+        }
+
+        // The Stalker's senses are the scavengers', but for what its own section gives.
+        StalkerDefinition ReadStalker(const Json& value, const std::string& path, Context& context, const PerceptionDefinition& senses)
+        {
+            ObjectReader reader(value, path, context);
+            StalkerDefinition s;
+            s.perception = senses;
+            if (const Json* perception = reader.Find("perception"))
+            {
+                s.perception = ReadPerception(*perception, Join(path, "perception"), context, senses);
+            }
+            s.viewAngle = reader.Angle("viewAngle", s.viewAngle);
+            s.unseenClarity = reader.Number("unseenClarity", s.unseenClarity);
+            s.firstAppearance = reader.Number("firstAppearance", s.firstAppearance);
+            s.absenceMin = reader.Number("absenceMin", s.absenceMin);
+            s.absenceMax = reader.Number("absenceMax", s.absenceMax);
+            s.awayDistance = reader.Number("awayDistance", s.awayDistance);
+            s.watchDistanceMin = reader.Number("watchDistanceMin", s.watchDistanceMin);
+            s.watchDistanceMax = reader.Number("watchDistanceMax", s.watchDistanceMax);
+            s.watchClarity = reader.Number("watchClarity", s.watchClarity);
+            s.observeMax = reader.Number("observeMax", s.observeMax);
+            s.repositionPause = reader.Number("repositionPause", s.repositionPause);
+            s.stareTime = reader.Number("stareTime", s.stareTime);
+            s.tooClose = reader.Number("tooClose", s.tooClose);
+            s.hideRadius = reader.Number("hideRadius", s.hideRadius);
+            s.visitSightings = reader.Integer("visitSightings", s.visitSightings);
+            s.visitTime = reader.Number("visitTime", s.visitTime);
+            s.attackCooldown = reader.Number("attackCooldown", s.attackCooldown);
+            s.ambushAfterSightings = reader.Integer("ambushAfterSightings", s.ambushAfterSightings);
+            s.ambushAfterVisits = reader.Integer("ambushAfterVisits", s.ambushAfterVisits);
+            s.witnessDistance = reader.Number("witnessDistance", s.witnessDistance);
+            s.ambushDistanceMin = reader.Number("ambushDistanceMin", s.ambushDistanceMin);
+            s.ambushDistanceMax = reader.Number("ambushDistanceMax", s.ambushDistanceMax);
+            s.distractedAfterShot = reader.Number("distractedAfterShot", s.distractedAfterShot);
+            s.ambushThreshold = reader.Number("ambushThreshold", s.ambushThreshold);
+            s.lungeDistance = reader.Number("lungeDistance", s.lungeDistance);
+            s.ambushWait = reader.Number("ambushWait", s.ambushWait);
+            s.ambushAbort = reader.Number("ambushAbort", s.ambushAbort);
+            s.shotDraws = reader.Number("shotDraws", s.shotDraws);
+            s.killDraws = reader.Number("killDraws", s.killDraws);
+            s.arriveAfter = reader.Number("arriveAfter", s.arriveAfter);
+            s.fightQuiet = reader.Number("fightQuiet", s.fightQuiet);
+            s.absenceAfterAttack = reader.Number("absenceAfterAttack", s.absenceAfterAttack);
+            s.bolderBy = reader.Number("bolderBy", s.bolderBy);
+            s.snapChance = reader.Number("snapChance", s.snapChance);
+            s.ambushSnapChance = reader.Number("ambushSnapChance", s.ambushSnapChance);
+            s.hush = reader.Number("hush", s.hush);
+            s.hushFade = reader.Number("hushFade", s.hushFade);
+            s.strikeRange = reader.Number("strikeRange", s.strikeRange);
+            s.strikeDamage = reader.Number("strikeDamage", s.strikeDamage);
+            s.strikeKills = reader.Boolean("strikeKills", s.strikeKills);
+            s.walkSpeed = reader.Number("walkSpeed", s.walkSpeed);
+            s.runSpeed = reader.Number("runSpeed", s.runSpeed);
+            s.attackSpeed = reader.Number("attackSpeed", s.attackSpeed);
+            if (!context.Failed() && (s.walkSpeed <= 0.0f || s.runSpeed <= 0.0f || s.attackSpeed <= 0.0f))
+            {
+                context.Fail(path, "walkSpeed, runSpeed and attackSpeed must be positive");
+            }
+            s.strikeInterval = reader.Number("strikeInterval", s.strikeInterval);
+            s.strikes = reader.Integer("strikes", s.strikes);
+            s.attackTime = reader.Number("attackTime", s.attackTime);
+            s.breakOffDistance = reader.Number("breakOffDistance", s.breakOffDistance);
+            if (const Json* wounds = reader.Find("knifeWounds"))
+            {
+                ObjectReader chances(*wounds, Join(path, "knifeWounds"), context);
+                s.knifeWounds.lightBleeding = chances.Number("lightBleeding", s.knifeWounds.lightBleeding);
+                s.knifeWounds.heavyBleeding = chances.Number("heavyBleeding", s.knifeWounds.heavyBleeding);
+                if (!context.Failed() && (s.knifeWounds.lightBleeding < 0.0f || s.knifeWounds.heavyBleeding < 0.0f ||
+                                          s.knifeWounds.lightBleeding + s.knifeWounds.heavyBleeding > 1.0f))
+                {
+                    context.Fail(Join(path, "knifeWounds"), "chances must not be negative, nor come to more than 1");
+                }
+            }
+            if (!context.Failed())
+            {
+                for (const float amount : { s.attackCooldown, s.witnessDistance, s.distractedAfterShot, s.ambushThreshold, s.lungeDistance,
+                                            s.ambushWait, s.strikeDamage, s.attackTime })
+                {
+                    if (amount < 0.0f)
+                    {
+                        context.Fail(path, "its ambush and attack values must not be negative");
+                        break;
+                    }
+                }
+            }
+            if (!context.Failed())
+            {
+                for (const float amount : { s.shotDraws, s.killDraws, s.arriveAfter, s.fightQuiet, s.absenceAfterAttack, s.bolderBy, s.hushFade })
+                {
+                    if (amount < 0.0f)
+                    {
+                        context.Fail(path, "its rhythm values must not be negative");
+                        break;
+                    }
+                }
+                for (const float chance : { s.snapChance, s.ambushSnapChance, s.hush })
+                {
+                    if (!context.Failed() && (chance < 0.0f || chance > 1.0f))
+                    {
+                        context.Fail(path, "snapChance, ambushSnapChance and hush must be between 0 and 1");
+                    }
+                }
+            }
+            if (!context.Failed() && (s.ambushAfterSightings < 0 || s.strikes < 1 || s.strikeRange <= 0.0f || s.strikeInterval <= 0.0f))
+            {
+                context.Fail(path, "ambushAfterSightings must not be negative, strikes at least 1, strikeRange and strikeInterval positive");
+            }
+            if (!context.Failed() && !(s.strikeRange < s.lungeDistance && s.lungeDistance <= s.ambushDistanceMin &&
+                                       s.ambushDistanceMin <= s.ambushDistanceMax && s.ambushDistanceMax < s.breakOffDistance &&
+                                       s.breakOffDistance <= s.ambushAbort))
+            {
+                context.Fail(path, "strikeRange < lungeDistance <= ambushDistanceMin <= ambushDistanceMax < breakOffDistance <= ambushAbort "
+                                   "is required");
+            }
+            if (!context.Failed())
+            {
+                for (const float amount : { s.unseenClarity, s.firstAppearance, s.absenceMin, s.awayDistance, s.watchClarity, s.repositionPause,
+                                            s.stareTime, s.hideRadius, s.visitTime })
+                {
+                    if (amount < 0.0f)
+                    {
+                        context.Fail(path, "its distances, times and clarities must not be negative");
+                        break;
+                    }
+                }
+            }
+            if (!context.Failed() && (s.viewAngle <= 0.0f || s.visitSightings < 1 || s.absenceMax < s.absenceMin))
+            {
+                context.Fail(path, "viewAngle must be positive, visitSightings at least 1, and absenceMax no less than absenceMin");
+            }
+            if (!context.Failed() && !(s.tooClose > 0.0f && s.tooClose < s.watchDistanceMin && s.watchDistanceMin <= s.watchDistanceMax &&
+                                       s.watchDistanceMax <= s.observeMax && s.observeMax < s.awayDistance))
+            {
+                context.Fail(path, "tooClose < watchDistanceMin <= watchDistanceMax <= observeMax < awayDistance is required");
+            }
+            return s;
         }
     }
 
@@ -270,6 +411,11 @@ namespace game
             if (const Json* carried = reader.Find("carried"))
             {
                 definitions.carried = ReadCarried(*carried, "carried", context);
+            }
+            definitions.stalker.perception = definitions.perception;
+            if (const Json* stalker = reader.Find("stalker"))
+            {
+                definitions.stalker = ReadStalker(*stalker, "stalker", context, definitions.perception);
             }
         }
         if (context.Failed())

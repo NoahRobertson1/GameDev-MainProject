@@ -1,0 +1,36 @@
+// The soldiers' observation post on top of the escarpment, looking out
+// west over the forest: a sandbagged position at the edge, their tent, a
+// crate they did not carry down, and the last entry in their book. The way
+// up to it is round the south end of the cliff.
+//
+// Positions are in metres relative to the location's origin (the middle of
+// the position); +Z is the way it looks out (west, over the edge).
+{
+    "name": "Observation post",
+    "flattenRadius": 5,
+    "flattenBlend": 6,
+    "clearRadius": 8,
+
+    "objects": [
+        // The sandbags, in a horseshoe open to the back.
+        { "type": "box", "position": [ -2.4, 0.45, 2.2 ], "size": [ 1.6, 0.9, 0.5 ], "yaw": 0, "color": "#8a7d5e", "material": "dirt", "onGround": true },
+        { "type": "box", "position": [ -0.8, 0.45, 2.3 ], "size": [ 1.6, 0.9, 0.5 ], "yaw": 0, "color": "#8a7d5e", "material": "dirt", "onGround": true },
+        { "type": "box", "position": [ 0.8, 0.45, 2.3 ], "size": [ 1.6, 0.9, 0.5 ], "yaw": 0, "color": "#8a7d5e", "material": "dirt", "onGround": true },
+        { "type": "box", "position": [ 2.4, 0.45, 2.2 ], "size": [ 1.6, 0.9, 0.5 ], "yaw": 0, "color": "#8a7d5e", "material": "dirt", "onGround": true },
+        { "type": "box", "position": [ 3.3, 0.45, 1.2 ], "size": [ 1.6, 0.9, 0.5 ], "yaw": 90, "color": "#8a7d5e", "material": "dirt", "onGround": true },
+        { "type": "box", "position": [ -3.3, 0.45, 1.2 ], "size": [ 1.6, 0.9, 0.5 ], "yaw": 90, "color": "#8a7d5e", "material": "dirt", "onGround": true },
+
+        // The tent behind it (see tent_camp.json for how it is made solid), and a generator that ran dry.
+        { "type": "model", "model": "tent", "position": [ 1.5, 0.0, -4.5 ], "yaw": 180, "solid": false },
+        { "type": "box", "position": [ 1.5, 0.5, -4.05 ], "size": [ 1.5, 1.0, 1.4 ], "visible": false },
+        { "type": "model", "model": "portable_generator", "position": [ -3.2, 0.0, -3.4 ], "yaw": 60 },
+        { "type": "model", "model": "jerrycan", "position": [ -2.5, 0.0, -2.8 ], "yaw": 20, "solid": false },
+        { "type": "model", "model": "plastic_chair", "position": [ -1.0, 0.0, 0.9 ], "yaw": 10, "solid": false },
+
+        // What they left: a crate, and the book on the sandbags.
+        { "type": "container", "id": "post_crate", "model": "wooden_military_crate", "position": [ 1.4, 0.0, 0.6 ], "yaw": 80, "size": [ 1.24, 0.42, 0.52 ],
+          "hinge": [ 0.0, 0.4132, -0.2348 ], "contents": [ [ "ammo_792", 20 ], [ "medkit", 1 ], [ "splint", 1 ], [ "canned_beans", 2 ], [ "condensed_milk", 1 ] ] },
+        { "type": "item", "item": "note_post", "position": [ -0.8, 0.92, 2.3 ], "yaw": 15, "onGround": true },
+        { "type": "item", "item": "water_jug", "position": [ 2.6, 0.0, -0.4 ], "yaw": 70, "onGround": true }
+    ]
+}

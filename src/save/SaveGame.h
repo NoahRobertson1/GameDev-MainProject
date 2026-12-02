@@ -33,6 +33,8 @@ namespace game
     {
         std::string item; // Its key (empty: an empty slot)
         int quantity = 0;
+        int loaded = 0;   // A weapon: the rounds in it...
+        int fitted = 0;   // ...and what is fitted to it (bits: see AttachmentBit)
     };
 
     struct SavedBody
@@ -64,6 +66,7 @@ namespace game
         bool held = false;
         int magazine = 0;
         bool chambered = false;
+        int fitted = 0;   // What is fitted to it (bits: see AttachmentBit)
     };
 
     // A body gone limp, as it lies.
@@ -162,6 +165,24 @@ namespace game
         Vector3 rotation{ 0.0f, 0.0f, 0.0f };
     };
 
+    // The Stalker between visits: what it remembers of the player, and when
+    // it is next due. (Saves are made resting; whatever it was in the middle
+    // of, it is away again when the game is loaded, and turns up in its own
+    // time. Where it stood and its wounds are saved as any character's.)
+    struct SavedStalker
+    {
+        float pause = 0.0f;              // Seconds until it turns up
+        int sightings = 0;               // Times seen and left since its last attack
+        int visits = 0;                  // Times it has come and gone since then
+        bool hurt = false;
+        bool attacked = false;
+        bool held = false;               // Not yet let loose (the player has not been inside a building)
+        double sinceLastSeen = 1.0e6;    // Seconds before the save (a great many: never)
+        double sinceLastEncounter = 1.0e6;
+        double sinceLastAttack = 1.0e6;
+        std::uint32_t randomState = 0;
+    };
+
     struct SaveGame
     {
         int version = SaveVersion;
@@ -175,6 +196,7 @@ namespace game
         std::vector<SavedPickup> pickups;
         std::vector<SavedGroup> groups;
         std::vector<SavedEvent> events;
+        std::optional<SavedStalker> stalker;
     };
 
     // Takes the snapshot.

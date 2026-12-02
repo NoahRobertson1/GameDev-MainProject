@@ -7,6 +7,7 @@
 #include <raymath.h>
 
 #include <algorithm>
+#include <array>
 #include <format>
 #include <memory>
 
@@ -66,6 +67,31 @@ namespace game
             if (firearm != firearms.end())
             {
                 item.firearm = *firearm;
+            }
+            else
+            {
+                unlinked.push_back(item.key);
+            }
+        }
+        return unlinked;
+    }
+
+    std::vector<std::string> LinkCombat(ItemDefinitions& items, const CombatDefinitions& combat)
+    {
+        const std::array<FirearmDefinition, 3> firearms{ combat.rifle, combat.pistol, combat.knife };
+        std::vector<std::string> unlinked = LinkWeapons(items, firearms);
+        items.attachments = combat.attachments;
+        for (ItemDefinition& item : items.items)
+        {
+            if (item.kind != ItemKind::Attachment)
+            {
+                continue;
+            }
+            const auto attachment = std::find_if(combat.attachments.begin(), combat.attachments.end(),
+                                                 [&](const AttachmentDefinition& definition) { return definition.item == item.key; });
+            if (attachment != combat.attachments.end())
+            {
+                item.attachment = attachment->kind;
             }
             else
             {
@@ -136,7 +162,9 @@ namespace game
     {
         const EntityID entity = CreateItemPickup(world, position, stack);
         world.Transforms().Get(entity)->rotation = rotation;
-        world.ItemPickups().Get(entity)->loadedRounds = loadedRounds;
+        ItemPickup& pickup = *world.ItemPickups().Get(entity);
+        pickup.loadedRounds = std::max(loadedRounds, stack.loaded);
+        pickup.stack.loaded = pickup.loadedRounds;
         return entity;
     }
 
@@ -148,7 +176,7 @@ namespace game
             return InvalidEntity;
         }
         const EntityID lying = DropItem(world, { position.x, position.y + WeaponOnItsSide, position.z }, { 0.0f, yaw, PI * 0.5f },
-                                        { ItemIdFromName(firearm->definition.item), 1 },
+                                        { ItemIdFromName(firearm->definition.item), 1, 0, firearm->fitted },
                                         firearm->magazine + (firearm->chambered ? 1 : 0));
         world.Firearms().Remove(holder);
         if (Inventory* inventory = world.Inventories().Get(holder))

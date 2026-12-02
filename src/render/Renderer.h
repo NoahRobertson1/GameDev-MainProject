@@ -85,6 +85,11 @@ namespace game
         // Lets the grass keep clear of solid things (call after loading the region).
         void SetGrassBlocker(GrassBlocker blocker) { grass.SetBlocker(std::move(blocker)); }
 
+        // Development: look at the held weapon and the hands on it from
+        // somewhere else: turned `x` degrees round it to the right and `y`
+        // degrees up from the player's own view, from `z` metres away.
+        void InspectHands(Vector3 fromWhere) { handInspection = fromWhere; inspectHands = true; }
+
         // Pictures of the items for the inventory: each item's model (and its
         // parts) on its own, lit as in daylight, against nothing. Call after
         // LoadRegion (the models must be loaded) and MeasureItems (each is
@@ -102,6 +107,8 @@ namespace game
         ViewSettings view;
 
     private:
+        Vector3 handInspection{ 0.0f, 0.0f, 0.5f };
+        bool inspectHands = false;
         struct ModelBatch
         {
             std::vector<std::vector<Matrix>> byLod; // Main pass: transforms per level of detail
@@ -114,6 +121,25 @@ namespace game
             std::vector<Matrix> shadowMeshes;       // Scratch for the shadow pass
             std::vector<Matrix> shadowCards;
         };
+
+        // The region's fixed scenery (ModelRenderable::fixed), sorted into
+        // square cells so that only the cells near the camera are looked at.
+        struct SceneryInstance
+        {
+            Vector3 position{};
+            float radius = 0.0f;
+            ModelId id = 0;
+            const LodModel* model = nullptr;
+            Matrix matrix{};
+            Matrix card{}; // Standing upright, for when it is drawn as an impostor
+        };
+        struct SceneryCell
+        {
+            Vector3 centre{};
+            float radius = 0.0f; // Of a sphere holding everything in it
+            std::vector<SceneryInstance> instances;
+        };
+        void BuildScenery(const World& world);
 
         void CollectInstances(const World& world, const Frustum& frustum, Vector3 cameraPosition, bool shadows, RenderStats& stats);
         void DrawShadowPass(const World& world, const Camera3D& camera, std::span<const CharacterDraw> characters,
@@ -161,5 +187,8 @@ namespace game
         // Per-frame scratch space, kept between frames to avoid reallocating.
         std::unordered_map<ModelId, ModelBatch> batches;
         std::unordered_set<ModelId> reportedMissing;
+
+        std::vector<SceneryCell> scenery;
+        const World* sceneryWorld = nullptr; // Whose scenery it is; none until first drawn
     };
 }

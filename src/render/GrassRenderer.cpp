@@ -221,11 +221,12 @@ namespace game
     }
 
     void GrassRenderer::SetRegion(const Terrain& regionTerrain, const std::array<GrassLayer, 4>& regionLayers,
-                                  const std::vector<WetlandDefinition>& regionWetlands, const std::vector<RoadDefinition>& roads)
+                                  const std::vector<WetlandDefinition>& regionWetlands, const std::vector<RoadDefinition>& roads,
+                                  const std::vector<RiverDefinition>& rivers)
     {
         terrain = &regionTerrain;
         layers = regionLayers;
-        wetlands = regionWetlands;
+        waters = RegionWaters(regionWetlands, rivers);
         roadPieces.clear();
         for (const RoadDefinition& road : roads)
         {
@@ -318,11 +319,7 @@ namespace game
             }
 
             const float ground = terrain->Height(x, z);
-            bool wet = false;
-            for (const WetlandDefinition& wetland : wetlands)
-            {
-                wet = wet || (ground < wetland.waterLevel + 0.05f && WetlandDistance(wetland, { x, z }) < WetlandWaterReach);
-            }
+            const bool wet = waters.Covers({ x, z }, ground, 0.05f);
             bool onRoad = false;
             for (const RoadPiece& piece : nearbyRoad)
             {

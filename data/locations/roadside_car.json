@@ -1,0 +1,22 @@
+// A car left at the side of the road north of the checkpoint, under a
+// tarpaulin: a wheel off, the tools still out. In plain view of the men at
+// the checkpoint, for anyone who wants what is in the toolbox.
+//
+// Positions are in metres relative to the location's origin (the middle of
+// the car); +Z is along the car, the way it was heading.
+{
+    "name": "Roadside car",
+    "flattenRadius": 0,
+    "flattenBlend": 0,
+    "clearRadius": 4,
+
+    "objects": [
+        { "type": "model", "model": "covered_car", "position": [ 0.0, 0.0, 0.0 ], "onGround": true },
+        { "type": "model", "model": "old_tyre", "position": [ 1.6, 0.0, 1.5 ], "yaw": 30, "solid": false, "onGround": true },
+        { "type": "model", "model": "rusted_wheel_rim_01", "position": [ 1.9, 0.0, 0.6 ], "yaw": 70, "solid": false, "onGround": true },
+        { "type": "model", "model": "jerrycan", "position": [ 1.5, 0.0, -1.4 ], "yaw": 110, "solid": false, "onGround": true },
+        { "type": "container", "id": "car_toolbox", "model": "toolbox", "position": [ 1.7, 0.0, -0.4 ], "yaw": 80, "size": [ 0.52, 0.17, 0.22 ],
+          "color": "#731a14", "material": "metal", "contents": [ [ "bandage", 1 ], [ "ammo_9x18", 8 ], [ "chocolate", 1 ] ], "onGround": true },
+        { "type": "item", "item": "water_jug", "position": [ 1.3, 0.0, -2.0 ], "yaw": 15, "onGround": true }
+    ]
+}

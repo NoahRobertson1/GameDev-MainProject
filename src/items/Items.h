@@ -29,6 +29,11 @@ namespace game
     // is. Returns the keys of weapons left without one.
     std::vector<std::string> LinkWeapons(ItemDefinitions& items, std::span<const FirearmDefinition> firearms);
 
+    // The same for all of weapons.json: its rifle, pistol and knife, and its
+    // attachments, each given to the attachment item it names. Returns the
+    // keys of weapon and attachment items left without one.
+    std::vector<std::string> LinkCombat(ItemDefinitions& items, const CombatDefinitions& combat);
+
     // Makes ready the items lying about that are not yet (call after
     // building the region, and whenever something may have been dropped):
     // each is drawn with its model (and its parts), at its size, and aimed at
@@ -37,7 +42,8 @@ namespace game
     std::vector<ItemID> PrepareItems(World& world, const ItemDefinitions& items);
 
     // Lays something down at `position`, turned by `rotation` (as Transform);
-    // a weapon with `loadedRounds` in it. Drawn from the next PrepareItems.
+    // a weapon with `loadedRounds` in it (or as its stack says, if more).
+    // Drawn from the next PrepareItems.
     EntityID DropItem(World& world, Vector3 position, Vector3 rotation, ItemStack stack, int loadedRounds = 0);
 
     // `holder` lays the weapon in their hands down on the ground at

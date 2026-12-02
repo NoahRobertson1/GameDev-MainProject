@@ -128,6 +128,10 @@ namespace game
     struct ModelRenderable
     {
         ModelId model = 0;
+        // Scenery that never moves or goes away once the region is built (the
+        // scattered trees, rocks and plants): the renderer keeps these in a
+        // grid of its own rather than looking at every one each frame.
+        bool fixed = false;
     };
 
     // An animated character (a person): its model and skeleton by name, and
@@ -141,6 +145,7 @@ namespace game
         Vector3 previousPosition{ 0.0f, 0.0f, 0.0f }; // At the last step, for smooth drawing between steps
         float moveSpeed = 0.0f;  // Ground speed this step (metres per second): what the steps follow
         float crouch = 0.0f;     // 0 standing .. 1 crouched
+        bool corpse = false;     // Placed as a body: dead from the start, and stays so
         float scale = 1.0f;      // Drawn this much bigger than modelled
         bool turningOnTheSpot = false; // Stepping round to face the way it looks
         float aimPitch = 0.0f;   // Aiming: radians the upper body bends up (or down, negative) towards the target
@@ -201,6 +206,9 @@ namespace game
         float closest = 0.0f;            // The nearest it has got to it
         int replans = 0;                 // Ways looked for since the last progress
         bool hold = false;               // Stands where it is for now (looking at something it noticed)
+        // Its own pace, where it is not everyone's (0: the navigation settings'): metres per second.
+        float walkSpeed = 0.0f;
+        float runSpeed = 0.0f;
     };
 
     // How aware a scavenger is of the player.
@@ -355,11 +363,97 @@ namespace game
         bool canPeek = false;             // ...if there is anywhere
         bool peeking = false;             // In cover: up, looking (otherwise crouched, hidden)
         int peeks = 0;                    // Peeks from this cover
+        Vector3 anchor{ 0.0f, 0.0f, 0.0f }; // Where it was when last disturbed: it goes no further than chaseRadius from here
         std::vector<Vector3> searchPoints; // Still to look at
+        bool searchStarted = false;        // Has set off for the first of them (it runs to that one)
         std::string voice;                // Which of the voices it speaks with ("" = silent)...
         float quietFor = 0.0f;            // ...and seconds before it says anything else
         bool boasted = false;             // Has said it killed the player
         std::uint32_t randomState = 0x6C8E9CF5u;
+    };
+
+    // What the Stalker is doing (see ai/Stalker).
+    enum class StalkerState : std::uint8_t
+    {
+        Dormant,         // Away, far off, between visits
+        Observing,       // Standing at a distance, watching the player
+        Following,
+        Repositioning,   // Away for a moment, about to turn up somewhere new
+        Concealing,      // Seen: leaving on foot, to be gone once out of sight
+        Searching,
+        PreparingAmbush, // In place, unseen and close: about to come at them
+        Attacking,       // Running at the player, knife out
+        Retreating,      // Hit, or done attacking: running off
+        LostContact
+    };
+
+    // What the Stalker knows of the player: where they are, always (the
+    // Director tells it), and how long since this and that.
+    struct StalkerMemory
+    {
+        bool knows = false;              // Has anyone to stalk
+        AIInformation known;             // Where they are
+
+        Vector3 lastKnownPosition{ 0.0f, 0.0f, 0.0f };
+        Vector3 estimatedPlayerVelocity{ 0.0f, 0.0f, 0.0f };
+        float positionConfidence = 0.0f;
+        float velocityConfidence = 0.0f;
+
+        float timeSinceLastSeen = 1.0e6f;      // Seconds (a great many: never) since it had a clear line to them
+        float timeSinceLastHeard = 1.0e6f;
+        float timeSinceLastEncounter = 1.0e6f; // Since it last stood watching them
+        float timeSinceLastAttack = 1.0e6f;
+    };
+
+    // Something that hides whoever is behind it without being solid: a bush,
+    // a thicket of young firs. An upright cylinder standing on the entity
+    // (scaled with it) that sight does not pass. Bullets and feet do: see
+    // WorldQuery::Screened.
+    struct SightScreen
+    {
+        float radius = 0.6f;
+        float height = 1.2f;
+    };
+
+    // The Stalker: its behaviour and what it is in the middle of. Its
+    // definition is copied in, so the component stands alone.
+    struct Stalker
+    {
+        StalkerDefinition definition;
+        StalkerState state = StalkerState::Dormant;
+        float stateTime = 0.0f;            // Seconds in this state
+        StalkerMemory memory;
+        float pause = 0.0f;                // Away: seconds until it turns up
+        float replan = 0.0f;               // Seconds until it looks again at where it is, or where to go
+        float stared = 0.0f;               // Observing: seconds the player has been looking at it
+        float unseenFor = 0.0f;            // Seconds out of the player's sight (leaving), or out of place unseen (observing)
+        float visitTime = 0.0f;            // Seconds it has been about, this visit...
+        int departures = 0;                // ...and times it has been seen and left
+        int sightings = 0;                 // Times seen and left since its last attack
+        int visits = 0;                    // Times it has come and gone since its last attack, seen or not
+        std::vector<Vector3> sites;        // The region's places (x, z, radius): it comes on the way between
+                                           // them, not while the player is at one (SetStalkerSites)
+        bool lyingInWait = false;          // Ambush: hidden where it waits (else in the open behind them)
+        int strikes = 0;                   // Attack: stabs landed...
+        float strikeWait = 0.0f;           // ...and seconds until it can stab again
+        std::uint32_t hitsTaken = 0;       // Its BodyHealth's hits it has reacted to
+        bool hurt = false;                 // Hit: it stays away a long time after this
+        bool held = false;                 // Not yet let loose: away, and its time to turn up not counting down
+                                           // (until the player has been inside a building: WakeStalker)
+        bool shotAt = false;               // A shot or blade found it while it could not be hurt: it goes
+        bool fleeing = false;              // Leaving straight away from the player, not for cover
+        bool attacked = false;             // It came at the player this visit: away longer after
+        double eventsUpTo = 0.0;           // The Director's events up to this time have had their effect on when it comes
+        std::uint32_t randomState = 0x7F4A7C15u;
+
+        // The knife it carries (see ArmStalker): the model in its right hand
+        // and how the hand holds it; how far it has the knife up, ready (0 at
+        // its side, 1 while it comes at them); and the seconds since it last
+        // stabbed (the thrust is drawn from this).
+        std::string blade;
+        HandGrip bladeGrip;
+        float bladeUp = 0.0f;
+        float strikeAge = 100.0f;
     };
 
     // A test character that gets back up, healed, a while after being killed.
@@ -383,7 +477,8 @@ namespace game
         Bleeding,
         Fall,
         Hunger,
-        Thirst
+        Thirst,
+        Blade // Stabbed (the Stalker's knife)
     };
 
     // A person's health, kept per body part (see data/HealthData.h and
@@ -430,6 +525,8 @@ namespace game
     {
         ItemID item = InvalidItem;
         int quantity = 0;
+        int loaded = 0;         // A weapon: the rounds in it (magazine and chamber)
+        Attachments fitted = 0; // A weapon: what is fitted to it (bits: see AttachmentBit)
     };
 
     // Marks an entity as items lying in the world that the player can pick
@@ -546,6 +643,7 @@ namespace game
         float angle = 0.0f;      // Current swing; 0 = closed
         bool open = false;       // Target state
         EntityID user = InvalidEntity; // Who last opened or shut it (whose noise it is)
+        ItemID key = InvalidItem; // Locked: only whoever carries this item can open it (and nobody finds a way through it)
     };
 
     // A container with a hinged lid (a separate entity, pitched open).
@@ -604,15 +702,20 @@ namespace game
         int timesDefeated = 0;
     };
 
-    // What a firearm is doing. Bolt actions are worked by hand after every
-    // shot, and rounds are pressed into the magazine one at a time.
+    // What a weapon is doing. Bolt actions are worked by hand after every
+    // shot, and rounds are pressed into the magazine one at a time; a
+    // pistol's magazine is drawn and another seated; a knife strikes.
     enum class FirearmAction
     {
         Ready,        // Bolt closed; can fire (or click, if the chamber is empty)
         Recovering,   // Just fired; the shooter brings the rifle back down
         OpeningBolt,  // Lift and pull back; the spent case is thrown out at the end
         Loading,      // Bolt open: pressing a round into the magazine
-        ClosingBolt   // Push forward and turn down, chambering a round if there is one
+        ClosingBolt,  // Push forward and turn down, chambering a round if there is one
+        MagazineOut,  // A pistol: the magazine drawn out...
+        MagazineIn,   // ...and one with rounds in it seated
+        Racking,      // The slide pulled back and let go, chambering a round
+        Striking      // A knife: thrust out and drawn back
     };
 
     std::string_view ToString(FirearmAction action);
@@ -639,6 +742,16 @@ namespace game
         float swayTime = 0.0f;     // Drives the aiming sway
         float swayScale = 1.0f;    // Set by the holder each step: injured arms waver more...
         float handlingScale = 1.0f; // ...and work the bolt, load and aim more slowly
+        Attachments fitted = 0;    // What is fitted to it (bits: see AttachmentBit), and what that does (see FitAttachments):
+        bool suppressed = false;   // a suppressor at the muzzle (its sound, no flash)...
+        float muzzleExtra = 0.0f;  // ...which puts the muzzle this much further forward,
+        float noiseScale = 1.0f;   // the shot heard from this much of the distance,
+        float velocityScale = 1.0f; // the bullet leaving this much as fast,
+        float recoilScale = 1.0f;  // the kick this much as hard;
+        float zoom = 1.0f;         // a sight: things look this many times nearer through it,
+        float aimTimeScale = 1.0f; // it takes this much longer to bring to the eye,
+        float opticSway = 1.0f;    // and its picture wavers this much more
+        bool struck = false;       // A knife: this strike has landed (or missed) already
         std::uint32_t shotsFired = 0;
         std::uint32_t randomState = 0x9E3779B9u; // Spread and recoil (deterministic per firearm)
     };

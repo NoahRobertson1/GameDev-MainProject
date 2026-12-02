@@ -1,0 +1,59 @@
+// Stand 4 on the loggers' south cutting: felled to the marker stakes and
+// never hauled (see the cutting plan in the logging camp). Stumps, trunks
+// lying where they fell, the red-topped stakes at its edges, and the box
+// the fellers kept their dinner in.
+//
+// Positions are in metres relative to the location's origin (the middle of
+// the stand).
+{
+    "name": "Felled stand",
+    "flattenRadius": 0,
+    "flattenBlend": 0,
+    "clearRadius": 17,
+
+    "objects": [
+        { "type": "model", "model": "tree_stump_01", "position": [ 4.2, 0.0, 0.4 ], "yaw": 164, "scale": 1.12, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ 3, 0.0, -3.9 ], "yaw": 101, "scale": 1.25, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ 3.2, 0.0, 7.1 ], "yaw": 51, "scale": 1.22, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ -6.2, 0.0, 11 ], "yaw": 117, "scale": 0.94, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ -5.6, 0.0, 0.5 ], "yaw": 298, "scale": 1.11, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ -1.4, 0.0, -6.2 ], "yaw": 121, "scale": 0.86, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ 13.8, 0.0, 3.1 ], "yaw": 90, "scale": 0.95, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ -11.2, 0.0, 6 ], "yaw": 13, "scale": 0.82, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ 9.8, 0.0, -3.9 ], "yaw": 357, "scale": 0.84, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ -13.2, 0.0, -1.5 ], "yaw": 146, "scale": 1.17, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ -2.8, 0.0, 2.9 ], "yaw": 167, "scale": 0.81, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ -6.8, 0.0, -8.7 ], "yaw": 147, "scale": 0.96, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ 5.7, 0.0, 3.5 ], "yaw": 78, "scale": 1.19, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ -0.1, 0.0, 5.3 ], "yaw": 210, "scale": 1.23, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ -4.7, 0.0, -4.2 ], "yaw": 317, "scale": 1.14, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ 9.4, 0.0, -7.4 ], "yaw": 39, "scale": 0.95, "onGround": true },
+
+        // Trunks, lying as they fell.
+        { "type": "model", "model": "dead_tree_trunk_02", "position": [ -6.0, 0.0, 4.0 ], "yaw": 35, "scale": 1.3, "onGround": true },
+        { "type": "model", "model": "dead_tree_trunk_02", "position": [ 7.0, 0.0, -6.0 ], "yaw": 110, "scale": 1.2, "onGround": true },
+        { "type": "model", "model": "dead_tree_trunk", "position": [ 4.0, 0.0, 8.0 ], "yaw": 70, "scale": 1.3, "onGround": true },
+        { "type": "model", "model": "dead_tree_trunk", "position": [ -9.0, 0.0, -7.0 ], "yaw": 150, "scale": 1.2, "onGround": true },
+        { "type": "model", "model": "dead_tree_trunk", "position": [ 0.0, 0.0, -11.0 ], "yaw": 20, "scale": 1.1, "onGround": true },
+
+        // The marker stakes.
+        { "type": "box", "position": [ -15, 0.5, -9 ], "size": [ 0.05, 1.0, 0.05 ], "color": "#7a6a52", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ -15, 1.05, -9 ], "size": [ 0.06, 0.12, 0.06 ], "color": "#a3382a", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ -15.5, 0.5, 2 ], "size": [ 0.05, 1.0, 0.05 ], "color": "#7a6a52", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ -15.5, 1.05, 2 ], "size": [ 0.06, 0.12, 0.06 ], "color": "#a3382a", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ -14.5, 0.5, 12 ], "size": [ 0.05, 1.0, 0.05 ], "color": "#7a6a52", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ -14.5, 1.05, 12 ], "size": [ 0.06, 0.12, 0.06 ], "color": "#a3382a", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ 15, 0.5, -11 ], "size": [ 0.05, 1.0, 0.05 ], "color": "#7a6a52", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ 15, 1.05, -11 ], "size": [ 0.06, 0.12, 0.06 ], "color": "#a3382a", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ 15.5, 0.5, 0 ], "size": [ 0.05, 1.0, 0.05 ], "color": "#7a6a52", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ 15.5, 1.05, 0 ], "size": [ 0.06, 0.12, 0.06 ], "color": "#a3382a", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ 14.5, 0.5, 11 ], "size": [ 0.05, 1.0, 0.05 ], "color": "#7a6a52", "material": "wood", "onGround": true },
+        { "type": "box", "position": [ 14.5, 1.05, 11 ], "size": [ 0.06, 0.12, 0.06 ], "color": "#a3382a", "material": "wood", "onGround": true },
+
+        // The fellers' box, an axe, and a flask.
+        { "type": "container", "id": "fellers_box", "model": "footlocker", "position": [ 1.5, 0.0, 0.0 ], "yaw": 200, "size": [ 0.8, 0.3, 0.42 ],
+          "material": "metal", "contents": [ [ "crackers", 1 ], [ "condensed_milk", 1 ], [ "bandage", 1 ], [ "ammo_792", 3 ] ], "onGround": true },
+        { "type": "model", "model": "wooden_axe", "position": [ 2.4, 0.0, 0.6 ], "yaw": 100, "solid": false, "onGround": true },
+        { "type": "item", "item": "water_jug", "position": [ 0.7, 0.0, 0.7 ], "yaw": 50, "onGround": true }
+    ]
+}

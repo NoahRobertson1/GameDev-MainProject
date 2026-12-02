@@ -200,6 +200,7 @@ def export_with_blender(asset, source):
         "outputs": asset["outputs"],
         "max_vertices": asset.get("maxVertices", 55000),
         "jpeg_quality": asset.get("jpegQuality", 92),
+        "max_texture": asset.get("textureSize"),  # Pixels along the longer side (none: as the source has them)
     }
     settings_file = PIPELINE / "build" / f"{asset['name']}.json"
     settings_file.parent.mkdir(exist_ok=True)
@@ -565,16 +566,20 @@ def peak_level(source, start, length):
 
 
 def write_clip(source, target, start, length, options):
-    if options.get("filter"):
-        # Shape the sound first (EQ, compression), then cut and normalise the
-        # result, so the peak is measured after the filter has changed it.
+    if options.get("filter") or options.get("tempo"):
+        # Shape the sound first (EQ, compression; "tempo": faster or slower at
+        # the same pitch, the clip that much shorter or longer), then cut and
+        # normalise the result, so the peak is measured after the change.
+        tempo = float(options.get("tempo", 1.0))
+        chain = ",".join(part for part in (options.get("filter"), f"atempo={tempo}" if tempo != 1.0 else None) if part)
         span = length + (options.get("loopBlend", 2.0) if options.get("loop") else 0.0)
         shaped = target.with_suffix(".shaped.wav")
         target.parent.mkdir(parents=True, exist_ok=True)
-        run_ffmpeg(["-y", "-ss", f"{start:.4f}", "-t", f"{span:.4f}", "-i", str(source), "-af", options["filter"],
+        run_ffmpeg(["-y", "-ss", f"{start:.4f}", "-t", f"{span:.4f}", "-i", str(source), "-af", chain,
                     "-ar", str(SOUND_RATE), "-c:a", "pcm_f32le", str(shaped)])
         try:
-            write_clip(shaped, target, 0.0, length, {key: value for key, value in options.items() if key != "filter"})
+            write_clip(shaped, target, 0.0, length / tempo,
+                       {key: value for key, value in options.items() if key not in ("filter", "tempo")})
         finally:
             shaped.unlink()
         return

@@ -6,6 +6,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace game
@@ -27,6 +28,7 @@ namespace game
         bool showHealth = false; // The key to show the body is held
         HudNeeds needs;          // Hunger and thirst
         float useProgress = -1.0f; // Using something: how far along (0..1; negative: nothing is)
+        float heading = -1.0f;   // Which way the player faces, in degrees clockwise from north (negative: no compass)
     };
 
     // The death screen: why, and for how long the player lived.
@@ -38,6 +40,14 @@ namespace game
         Vector2 mouse{ -1.0f, -1.0f }; // For the buttons under it
     };
 
+    // The screen for having got out: for how long it took.
+    struct EscapeScreen
+    {
+        float secondsSince = 0.0f;
+        float secondsTaken = 0.0f;
+        Vector2 mouse{ -1.0f, -1.0f };
+    };
+
     // The death screen's buttons: try again (back to the save, or the start
     // with none), and the main menu.
     enum class DeathChoice
@@ -47,7 +57,14 @@ namespace game
         MainMenu
     };
 
-    // In-game overlay for the player: a crosshair, the interaction prompt for
+    // Where along a compass strip `halfWidth` pixels to each side of its
+    // middle, showing `span` degrees to each side of the way faced, the
+    // bearing `bearing` comes: pixels right of the middle, or nothing when
+    // it is off the strip. Both in degrees clockwise from north.
+    std::optional<float> CompassOffset(float heading, float bearing, float span, float halfWidth);
+
+    // In-game overlay for the player: a compass strip along the top, a
+    // crosshair, the interaction prompt for
     // whatever is being looked at, ammunition, the body's health (a figure
     // of the seven body parts, shown while hurt), a red flash when hurt,
     // short feedback messages, and the death screen.
@@ -73,6 +90,11 @@ namespace game
         static Rectangle DeathButton(int index, Vector2 screen);
         // What a click there chooses.
         static DeathChoice DeathButtonAt(Vector2 point, Vector2 screen);
+
+        // Instead of Draw() once the player has got out: the view fades to
+        // black, and one button (the main menu) comes up as on the death screen.
+        void DrawEscapeScreen(const EscapeScreen& escape) const;
+        static Rectangle EscapeButton(Vector2 screen);
 
         // Forgets what it last saw (after a save is loaded: the change is not a wound).
         void Reset();

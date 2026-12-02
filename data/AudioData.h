@@ -51,6 +51,15 @@ namespace game
     {
         std::string file;   // Relative to assets/
         float volume = 0.5f;
+        // With an `emitter` it is not heard everywhere but from wherever the
+        // game says that emitter is right now ("river": the nearest of the
+        // river; "waterfall": the nearest fall): at full volume within
+        // `nearDistance` of it, fading to nothing `range` further off, from
+        // its side of the listener.
+        std::string emitter;
+        float fade = 1.5f; // With an emitter: how fast it comes up and dies away (its volume, 0..1, per second)
+        float nearDistance = 3.0f;
+        float range = 50.0f;
     };
 
     // A sound that happens now and then to build atmosphere (a bird singing

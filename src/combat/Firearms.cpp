@@ -89,10 +89,20 @@ namespace game
             switch (action)
             {
             case FirearmAction::OpeningBolt:
-                world.EmitSound("rifle_bolt_open", soundPosition, 1.0f, attached);
+                world.EmitSound(firearm.definition.sounds + "_bolt_open", soundPosition, 1.0f, attached);
                 break;
             case FirearmAction::ClosingBolt:
-                world.EmitSound("rifle_bolt_close", soundPosition, 1.0f, attached);
+                world.EmitSound(firearm.definition.sounds + "_bolt_close", soundPosition, 1.0f, attached);
+                break;
+            case FirearmAction::MagazineOut:
+                world.EmitSound(firearm.definition.sounds + "_magazine_out", soundPosition, 1.0f, attached);
+                break;
+            case FirearmAction::Racking:
+                world.EmitSound(firearm.definition.sounds + "_slide", soundPosition, 1.0f, attached);
+                break;
+            case FirearmAction::Striking:
+                firearm.struck = false;
+                world.EmitSound(firearm.definition.sounds + "_swing", soundPosition, 1.0f, attached);
                 break;
             default:
                 break;
@@ -108,7 +118,55 @@ namespace game
                 break;
 
             case FirearmAction::Recovering:
-                StartAction(world, firearm, FirearmAction::OpeningBolt, pose.eye, pose.attached);
+                if (firearm.definition.kind == FirearmKind::BoltAction)
+                {
+                    StartAction(world, firearm, FirearmAction::OpeningBolt, pose.eye, pose.attached);
+                }
+                else
+                {
+                    firearm.action = FirearmAction::Ready;
+                    firearm.actionTime = 0.0f;
+                }
+                break;
+
+            case FirearmAction::MagazineOut:
+                StartAction(world, firearm, FirearmAction::MagazineIn, pose.eye, pose.attached);
+                break;
+
+            case FirearmAction::MagazineIn:
+            {
+                // One with as many rounds in it as there are to fill it with.
+                const int taken = std::min(RoomInMagazine(firearm), firearm.reserve);
+                firearm.magazine += taken;
+                firearm.reserve -= taken;
+                world.EmitSound(firearm.definition.sounds + "_magazine_in", pose.eye, 1.0f, pose.attached);
+                if (!firearm.chambered && firearm.magazine > 0)
+                {
+                    StartAction(world, firearm, FirearmAction::Racking, pose.eye, pose.attached);
+                }
+                else
+                {
+                    firearm.reloading = false;
+                    firearm.action = FirearmAction::Ready;
+                    firearm.actionTime = 0.0f;
+                }
+                break;
+            }
+
+            case FirearmAction::Racking:
+                if (!firearm.chambered && firearm.magazine > 0)
+                {
+                    --firearm.magazine;
+                    firearm.chambered = true;
+                }
+                firearm.reloading = false;
+                firearm.action = FirearmAction::Ready;
+                firearm.actionTime = 0.0f;
+                break;
+
+            case FirearmAction::Striking:
+                firearm.action = FirearmAction::Ready;
+                firearm.actionTime = 0.0f;
                 break;
 
             case FirearmAction::OpeningBolt:
@@ -161,6 +219,17 @@ namespace game
             firearm.chambered = false;
             firearm.caseInChamber = true;
             ++firearm.shotsFired;
+            if (definition.kind == FirearmKind::SemiAuto)
+            {
+                // The slide throws the case out and strips the next round off the magazine.
+                firearm.caseInChamber = false;
+                ThrowOutCase(world, firearm, pose);
+                if (firearm.magazine > 0)
+                {
+                    --firearm.magazine;
+                    firearm.chambered = true;
+                }
+            }
 
             // Where the sights point (with the aiming sway), then a random
             // direction inside the spread cone around it.
@@ -171,13 +240,13 @@ namespace game
             const float around = TwoPi * NextRandom(firearm.randomState);
             const Vector3 direction = Deflect(aimed, pose.right, angle * std::sin(around), angle * std::cos(around));
 
-            FireProjectile(world, holder, pose.eye, direction, definition);
-            world.EmitSound("rifle_shot", pose.eye, 1.0f, pose.attached);
-            world.EmitNoise(NoiseKind::Gunshot, pose.eye, definition.shotNoiseRadius, holder);
+            FireProjectile(world, holder, pose.eye, direction, definition, firearm.velocityScale);
+            world.EmitSound(definition.sounds + (firearm.suppressed ? "_shot_suppressed" : "_shot"), pose.eye, 1.0f, pose.attached);
+            world.EmitNoise(NoiseKind::Gunshot, pose.eye, definition.shotNoiseRadius * firearm.noiseScale, holder);
 
-            const float kick = definition.recoilPitch;
+            const float kick = definition.recoilPitch * firearm.recoilScale;
             step.pitch += kick;
-            step.yaw += definition.recoilYaw * (2.0f * NextRandom(firearm.randomState) - 1.0f);
+            step.yaw += definition.recoilYaw * firearm.recoilScale * (2.0f * NextRandom(firearm.randomState) - 1.0f);
             firearm.recoilPitch += kick * definition.recoilRecovery;
             step.fired = true;
 
@@ -190,10 +259,98 @@ namespace game
     {
         Firearm firearm;
         firearm.definition = definition;
-        firearm.magazine = std::max(definition.magazineCapacity - 1, 0);
+        if (definition.kind == FirearmKind::Melee)
+        {
+            return firearm;
+        }
+        // A rifle's magazine is topped up through the open bolt, the fifth round chambered from
+        // it; a pistol carries a full magazine and one more in the chamber.
+        const bool extra = definition.kind == FirearmKind::SemiAuto;
+        firearm.magazine = std::max(definition.magazineCapacity - (extra ? 0 : 1), 0);
         firearm.chambered = definition.magazineCapacity > 0;
         firearm.reserve = std::max(reserve, 0);
         return firearm;
+    }
+
+    Firearm MakeFirearm(const FirearmDefinition& definition, int loaded, Attachments fitted, const AttachmentSet& attachments)
+    {
+        Firearm firearm;
+        firearm.definition = definition;
+        if (definition.kind != FirearmKind::Melee)
+        {
+            firearm.chambered = loaded > 0;
+            firearm.magazine = std::clamp(loaded - 1, 0, definition.magazineCapacity);
+        }
+        FitAttachments(firearm, fitted, attachments);
+        return firearm;
+    }
+
+    int LoadedRounds(const Firearm& firearm)
+    {
+        return firearm.magazine + (firearm.chambered ? 1 : 0);
+    }
+
+    bool IsFitted(const Firearm& firearm, AttachmentKind kind)
+    {
+        return (firearm.fitted & AttachmentBit(kind)) != 0;
+    }
+
+    bool CanFit(const Firearm& firearm, AttachmentKind kind)
+    {
+        if ((firearm.definition.allowedAttachments & AttachmentBit(kind)) == 0 || IsFitted(firearm, kind))
+        {
+            return false;
+        }
+        // One sight at a time.
+        return !IsSight(kind) || (!IsFitted(firearm, AttachmentKind::RedDot) && !IsFitted(firearm, AttachmentKind::Scope));
+    }
+
+    void FitAttachments(Firearm& firearm, Attachments fitted, const AttachmentSet& attachments)
+    {
+        fitted &= firearm.definition.allowedAttachments;
+        if ((fitted & AttachmentBit(AttachmentKind::RedDot)) != 0)
+        {
+            fitted &= static_cast<Attachments>(~AttachmentBit(AttachmentKind::Scope)); // One sight
+        }
+        firearm.fitted = fitted;
+        firearm.suppressed = false;
+        firearm.muzzleExtra = 0.0f;
+        firearm.noiseScale = 1.0f;
+        firearm.velocityScale = 1.0f;
+        firearm.recoilScale = 1.0f;
+        firearm.zoom = 1.0f;
+        firearm.aimTimeScale = 1.0f;
+        firearm.opticSway = 1.0f;
+        if (IsFitted(firearm, AttachmentKind::Suppressor))
+        {
+            const AttachmentDefinition& suppressor = attachments[static_cast<std::size_t>(AttachmentKind::Suppressor)];
+            firearm.suppressed = true;
+            firearm.muzzleExtra = suppressor.length;
+            firearm.noiseScale = suppressor.noiseScale;
+            firearm.velocityScale = suppressor.velocityScale;
+            firearm.recoilScale = suppressor.recoilScale;
+        }
+        for (const AttachmentKind kind : { AttachmentKind::RedDot, AttachmentKind::Scope })
+        {
+            if (IsFitted(firearm, kind))
+            {
+                const AttachmentDefinition& sight = attachments[static_cast<std::size_t>(kind)];
+                firearm.zoom = std::max(sight.zoom, 1.0f);
+                firearm.aimTimeScale = sight.aimTimeScale;
+                firearm.opticSway = sight.swayScale;
+            }
+        }
+    }
+
+    float AimFieldOfView(const Firearm& firearm, float fieldOfView)
+    {
+        if (firearm.zoom <= 1.0f)
+        {
+            // Open sights (or a red dot): the eye narrows on the target a little; never wider than unaimed.
+            return std::min(firearm.definition.aimFieldOfView, fieldOfView);
+        }
+        constexpr float HalfDegree = 0.00872664626f;
+        return 2.0f * std::atan(std::tan(fieldOfView * HalfDegree) / firearm.zoom) / (2.0f * HalfDegree);
     }
 
     float ActionDuration(const Firearm& firearm)
@@ -212,6 +369,14 @@ namespace game
             return definition.loadRoundTime * scale;
         case FirearmAction::ClosingBolt:
             return definition.boltCloseTime * scale;
+        case FirearmAction::MagazineOut:
+            return definition.magazineOutTime * scale;
+        case FirearmAction::MagazineIn:
+            return definition.magazineInTime * scale;
+        case FirearmAction::Racking:
+            return definition.rackTime * scale;
+        case FirearmAction::Striking:
+            return definition.strikeTime * scale;
         }
         return 0.0f;
     }
@@ -239,7 +404,7 @@ namespace game
     {
         const FirearmDefinition& definition = firearm.definition;
         const float t = firearm.swayTime * definition.swayRate * TwoPi;
-        const float amount = definition.swayAmplitude * firearm.swayScale * SmoothStep(firearm.aimBlend);
+        const float amount = definition.swayAmplitude * firearm.swayScale * firearm.opticSway * SmoothStep(firearm.aimBlend);
         // Two unrelated frequencies, so the drift never repeats exactly: a slow figure of eight.
         return { amount * std::sin(t), amount * 0.8f * std::sin(t * 0.53f + 1.3f) };
     }
@@ -262,8 +427,11 @@ namespace game
         firearm->lowered = std::clamp(firearm->lowered + (command.lower ? lowerRate : -lowerRate), 0.0f, 1.0f);
         const bool ready = firearm->lowered < 0.2f;
 
-        const bool canAim = command.aim && !command.lower && firearm->action != FirearmAction::Loading;
-        const float aimRate = deltaSeconds / std::max(definition.aimTime * firearm->handlingScale, 1e-3f);
+        const bool melee = definition.kind == FirearmKind::Melee;
+        const bool busyHands = firearm->action == FirearmAction::Loading || firearm->action == FirearmAction::MagazineOut ||
+                               firearm->action == FirearmAction::MagazineIn || firearm->action == FirearmAction::Racking;
+        const bool canAim = command.aim && !command.lower && !busyHands && !melee;
+        const float aimRate = deltaSeconds / std::max(definition.aimTime * firearm->aimTimeScale * firearm->handlingScale, 1e-3f);
         firearm->aimBlend = std::clamp(firearm->aimBlend + (canAim ? aimRate : -aimRate), 0.0f, 1.0f);
         firearm->swayTime += deltaSeconds;
 
@@ -287,6 +455,23 @@ namespace game
             }
         }
 
+        // A knife: the blade lands part of the way through the strike.
+        if (firearm->action == FirearmAction::Striking && !firearm->struck && ActionProgress(*firearm) >= definition.strikeAt)
+        {
+            firearm->struck = true;
+            Thrust(world, holder, pose.eye, pose.look, definition);
+        }
+
+        if (melee)
+        {
+            if (command.fire && ready && firearm->action == FirearmAction::Ready)
+            {
+                ++firearm->shotsFired;
+                StartAction(world, *firearm, FirearmAction::Striking, pose.eye, pose.attached);
+            }
+            return step;
+        }
+
         if (command.fire && ready)
         {
             if (firearm->action == FirearmAction::Ready)
@@ -297,7 +482,7 @@ namespace game
                 }
                 else
                 {
-                    world.EmitSound("rifle_dry_fire", pose.eye, 1.0f, pose.attached);
+                    world.EmitSound(definition.sounds + "_dry_fire", pose.eye, 1.0f, pose.attached);
                 }
             }
             else if (firearm->action == FirearmAction::Loading || firearm->action == FirearmAction::OpeningBolt)
@@ -310,7 +495,8 @@ namespace game
         {
             firearm->reloading = true;
             firearm->stopLoading = false;
-            StartAction(world, *firearm, FirearmAction::OpeningBolt, pose.eye, pose.attached);
+            StartAction(world, *firearm, definition.kind == FirearmKind::SemiAuto ? FirearmAction::MagazineOut : FirearmAction::OpeningBolt,
+                        pose.eye, pose.attached);
         }
         return step;
     }

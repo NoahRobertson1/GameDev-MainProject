@@ -42,6 +42,11 @@ namespace game
         float drawDistance = 0.0f;          // Not drawn beyond this (0 = as far as the view distance)
         bool castsShadows = true;
         std::optional<Collider> collider;   // Solid shape given to every placed copy (scaled with it)
+        // Thick enough to hide someone behind it though it stops nobody (a
+        // bush, the skirts of a young fir): an upright cylinder of this radius
+        // and height that sight does not pass (see SightScreen). 0: hides nothing.
+        float screenRadius = 0.0f;
+        float screenHeight = 0.0f;
     };
 
     // An animated character: one glTF file with its mesh, skeleton and
@@ -84,7 +89,10 @@ namespace game
         Target,    // A practice target (training dummy); position is where it stands, facing +Z
         Character, // A character from the asset catalogue, standing where it is placed (a scavenger, or a test fixture)
         Item,      // Something lying there to be picked up (an item from data/items.json); position is where it rests
-        Rest       // Somewhere to rest and save the game (a cot at a safe location): a solid box, or a model
+        Rest,      // Somewhere to rest and save the game (a cot at a safe location): a solid box, or a model
+        Interior   // The inside of a main building (nothing is made of it): the game is saved on coming in,
+                   // and the Stalker waits until the player has been inside one. Position: the centre of
+                   // its floor; size: the room.
     };
 
     // One object in a location. Positions are relative to the location's
@@ -104,6 +112,8 @@ namespace game
         bool visible = true;                  // Boxes: false = collision only (the look comes from a model)
         std::string model;                    // Models; doors and containers may use one instead of boxes
         float openAngle = 0.0f;               // Doors: radians when fully open (0 = default tuning)
+        std::string lock;                     // Doors: the item (its key in data/items.json) that must be carried
+                                              // to open it (none: it is not locked)
         std::vector<std::pair<std::string, int>> contents; // Containers: item keys (data/items.json) and how many...
         int slots = 0;                        // ...in this many slots (0 = the default, or as many as the contents need)
         std::string item;                     // Items: its key in data/items.json...
@@ -118,6 +128,7 @@ namespace game
         float walkRadius = 0.0f;              // Characters: walk round a circle this wide (0 = stand still)...
         float walkSpeed = 0.0f;               // ...at this speed (metres per second)
         bool crouched = false;                // Characters: crouch
+        bool dead = false;                    // Characters: a body, dead from the start (it falls where it is placed)
         bool armed = false;                   // Characters: carry a rifle (the player's kind)
         std::vector<Vector2> patrol;          // Characters: walk round these points [x, z] (in the location's own
                                               // coordinates), finding their own way between them...
@@ -171,6 +182,24 @@ namespace game
         float depth = 1.5f;      // How far below the water the ground sinks at the centre
     };
 
+    // A river: a channel cut along a smooth line through its points, with
+    // running water in it. Each point says how high the water stands there;
+    // it never rises downstream. Where it drops sharply between two points
+    // close together, it falls: a waterfall.
+    struct RiverPoint
+    {
+        Vector2 position{ 0.0f, 0.0f };
+        float level = 0.0f; // Height of the water surface here
+    };
+
+    struct RiverDefinition
+    {
+        std::vector<RiverPoint> points; // From its source down
+        float width = 7.0f;             // Bank to bank
+        float depth = 0.9f;             // How far below the water its bed is, mid-stream
+        float bank = 9.0f;              // The ground either side is shaped down (or up) to the water over this distance
+    };
+
     // Objects scattered over the terrain from a fixed seed: the same region
     // always gets the same forest.
     struct ScatterRule
@@ -182,12 +211,22 @@ namespace game
         float footprint = 0.5f;          // Radius other rules' objects keep clear of
         std::array<float, 4> layerWeights{ 1.0f, 1.0f, 1.0f, 1.0f }; // How much each terrain layer suits this rule
         float maxSlope = 1.0f;           // Rise per metre; steeper ground gets nothing
+        float minSlope = 0.0f;           // ...and so does flatter ground than this (cliff faces want steep ground)
+        bool faceDownhill = false;       // Turned so the model's front (+Z) looks down the slope (a rock face set into a bank)
         float minScale = 1.0f;
         float maxScale = 1.0f;
         float sink = 0.0f;               // Metres pushed into the ground (more on slopes), so nothing floats
         float baseRadius = 0.0f;         // Spread of the object's base (roots), before scaling: it sits at the
                                          // lowest ground under this circle, so no side floats on a slope
         bool alignToGround = false;      // Lean to follow the slope (rocks, logs); colliders still stay upright
+        // Only within areaRadius of areaCentre (0: everywhere), thinning out
+        // over the last areaBlend metres: a stand of old trees, a thicket.
+        Vector2 areaCentre{ 0.0f, 0.0f };
+        float areaRadius = 0.0f;
+        float areaBlend = 15.0f;
+        // Placed before the rules without this, whatever its place in the
+        // list: it takes the ground it wants and the others fill in round it.
+        bool first = false;
     };
 
     struct ScatterDefinition
@@ -223,9 +262,19 @@ namespace game
         Vector2 playableMax{ 250.0f, 250.0f };
         Vector2 spawnPosition{ 0.0f, 0.0f };
         float spawnYaw = 0.0f;
+        // The way out, if the region has one: the player who comes within
+        // `exitRadius` of it has got out, and the game is over (see AtExit).
+        bool hasExit = false;
+        Vector2 exitPosition{ 0.0f, 0.0f };
+        float exitRadius = 20.0f;
+        // The Stalker (see ai/Stalker), if the region has one: where it starts, and the character it is.
+        bool hasStalker = false;
+        Vector2 stalkerPosition{ 0.0f, 0.0f };
+        std::string stalkerModel;
         std::vector<LocationPlacement> locations;
         std::vector<RoadDefinition> roads;
         std::vector<WetlandDefinition> wetlands;
+        std::vector<RiverDefinition> rivers;
         ScatterDefinition scatter;
         Lighting lighting; // The "fog" section overrides the default fog and mist
         std::array<GrassLayer, 4> grass; // Per terrain layer (no grass unless the region asks for it)

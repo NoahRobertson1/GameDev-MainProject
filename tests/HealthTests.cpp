@@ -359,6 +359,43 @@ namespace game
         CHECK(health.dead && health.fatalPart == BodyPart::Head);
     }
 
+    TEST_CASE(BulletsDoNothingToTheStalkerUnlessItIsComingAtYou)
+    {
+        World world;
+        CollisionWorld collision;
+        collision.Rebuild(world);
+        const EntityID person = AddPerson(world);
+        world.Stalkers().Set(person, Stalker{});
+        const CharacterRaycast people = [&](Vector3 origin, Vector3 direction, float maxDistance, EntityID ignore) {
+            return RaycastCharacters(world, Rigs(), origin, direction, maxDistance, ignore);
+        };
+        FirearmDefinition rifle;
+        rifle.wounds = {};
+        const EntityID shooter = world.CreateEntity();
+        const auto shoot = [&] {
+            FireProjectile(world, shooter, { 0.0f, 1.35f, 30.0f }, { 0.0f, 0.0f, -1.0f }, rifle);
+            for (int i = 0; i < 60 && !world.Projectiles().empty(); ++i)
+            {
+                UpdateProjectiles(world, collision, Step, people);
+            }
+        };
+        const BodyHealth& health = *world.BodyHealths().Get(person);
+
+        // Standing watching: the shot finds nothing (no wound, no blood), and it knows it was shot at.
+        world.Stalkers().Get(person)->state = StalkerState::Observing;
+        shoot();
+        CHECK(health.hits == 0 && !health.dead && Near(PartHealth(health, BodyPart::Thorax), 85.0f));
+        CHECK(world.PendingImpacts().empty() && world.Stalkers().Get(person)->shotAt);
+
+        // Coming at them (or lying in wait): flesh like anyone.
+        world.Stalkers().Get(person)->state = StalkerState::Attacking;
+        shoot();
+        CHECK(health.hits == 1 && Near(PartHealth(health, BodyPart::Thorax), 85.0f - rifle.damage));
+        world.Stalkers().Get(person)->state = StalkerState::PreparingAmbush;
+        shoot();
+        CHECK(health.hits == 2);
+    }
+
     TEST_CASE(CharactersFallWhenKilledAndTestOnesGetBackUp)
     {
         World world;

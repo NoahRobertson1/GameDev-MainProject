@@ -18,6 +18,8 @@
     "clearRadius": 7,
 
     "objects": [
+        // Indoors (the game is saved on coming in; see "interior" in data/README.md).
+        { "type": "interior", "id": "hut", "position": [ 0.0, 0.18, 0.0 ], "size": [ 3.0, 2.3, 2.4 ] },
         { "type": "model", "model": "hunters_hut", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
 
         // Floor, walls either side of the doorway and above it.
@@ -31,6 +33,10 @@
 
         // The cot against the back wall: rest here to save.
         { "type": "rest", "id": "cot", "model": "cot", "position": [ 0.35, 0.18, -0.8 ], "size": [ 1.9, 0.42, 0.7 ], "radius": 3.0 },
+
+        // Pinned to the wall inside, beside the doorway: what the hunter
+        // left for whoever came next. It says where the way out is.
+        { "type": "item", "item": "note_hut", "position": [ 0.1, 1.5, 1.17 ], "rotation": [ -90, 0, 0 ] },
 
         // Outside: a chopping block and a spade by the door.
         { "type": "model", "model": "tree_stump_01", "position": [ 1.2, 0.0, 2.4 ], "scale": 0.7, "onGround": true },

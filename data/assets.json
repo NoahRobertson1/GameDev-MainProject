@@ -198,7 +198,10 @@
             "name": "fir_sapling_a",
             "levels": [ "models/fir_sapling/fir_sapling_a_lod0.gltf" ],
             "switchDistances": [],
-            "drawDistance": 70
+            "drawDistance": 70,
+            "screen": { "radius": 1.1, "height": 2.4 },
+            "screen": { "radius": 1.1, "height": 2.4 },
+            "screen": { "radius": 1.1, "height": 2.4 }
         },
         {
             // Knee-high: the player walks through them
@@ -241,6 +244,45 @@
             "switchDistances": [],
             "drawDistance": 80
         },
+        // An abandoned ridge tent and a rucksack (tools/asset_pipeline/blender/build_tent.py).
+        // The tent's collision is an invisible box in the location file.
+        {
+            "name": "tent",
+            "levels": [ "models/tent/tent_lod0.gltf" ],
+            "switchDistances": []
+        },
+        {
+            // The army's perimeter fence: 4 m lengths, the gate's leaf (a door), and the keys to the gates
+            "name": "fence_panel",
+            "levels": [ "models/fence/fence_panel_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 250,
+            "collider": { "shape": "box", "size": [ 4.0, 3.9, 0.16 ], "offset": [ 0.0, 0.75, 0.0 ], "material": "metal" }
+        },
+        {
+            "name": "fence_gate",
+            "levels": [ "models/fence/fence_gate_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 250
+        },
+        {
+            "name": "gate_key",
+            "levels": [ "models/fence/gate_key_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 30
+        },
+        {
+            "name": "rucksack",
+            "levels": [ "models/tent/rucksack_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "rucksack_lid",
+            "levels": [ "models/tent/rucksack_lid_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
         // The player's rifle, drawn in first person (tools/asset_pipeline/blender/build_rifle.py).
         // The bolt and its sleeve are separate so they can be worked; none is placed in the world.
         {
@@ -258,6 +300,67 @@
         {
             "name": "k98k_sleeve",
             "levels": [ "models/k98k/k98k_sleeve_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        // The Makarov PM pistol (tools/asset_pipeline/blender/build_pistol.py), all in the pistol's
+        // own frame (origin: its rear sight): the frame, the slide (which slides back along +Z),
+        // the magazine (drawn out down the grip) and the rail a sight sits on (it rides on the slide).
+        {
+            "name": "pm",
+            "levels": [ "models/pm/pm_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        {
+            "name": "pm_slide",
+            "levels": [ "models/pm/pm_slide_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        {
+            "name": "pm_magazine",
+            "levels": [ "models/pm/pm_magazine_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        {
+            "name": "pm_optic_rail",
+            "levels": [ "models/pm/pm_optic_rail_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        // The knife (build_knife.py): origin at the middle of the grip, blade along -Z, edge down.
+        {
+            "name": "knife",
+            "levels": [ "models/knife/knife_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        // What can be fitted to the firearms (build_attachments.py). The sights' origin is the
+        // underside of their clamp, the suppressor's the middle of its rear face; the rifle's
+        // sight rail is in the rifle's own frame.
+        {
+            "name": "red_dot",
+            "levels": [ "models/attachments/red_dot_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        {
+            "name": "scope_4x",
+            "levels": [ "models/attachments/scope_4x_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        {
+            "name": "suppressor",
+            "levels": [ "models/attachments/suppressor_lod0.gltf" ],
+            "switchDistances": [],
+            "castsShadows": false
+        },
+        {
+            "name": "k98k_optic_rail",
+            "levels": [ "models/attachments/k98k_optic_rail_lod0.gltf" ],
             "switchDistances": [],
             "castsShadows": false
         },
@@ -330,6 +433,490 @@
             "castsShadows": false
         },
         {
+            "name": "case_9x18",
+            "levels": [ "models/ammo_9x18/case_9x18_lod0.gltf", "models/ammo_9x18/case_9x18_lod1.gltf" ],
+            "switchDistances": [ 3 ],
+            "drawDistance": 60,
+            "castsShadows": false
+        },
+        {
+            "name": "ammo_box_9x18",
+            "levels": [ "models/ammo_9x18/ammo_box_9x18_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "birch_a",
+            "levels": [ "models/broadleaf/birch_a_lod0.gltf", "models/broadleaf/birch_a_lod1.gltf" ],
+            "switchDistances": [ 45 ],
+            "impostorDistance": 90,
+            "collider": { "shape": "cylinder", "size": [ 0.32, 5.0, 0.32 ], "offset": [ 0.0, 2.5, 0.0 ], "material": "wood" }
+        },
+        {
+            "name": "birch_b",
+            "levels": [ "models/broadleaf/birch_b_lod0.gltf", "models/broadleaf/birch_b_lod1.gltf" ],
+            "switchDistances": [ 45 ],
+            "impostorDistance": 90,
+            "collider": { "shape": "cylinder", "size": [ 0.32, 5.0, 0.32 ], "offset": [ 0.0, 2.5, 0.0 ], "material": "wood" }
+        },
+        {
+            "name": "birch_c",
+            "levels": [ "models/broadleaf/birch_c_lod0.gltf", "models/broadleaf/birch_c_lod1.gltf" ],
+            "switchDistances": [ 45 ],
+            "impostorDistance": 90,
+            "collider": { "shape": "cylinder", "size": [ 0.32, 5.0, 0.32 ], "offset": [ 0.0, 2.5, 0.0 ], "material": "wood" }
+        },
+        {
+            "name": "alder_a",
+            "levels": [ "models/broadleaf/alder_a_lod0.gltf", "models/broadleaf/alder_a_lod1.gltf" ],
+            "switchDistances": [ 45 ],
+            "impostorDistance": 90,
+            "collider": { "shape": "cylinder", "size": [ 0.42, 4.0, 0.42 ], "offset": [ 0.0, 2.0, 0.0 ], "material": "wood" }
+        },
+        {
+            "name": "alder_b",
+            "levels": [ "models/broadleaf/alder_b_lod0.gltf", "models/broadleaf/alder_b_lod1.gltf" ],
+            "switchDistances": [ 45 ],
+            "impostorDistance": 90,
+            "collider": { "shape": "cylinder", "size": [ 0.42, 4.0, 0.42 ], "offset": [ 0.0, 2.0, 0.0 ], "material": "wood" }
+        },
+        {
+            "name": "alder_c",
+            "levels": [ "models/broadleaf/alder_c_lod0.gltf", "models/broadleaf/alder_c_lod1.gltf" ],
+            "switchDistances": [ 45 ],
+            "impostorDistance": 90,
+            "collider": { "shape": "cylinder", "size": [ 0.42, 4.0, 0.42 ], "offset": [ 0.0, 2.0, 0.0 ], "material": "wood" }
+        },
+        {
+            "name": "dead_tree_01",
+            "levels": [ "models/tree_small_02/dead_tree_01_lod0.gltf", "models/tree_small_02/dead_tree_01_lod1.gltf" ],
+            "switchDistances": [ 35 ],
+            "impostorDistance": 80,
+            "collider": { "shape": "cylinder", "size": [ 0.25, 2.5, 0.25 ], "offset": [ 0.0, 1.25, 0.0 ], "material": "wood" }
+        },
+        {
+            "name": "dead_tree_02",
+            "levels": [ "models/island_tree_02/dead_tree_02_lod0.gltf", "models/island_tree_02/dead_tree_02_lod1.gltf" ],
+            "switchDistances": [ 35 ],
+            "impostorDistance": 80,
+            "collider": { "shape": "cylinder", "size": [ 0.6, 1.4, 0.6 ], "offset": [ 0.0, 0.7, 0.0 ], "material": "wood" }
+        },
+        {
+            // Bushes: seen through, walked through, and no cover from bullets
+            "name": "leafy_bush_a",
+            "levels": [ "models/broadleaf/leafy_bush_a_lod0.gltf", "models/broadleaf/leafy_bush_a_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 120,
+            "screen": { "radius": 0.55, "height": 1.2 }
+        },
+        {
+            "name": "leafy_bush_b",
+            "levels": [ "models/broadleaf/leafy_bush_b_lod0.gltf", "models/broadleaf/leafy_bush_b_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 120,
+            "screen": { "radius": 0.55, "height": 1.2 }
+        },
+        {
+            "name": "leafy_bush_c",
+            "levels": [ "models/broadleaf/leafy_bush_c_lod0.gltf", "models/broadleaf/leafy_bush_c_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 120,
+            "screen": { "radius": 0.55, "height": 1.2 }
+        },
+        {
+            "name": "bush_01_a",
+            "levels": [ "models/shrub_02/bush_01_a_lod0.gltf", "models/shrub_02/bush_01_a_lod1.gltf" ],
+            "switchDistances": [ 25 ],
+            "drawDistance": 80,
+            "screen": { "radius": 0.5, "height": 1.15 }
+        },
+        {
+            "name": "bush_01_b",
+            "levels": [ "models/shrub_02/bush_01_b_lod0.gltf", "models/shrub_02/bush_01_b_lod1.gltf" ],
+            "switchDistances": [ 25 ],
+            "drawDistance": 80,
+            "screen": { "radius": 0.5, "height": 1.15 }
+        },
+        {
+            "name": "bush_01_c",
+            "levels": [ "models/shrub_02/bush_01_c_lod0.gltf", "models/shrub_02/bush_01_c_lod1.gltf" ],
+            "switchDistances": [ 25 ],
+            "drawDistance": 80,
+            "screen": { "radius": 0.5, "height": 1.15 }
+        },
+        {
+            "name": "bush_01_d",
+            "levels": [ "models/shrub_02/bush_01_d_lod0.gltf", "models/shrub_02/bush_01_d_lod1.gltf" ],
+            "switchDistances": [ 25 ],
+            "drawDistance": 80,
+            "screen": { "radius": 0.5, "height": 1.15 }
+        },
+        {
+            "name": "bush_02_a",
+            "levels": [ "models/searsia_lucida/bush_02_a_lod0.gltf", "models/searsia_lucida/bush_02_a_lod1.gltf" ],
+            "switchDistances": [ 20 ],
+            "drawDistance": 80
+        },
+        {
+            "name": "bush_02_b",
+            "levels": [ "models/searsia_lucida/bush_02_b_lod0.gltf", "models/searsia_lucida/bush_02_b_lod1.gltf" ],
+            "switchDistances": [ 20 ],
+            "drawDistance": 80
+        },
+        {
+            "name": "bush_02_c",
+            "levels": [ "models/searsia_lucida/bush_02_c_lod0.gltf", "models/searsia_lucida/bush_02_c_lod1.gltf" ],
+            "switchDistances": [ 20 ],
+            "drawDistance": 80
+        },
+        {
+            "name": "bush_02_d",
+            "levels": [ "models/searsia_lucida/bush_02_d_lod0.gltf", "models/searsia_lucida/bush_02_d_lod1.gltf" ],
+            "switchDistances": [ 20 ],
+            "drawDistance": 80
+        },
+        {
+            // Undergrowth and flowers: drawn only close by
+            "name": "sprig_a",
+            "levels": [ "models/shrub_03/sprig_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "sprig_b",
+            "levels": [ "models/shrub_03/sprig_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "sprig_c",
+            "levels": [ "models/shrub_03/sprig_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "nettle_a",
+            "levels": [ "models/nettle_plant/nettle_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "nettle_b",
+            "levels": [ "models/nettle_plant/nettle_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "nettle_c",
+            "levels": [ "models/nettle_plant/nettle_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "weed_a",
+            "levels": [ "models/weed_plant_02/weed_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "weed_b",
+            "levels": [ "models/weed_plant_02/weed_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "weed_c",
+            "levels": [ "models/weed_plant_02/weed_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "celandine_a",
+            "levels": [ "models/celandine_01/celandine_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "celandine_b",
+            "levels": [ "models/celandine_01/celandine_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "celandine_d",
+            "levels": [ "models/celandine_01/celandine_d_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "celandine_e",
+            "levels": [ "models/celandine_01/celandine_e_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "dandelion_a",
+            "levels": [ "models/dandelion_01/dandelion_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "dandelion_b",
+            "levels": [ "models/dandelion_01/dandelion_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "dandelion_c",
+            "levels": [ "models/dandelion_01/dandelion_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "periwinkle_a",
+            "levels": [ "models/periwinkle_plant/periwinkle_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "periwinkle_b",
+            "levels": [ "models/periwinkle_plant/periwinkle_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "periwinkle_c",
+            "levels": [ "models/periwinkle_plant/periwinkle_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "grass_clump_a",
+            "levels": [ "models/grass_medium_02/grass_clump_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "grass_clump_b",
+            "levels": [ "models/grass_medium_02/grass_clump_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "grass_clump_c",
+            "levels": [ "models/grass_medium_02/grass_clump_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            // The water's edge
+            "name": "reeds_a",
+            "levels": [ "models/waterside/reeds_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 110
+        },
+        {
+            "name": "reeds_b",
+            "levels": [ "models/waterside/reeds_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 110
+        },
+        {
+            "name": "reeds_c",
+            "levels": [ "models/waterside/reeds_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 110
+        },
+        {
+            "name": "cattails_a",
+            "levels": [ "models/waterside/cattails_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 90
+        },
+        {
+            "name": "cattails_b",
+            "levels": [ "models/waterside/cattails_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 90
+        },
+        {
+            "name": "rush_tuft_a",
+            "levels": [ "models/waterside/rush_tuft_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 60
+        },
+        {
+            "name": "rush_tuft_b",
+            "levels": [ "models/waterside/rush_tuft_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 60
+        },
+        {
+            "name": "rush_tuft_c",
+            "levels": [ "models/waterside/rush_tuft_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 60
+        },
+        {
+            // Lies on the water: place it at the water's level
+            "name": "lily_pads_a",
+            "levels": [ "models/waterside/lily_pads_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "lily_pads_b",
+            "levels": [ "models/waterside/lily_pads_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "mushrooms_bolete",
+            "levels": [ "models/waterside/mushrooms_bolete_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 22
+        },
+        {
+            "name": "mushrooms_fly_agaric",
+            "levels": [ "models/waterside/mushrooms_fly_agaric_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 22
+        },
+        {
+            "name": "mushrooms_chanterelle",
+            "levels": [ "models/waterside/mushrooms_chanterelle_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 22
+        },
+        {
+            "name": "rock_moss_07",
+            "levels": [ "models/rock_moss_set_02/rock_moss_07_lod0.gltf", "models/rock_moss_set_02/rock_moss_07_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.52, 0.7, 1.1 ], "offset": [ 0.0, 0.35, 0.0 ], "material": "rock" }
+        },
+        {
+            "name": "rock_moss_08",
+            "levels": [ "models/rock_moss_set_02/rock_moss_08_lod0.gltf", "models/rock_moss_set_02/rock_moss_08_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.09, 0.5, 0.88 ], "offset": [ 0.0, 0.25, 0.0 ], "material": "rock" }
+        },
+        {
+            "name": "rock_moss_09",
+            "levels": [ "models/rock_moss_set_02/rock_moss_09_lod0.gltf", "models/rock_moss_set_02/rock_moss_09_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.47, 0.58, 0.91 ], "offset": [ 0.0, 0.29, 0.0 ], "material": "rock" }
+        },
+        {
+            "name": "rock_moss_10",
+            "levels": [ "models/rock_moss_set_02/rock_moss_10_lod0.gltf", "models/rock_moss_set_02/rock_moss_10_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.98, 0.73, 1.4 ], "offset": [ 0.0, 0.36, 0.0 ], "material": "rock" }
+        },
+        {
+            "name": "rock_moss_11",
+            "levels": [ "models/rock_moss_set_02/rock_moss_11_lod0.gltf", "models/rock_moss_set_02/rock_moss_11_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.75, 1.24, 1.38 ], "offset": [ 0.0, 0.62, 0.0 ], "material": "rock" }
+        },
+        {
+            "name": "rock_moss_12",
+            "levels": [ "models/rock_moss_set_02/rock_moss_12_lod0.gltf", "models/rock_moss_set_02/rock_moss_12_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.42, 0.7, 1.3 ], "offset": [ 0.0, 0.35, 0.0 ], "material": "rock" }
+        },
+        {
+            "name": "rock_moss_13",
+            "levels": [ "models/rock_moss_set_02/rock_moss_13_lod0.gltf", "models/rock_moss_set_02/rock_moss_13_lod1.gltf" ],
+            "switchDistances": [ 30 ],
+            "drawDistance": 180,
+            "collider": { "shape": "box", "size": [ 1.88, 1.2, 1.03 ], "offset": [ 0.0, 0.6, 0.0 ], "material": "rock" }
+        },
+        {
+            // Cliff pieces: scans of rock faces, open at the back, to be set into a slope. Their boxes are rough: bullets hit the real surface
+            "name": "cliff_face_01",
+            "levels": [ "models/rock_face_01/cliff_face_01_lod0.gltf", "models/rock_face_01/cliff_face_01_lod1.gltf" ],
+            "switchDistances": [ 60 ],
+            "drawDistance": 400,
+            "collider": { "shape": "box", "size": [ 4.21, 3.2, 2.3 ], "offset": [ 0.0, 1.6, 0.0 ], "material": "rock" }
+        },
+        {
+            "name": "cliff_face_02",
+            "levels": [ "models/rock_face_02/cliff_face_02_lod0.gltf", "models/rock_face_02/cliff_face_02_lod1.gltf" ],
+            "switchDistances": [ 60 ],
+            "drawDistance": 400,
+            "collider": { "shape": "box", "size": [ 2.3, 2.22, 1.49 ], "offset": [ 0.0, 1.11, 0.0 ], "material": "rock" }
+        },
+        {
+            "name": "cliff_face_03",
+            "levels": [ "models/mountainside/cliff_face_03_lod0.gltf", "models/mountainside/cliff_face_03_lod1.gltf" ],
+            "switchDistances": [ 80 ],
+            "drawDistance": 400,
+            "collider": { "shape": "box", "size": [ 9.19, 9.99, 2.89 ], "offset": [ 0.0, 5.0, 0.0 ], "material": "rock" }
+        },
+        {
+            "name": "cliff_face_04",
+            "levels": [ "models/namaqualand_cliff_01/cliff_face_04_lod0.gltf", "models/namaqualand_cliff_01/cliff_face_04_lod1.gltf" ],
+            "switchDistances": [ 70 ],
+            "drawDistance": 400,
+            "collider": { "shape": "box", "size": [ 7.45, 4.22, 2.63 ], "offset": [ 0.0, 2.11, 0.0 ], "material": "rock" }
+        },
+        {
+            // Stones for river beds and banks (a hand to a head across: scale them up)
+            "name": "river_stone_01",
+            "levels": [ "models/rock_07/river_stone_01_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "river_stone_02",
+            "levels": [ "models/rock_09/river_stone_02_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "river_stone_03",
+            "levels": [ "models/stone_01/river_stone_03_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "pebble_patch_01",
+            "levels": [ "models/sand_rocks_small_01/pebble_patch_01_lod0.gltf", "models/sand_rocks_small_01/pebble_patch_01_lod1.gltf" ],
+            "switchDistances": [ 20 ],
+            "drawDistance": 70
+        },
+        {
+            "name": "dead_tree_trunk_02",
+            "levels": [ "models/dead_tree_trunk_02/dead_tree_trunk_02_lod0.gltf", "models/dead_tree_trunk_02/dead_tree_trunk_02_lod1.gltf" ],
+            "switchDistances": [ 25 ],
+            "drawDistance": 140,
+            "collider": { "shape": "box", "size": [ 3.4, 0.35, 0.45 ], "offset": [ 0.0, 0.18, 0.0 ], "material": "wood" }
+        },
+        {
+            "name": "dry_branch_a",
+            "levels": [ "models/dry_branches_medium_01/dry_branch_a_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "dry_branch_b",
+            "levels": [ "models/dry_branches_medium_01/dry_branch_b_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
+            "name": "dry_branch_c",
+            "levels": [ "models/dry_branches_medium_01/dry_branch_c_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 45
+        },
+        {
             "name": "covered_car",
             "levels": [ "models/covered_car/covered_car_lod0.gltf", "models/covered_car/covered_car_lod1.gltf" ],
             "switchDistances": [ 30 ],
@@ -377,6 +964,172 @@
             "name": "rusted_spade_01",
             "levels": [ "models/rusted_spade_01/rusted_spade_01_lod0.gltf" ],
             "switchDistances": [],
+            "drawDistance": 50
+        },
+        // The roadside places (tools/asset_pipeline/blender/build_gas_station.py,
+        // build_store.py, build_checkpoint.py, build_logging_camp.py): each is
+        // one model of everything that never moves, with its doors apart.
+        // Collision comes from invisible boxes in their location files.
+        {
+            "name": "gas_station",
+            "levels": [ "models/gas_station/gas_station_lod0.gltf" ],
+            "switchDistances": []
+        },
+        {
+            "name": "gas_station_door",
+            "levels": [ "models/gas_station/gas_station_door_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 150
+        },
+        {
+            "name": "convenience_store",
+            "levels": [ "models/convenience_store/convenience_store_lod0.gltf" ],
+            "switchDistances": []
+        },
+        {
+            "name": "store_front_door",
+            "levels": [ "models/convenience_store/store_front_door_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 150
+        },
+        {
+            "name": "store_back_door",
+            "levels": [ "models/convenience_store/store_back_door_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 150
+        },
+        {
+            "name": "checkpoint",
+            "levels": [ "models/checkpoint/checkpoint_lod0.gltf" ],
+            "switchDistances": []
+        },
+        {
+            "name": "timber_bridge",
+            "levels": [ "models/timber_bridge/timber_bridge_lod0.gltf" ],
+            "switchDistances": []
+        },
+        {
+            "name": "logging_camp",
+            "levels": [ "models/logging_camp/logging_camp_lod0.gltf" ],
+            "switchDistances": []
+        },
+        {
+            "name": "logging_camp_door",
+            "levels": [ "models/logging_camp/logging_camp_door_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 150
+        },
+        // Containers at those places (build_place_props.py): the body, and
+        // "<name>_lid", hinged at its origin (the body's top back edge).
+        {
+            "name": "footlocker",
+            "levels": [ "models/place_props/footlocker_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "footlocker_lid",
+            "levels": [ "models/place_props/footlocker_lid_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "toolbox",
+            "levels": [ "models/place_props/toolbox_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 60
+        },
+        {
+            "name": "toolbox_lid",
+            "levels": [ "models/place_props/toolbox_lid_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 60
+        },
+        {
+            "name": "chest_freezer",
+            "levels": [ "models/place_props/chest_freezer_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "chest_freezer_lid",
+            "levels": [ "models/place_props/chest_freezer_lid_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 80
+        },
+        {
+            "name": "carton",
+            "levels": [ "models/place_props/carton_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 60
+        },
+        {
+            "name": "carton_lid",
+            "levels": [ "models/place_props/carton_lid_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 60
+        },
+        // Things to eat and drink found there (data/items.json)
+        {
+            "name": "chocolate_bar",
+            "levels": [ "models/place_props/chocolate_bar_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "soda_bottle",
+            "levels": [ "models/place_props/soda_bottle_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "crackers",
+            "levels": [ "models/place_props/crackers_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        {
+            "name": "condensed_milk",
+            "levels": [ "models/place_props/condensed_milk_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 40
+        },
+        // Props standing about the roadside places (Poly Haven)
+        {
+            "name": "portable_generator",
+            "levels": [ "models/portable_generator/portable_generator_lod0.gltf", "models/portable_generator/portable_generator_lod1.gltf" ],
+            "switchDistances": [ 12 ],
+            "drawDistance": 120,
+            "collider": { "shape": "box", "size": [ 0.8, 0.58, 0.56 ], "offset": [ 0.0, 0.29, 0.0 ], "material": "metal" }
+        },
+        {
+            "name": "jerrycan",
+            "levels": [ "models/metal_jerrycan_green/jerrycan_lod0.gltf", "models/metal_jerrycan_green/jerrycan_lod1.gltf" ],
+            "switchDistances": [ 8 ],
+            "drawDistance": 70
+        },
+        {
+            "name": "wooden_axe",
+            "levels": [ "models/wooden_axe/wooden_axe_lod0.gltf" ],
+            "switchDistances": [],
+            "drawDistance": 50
+        },
+        {
+            "name": "trashbag",
+            "levels": [ "models/trashbag/trashbag_lod0.gltf", "models/trashbag/trashbag_lod1.gltf" ],
+            "switchDistances": [ 8 ],
+            "drawDistance": 70
+        },
+        {
+            "name": "plastic_chair",
+            "levels": [ "models/plastic_monobloc_chair_01/plastic_chair_lod0.gltf", "models/plastic_monobloc_chair_01/plastic_chair_lod1.gltf" ],
+            "switchDistances": [ 8 ],
+            "drawDistance": 70
+        },
+        {
+            "name": "cash_register",
+            "levels": [ "models/CashRegister_01/cash_register_lod0.gltf", "models/CashRegister_01/cash_register_lod1.gltf" ],
+            "switchDistances": [ 6 ],
             "drawDistance": 50
         }
     ],
@@ -435,6 +1188,18 @@
             "leftArm": [ "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l" ],
             "rightArm": [ "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r" ],
             "eye": [ -0.030, 0.040, 0.100 ]
+        },
+        {
+            // The Stalker: tall and lean in a long black hooded robe, a pale blank mask over the face
+            "name": "stalker",
+            "file": "models/stalker/stalker.gltf",
+            "leftAnkle": "foot_l", "leftToe": "ball_l",
+            "rightAnkle": "foot_r", "rightToe": "ball_r",
+            "spine": [ "spine_01", "spine_02", "spine_03" ],
+            "neck": "neck_01", "head": "head",
+            "leftArm": [ "clavicle_l", "upperarm_l", "lowerarm_l", "hand_l" ],
+            "rightArm": [ "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r" ],
+            "eye": [ -0.030, 0.039, 0.101 ]
         },
         {
             // The player's own body: another MakeHuman man, in an olive sweater and cargo pants

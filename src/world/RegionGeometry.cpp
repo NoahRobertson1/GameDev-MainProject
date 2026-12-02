@@ -45,6 +45,13 @@ namespace game
         }
     }
 
+    bool AtExit(const RegionDefinition& region, Vector3 position)
+    {
+        const float dx = position.x - region.exitPosition.x;
+        const float dz = position.z - region.exitPosition.y;
+        return region.hasExit && dx * dx + dz * dz <= region.exitRadius * region.exitRadius;
+    }
+
     std::vector<Vector2> RoadCentreLine(const RoadDefinition& road, float step)
     {
         const std::vector<Vector2>& p = road.points;
@@ -165,5 +172,193 @@ namespace game
         const float dx = point.x - wetland.centre.x;
         const float dz = point.y - wetland.centre.y;
         return std::sqrt(dx * dx + dz * dz) / (radius * (1.0f + 0.45f * wobble));
+    }
+
+    RiverLine RiverCentreLine(const RiverDefinition& river, float step)
+    {
+        RiverLine line;
+        line.halfWidth = river.width * 0.5f;
+        if (river.points.size() < 2)
+        {
+            return line;
+        }
+        // The same smooth curve as roads, except that where two points are
+        // close together between long stretches (a waterfall's lip and foot)
+        // the curve's speed through them is held to the short stretch's
+        // length: left alone it overshoots there and doubles back on itself.
+        const std::vector<RiverPoint>& given = river.points;
+        auto tangent = [&](std::size_t at, float span) {
+            const Vector2 before = given[at > 0 ? at - 1 : at].position;
+            const Vector2 after = given[at + 1 < given.size() ? at + 1 : at].position;
+            Vector2 m{ (after.x - before.x) * 0.5f, (after.y - before.y) * 0.5f };
+            const float length = std::sqrt(m.x * m.x + m.y * m.y);
+            const float most = span * 1.5f;
+            if (length > most)
+            {
+                m = { m.x / length * most, m.y / length * most };
+            }
+            return m;
+        };
+        line.points.push_back(given.front().position);
+        for (std::size_t i = 0; i + 1 < given.size(); ++i)
+        {
+            const Vector2 a = given[i].position;
+            const Vector2 b = given[i + 1].position;
+            const float span = Length(a, b);
+            const Vector2 ma = tangent(i, span);
+            const Vector2 mb = tangent(i + 1, span);
+            const int pieces = std::max(1, static_cast<int>(std::ceil(span / step)));
+            for (int piece = 1; piece <= pieces; ++piece)
+            {
+                const float t = static_cast<float>(piece) / static_cast<float>(pieces);
+                const float t2 = t * t;
+                const float t3 = t2 * t;
+                const float h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
+                const float h10 = t3 - 2.0f * t2 + t;
+                const float h01 = -2.0f * t3 + 3.0f * t2;
+                const float h11 = t3 - t2;
+                line.points.push_back({ h00 * a.x + h10 * ma.x + h01 * b.x + h11 * mb.x, h00 * a.y + h10 * ma.y + h01 * b.y + h11 * mb.y });
+            }
+        }
+        line.along.assign(line.points.size(), 0.0f);
+        for (std::size_t i = 1; i < line.points.size(); ++i)
+        {
+            const Vector2 a = line.points[i - 1];
+            const Vector2 b = line.points[i];
+            line.along[i] = line.along[i - 1] + std::sqrt((b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y));
+        }
+        // Where along the curve each of the river's own points lies (in order).
+        std::vector<float> at(river.points.size(), 0.0f);
+        std::size_t from = 0;
+        for (std::size_t p = 0; p < river.points.size(); ++p)
+        {
+            float best = std::numeric_limits<float>::max();
+            std::size_t nearest = from;
+            for (std::size_t i = from; i < line.points.size(); ++i)
+            {
+                const float dx = line.points[i].x - river.points[p].position.x;
+                const float dz = line.points[i].y - river.points[p].position.y;
+                if (dx * dx + dz * dz < best)
+                {
+                    best = dx * dx + dz * dz;
+                    nearest = i;
+                }
+            }
+            at[p] = line.along[nearest];
+            from = nearest;
+        }
+        at.back() = line.along.back();
+        line.levels.resize(line.points.size());
+        std::size_t segment = 0;
+        for (std::size_t i = 0; i < line.points.size(); ++i)
+        {
+            while (segment + 2 < at.size() && line.along[i] > at[segment + 1])
+            {
+                ++segment;
+            }
+            const float span = std::max(at[segment + 1] - at[segment], 1e-3f);
+            const float t = std::clamp((line.along[i] - at[segment]) / span, 0.0f, 1.0f);
+            line.levels[i] = river.points[segment].level + (river.points[segment + 1].level - river.points[segment].level) * t;
+        }
+        line.min = line.max = line.points.front();
+        for (const Vector2 point : line.points)
+        {
+            line.min = { std::min(line.min.x, point.x), std::min(line.min.y, point.y) };
+            line.max = { std::max(line.max.x, point.x), std::max(line.max.y, point.y) };
+        }
+        return line;
+    }
+
+    std::vector<RiverFall> RiverFalls(const RiverLine& river, float steepness, float leastDrop)
+    {
+        std::vector<RiverFall> falls;
+        for (std::size_t i = 0; i + 1 < river.points.size(); ++i)
+        {
+            auto steep = [&](std::size_t at) {
+                return river.levels[at] - river.levels[at + 1] > steepness * std::max(river.along[at + 1] - river.along[at], 1e-3f);
+            };
+            if (!steep(i))
+            {
+                continue;
+            }
+            std::size_t foot = i + 1;
+            while (foot + 1 < river.points.size() && steep(foot))
+            {
+                ++foot;
+            }
+            if (river.levels[i] - river.levels[foot] >= leastDrop)
+            {
+                falls.push_back({ i, foot });
+            }
+            i = foot - 1;
+        }
+        return falls;
+    }
+
+    RiverNearest NearestOnRiver(const RiverLine& river, Vector2 point)
+    {
+        RiverNearest nearest;
+        nearest.distance = std::numeric_limits<float>::max();
+        for (std::size_t i = 0; i + 1 < river.points.size(); ++i)
+        {
+            const Vector2 a = river.points[i];
+            const Vector2 b = river.points[i + 1];
+            const float abx = b.x - a.x;
+            const float abz = b.y - a.y;
+            const float lengthSq = abx * abx + abz * abz;
+            const float t = lengthSq > 1e-8f ? std::clamp(((point.x - a.x) * abx + (point.y - a.y) * abz) / lengthSq, 0.0f, 1.0f) : 0.0f;
+            const float dx = point.x - (a.x + abx * t);
+            const float dz = point.y - (a.y + abz * t);
+            const float distance = std::sqrt(dx * dx + dz * dz);
+            if (distance < nearest.distance)
+            {
+                nearest.distance = distance;
+                nearest.along = river.along[i] + (river.along[i + 1] - river.along[i]) * t;
+                nearest.level = river.levels[i] + (river.levels[i + 1] - river.levels[i]) * t;
+            }
+        }
+        return nearest;
+    }
+
+    RegionWaters::RegionWaters(const std::vector<WetlandDefinition>& wetlands, const std::vector<RiverDefinition>& riverDefinitions)
+        : wetlands(wetlands)
+    {
+        for (const RiverDefinition& river : riverDefinitions)
+        {
+            rivers.push_back(RiverCentreLine(river));
+        }
+    }
+
+    std::optional<float> RegionWaters::LevelAt(Vector2 point, float margin) const
+    {
+        std::optional<float> level;
+        for (const WetlandDefinition& wetland : wetlands)
+        {
+            if (WetlandDistance(wetland, point) < WetlandWaterReach)
+            {
+                level = std::max(level.value_or(wetland.waterLevel), wetland.waterLevel);
+            }
+        }
+        for (const RiverLine& river : rivers)
+        {
+            const float reach = river.halfWidth + margin;
+            if (river.points.size() < 2 || point.x < river.min.x - reach || point.x > river.max.x + reach ||
+                point.y < river.min.y - reach || point.y > river.max.y + reach)
+            {
+                continue;
+            }
+            const RiverNearest nearest = NearestOnRiver(river, point);
+            if (nearest.distance < reach)
+            {
+                level = std::max(level.value_or(nearest.level), nearest.level);
+            }
+        }
+        return level;
+    }
+
+    bool RegionWaters::Covers(Vector2 point, float ground, float above) const
+    {
+        const std::optional<float> level = LevelAt(point);
+        return level && ground < *level + above;
     }
 }

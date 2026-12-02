@@ -27,7 +27,7 @@ namespace game
         SavedStack Save(const ItemDefinitions& items, ItemStack stack)
         {
             const ItemDefinition* item = items.Find(stack.item);
-            return item != nullptr && stack.quantity > 0 ? SavedStack{ item->key, stack.quantity } : SavedStack{};
+            return item != nullptr && stack.quantity > 0 ? SavedStack{ item->key, stack.quantity, stack.loaded, stack.fitted } : SavedStack{};
         }
 
         std::string KeyOf(const ItemDefinitions& items, ItemID id)
@@ -54,7 +54,8 @@ namespace game
         ItemStack Load(const ItemDefinitions& items, const SavedStack& saved, std::vector<std::string>& warnings)
         {
             const ItemID id = IdOf(items, saved.item, warnings);
-            return id != InvalidItem && saved.quantity > 0 ? ItemStack{ id, saved.quantity } : ItemStack{};
+            return id != InvalidItem && saved.quantity > 0
+                       ? ItemStack{ id, saved.quantity, std::max(saved.loaded, 0), static_cast<Attachments>(saved.fitted) } : ItemStack{};
         }
 
         std::vector<SavedStack> Save(const ItemDefinitions& items, const std::vector<ItemStack>& slots)
@@ -128,7 +129,7 @@ namespace game
 
         SavedFirearm Save(const Firearm* firearm)
         {
-            return firearm != nullptr ? SavedFirearm{ true, firearm->magazine, firearm->chambered } : SavedFirearm{};
+            return firearm != nullptr ? SavedFirearm{ true, firearm->magazine, firearm->chambered, firearm->fitted } : SavedFirearm{};
         }
 
         // The weapon in someone's hands, from what their inventory says it is.
@@ -155,6 +156,7 @@ namespace game
             firearm.action = FirearmAction::Ready;
             firearm.actionTime = 0.0f;
             firearm.reloading = false;
+            FitAttachments(firearm, static_cast<Attachments>(saved.fitted), items.attachments);
             world.Firearms().Set(holder, firearm);
         }
 
@@ -195,13 +197,15 @@ namespace game
             case DamageKind::Fall: return "fall";
             case DamageKind::Hunger: return "hunger";
             case DamageKind::Thirst: return "thirst";
+            case DamageKind::Blade: return "blade";
             }
             return "bullet";
         }
 
         DamageKind ToDamage(const std::string& name)
         {
-            for (const DamageKind kind : { DamageKind::Bullet, DamageKind::Bleeding, DamageKind::Fall, DamageKind::Hunger, DamageKind::Thirst })
+            for (const DamageKind kind : { DamageKind::Bullet, DamageKind::Bleeding, DamageKind::Fall, DamageKind::Hunger, DamageKind::Thirst,
+                                           DamageKind::Blade })
             {
                 if (name == DamageName(kind))
                 {
@@ -226,7 +230,10 @@ namespace game
             Json slots = Json::array();
             for (const SavedStack& stack : stacks)
             {
-                slots.push_back(stack.item.empty() ? Json(nullptr) : Json::array({ stack.item, stack.quantity }));
+                // [item, quantity], and for a weapon with rounds in it or something fitted: [item, quantity, rounds, fitted].
+                slots.push_back(stack.item.empty() ? Json(nullptr)
+                                : stack.loaded != 0 || stack.fitted != 0 ? Json::array({ stack.item, stack.quantity, stack.loaded, stack.fitted })
+                                : Json::array({ stack.item, stack.quantity }));
             }
             return slots;
         }
@@ -236,7 +243,9 @@ namespace game
             std::vector<SavedStack> stacks;
             for (const Json& slot : json)
             {
-                stacks.push_back(slot.is_null() ? SavedStack{} : SavedStack{ slot.at(0).get<std::string>(), slot.at(1).get<int>() });
+                stacks.push_back(slot.is_null() ? SavedStack{}
+                                 : SavedStack{ slot.at(0).get<std::string>(), slot.at(1).get<int>(), slot.size() > 2 ? slot.at(2).get<int>() : 0,
+                                               slot.size() > 3 ? slot.at(3).get<int>() : 0 });
             }
             return stacks;
         }
@@ -291,12 +300,12 @@ namespace game
 
         Json FirearmJson(const SavedFirearm& firearm)
         {
-            return { { "held", firearm.held }, { "magazine", firearm.magazine }, { "chambered", firearm.chambered } };
+            return { { "held", firearm.held }, { "magazine", firearm.magazine }, { "chambered", firearm.chambered }, { "fitted", firearm.fitted } };
         }
 
         SavedFirearm ToFirearm(const Json& json)
         {
-            return { json.value("held", false), json.value("magazine", 0), json.value("chambered", false) };
+            return { json.value("held", false), json.value("magazine", 0), json.value("chambered", false), json.value("fitted", 0) };
         }
 
         Json RagdollJson(const SavedRagdoll& ragdoll)
@@ -450,6 +459,26 @@ namespace game
     {
         SaveGame save;
         save.playedSeconds = world.GetSimulationTime();
+
+        // The Stalker: when it is next due and what it remembers. Caught in the middle of a visit, it
+        // has that visit behind it: away, for as long as it would have stayed away after leaving.
+        world.Stalkers().ForEach([&](EntityID, const Stalker& stalker) {
+            SavedStalker saved;
+            const StalkerDefinition& definition = stalker.definition;
+            const bool away = stalker.state == StalkerState::Dormant;
+            saved.pause = away ? stalker.pause
+                               : stalker.attacked ? std::max(definition.absenceAfterAttack, definition.absenceMin) : definition.absenceMin;
+            saved.sightings = stalker.sightings;
+            saved.visits = stalker.visits;
+            saved.hurt = stalker.hurt;
+            saved.held = stalker.held;
+            saved.attacked = away && stalker.attacked;
+            saved.sinceLastSeen = stalker.memory.timeSinceLastSeen;
+            saved.sinceLastEncounter = stalker.memory.timeSinceLastEncounter;
+            saved.sinceLastAttack = stalker.memory.timeSinceLastAttack;
+            saved.randomState = stalker.randomState;
+            save.stalker = saved;
+        });
 
         // The player.
         if (const Transform* transform = world.Transforms().Get(player))
@@ -810,6 +839,46 @@ namespace game
             });
         }
 
+        // The Stalker: away, due when it was, remembering what it did. The record it has already
+        // acted on is everything up to now.
+        world.Stalkers().ForEach([&](EntityID entity, Stalker& stalker) {
+            const std::uint32_t random = stalker.randomState;
+            Stalker fresh;
+            fresh.definition = stalker.definition;
+            fresh.blade = stalker.blade;
+            fresh.sites = std::move(stalker.sites);
+            fresh.bladeGrip = stalker.bladeGrip;
+            stalker = std::move(fresh);
+            stalker.randomState = random;
+            stalker.pause = stalker.definition.firstAppearance;
+            stalker.eventsUpTo = now;
+            if (const BodyHealth* health = world.BodyHealths().Get(entity))
+            {
+                stalker.hitsTaken = health->hits; // Old wounds are not run from again
+            }
+            if (save.stalker)
+            {
+                const SavedStalker& saved = *save.stalker;
+                stalker.pause = saved.pause;
+                stalker.sightings = saved.sightings;
+                stalker.visits = saved.visits;
+                stalker.hurt = saved.hurt;
+                stalker.held = saved.held;
+                stalker.attacked = saved.attacked;
+                stalker.memory.timeSinceLastSeen = static_cast<float>(saved.sinceLastSeen);
+                stalker.memory.timeSinceLastEncounter = static_cast<float>(saved.sinceLastEncounter);
+                stalker.memory.timeSinceLastAttack = static_cast<float>(saved.sinceLastAttack);
+                stalker.randomState = saved.randomState != 0 ? saved.randomState : random;
+            }
+            if (NavAgent* agent = world.NavAgents().Get(entity))
+            {
+                agent->hasDestination = false;
+                agent->path.clear();
+                agent->route.clear();
+                agent->hold = true;
+            }
+        });
+
         // The Director's record, and who it already has down as dead.
         std::vector<WorldEvent>& events = world.WorldEvents();
         events.clear();
@@ -915,6 +984,7 @@ namespace game
             pickups.push_back({ { "item", pickup.stack.item },
                                 { "quantity", pickup.stack.quantity },
                                 { "loadedRounds", pickup.loadedRounds },
+                                { "fitted", pickup.stack.fitted },
                                 { "position", Vec(pickup.position) },
                                 { "rotation", Vec(pickup.rotation) } });
         }
@@ -945,6 +1015,20 @@ namespace game
                                { "radius", event.radius } });
         }
         json["events"] = std::move(events);
+        if (save.stalker)
+        {
+            const SavedStalker& stalker = *save.stalker;
+            json["stalker"] = { { "pause", stalker.pause },
+                                { "sightings", stalker.sightings },
+                                { "visits", stalker.visits },
+                                { "hurt", stalker.hurt },
+                                { "attacked", stalker.attacked },
+                                { "held", stalker.held },
+                                { "sinceLastSeen", stalker.sinceLastSeen },
+                                { "sinceLastEncounter", stalker.sinceLastEncounter },
+                                { "sinceLastAttack", stalker.sinceLastAttack },
+                                { "random", stalker.randomState } };
+        }
         return json.dump(1, '\t');
     }
 
@@ -1011,7 +1095,7 @@ namespace game
             }
             for (const Json& entry : json.value("pickups", Json::array()))
             {
-                save.pickups.push_back({ { entry.at("item").get<std::string>(), entry.value("quantity", 1) },
+                save.pickups.push_back({ { entry.at("item").get<std::string>(), entry.value("quantity", 1), 0, entry.value("fitted", 0) },
                                          entry.value("loadedRounds", 0),
                                          ToVec(entry.at("position")),
                                          ToVec(entry.at("rotation")) });
@@ -1028,6 +1112,22 @@ namespace game
                 group.leader = entry.value("leader", std::string());
                 group.fallen = entry.value("fallen", std::vector<std::string>{});
                 save.groups.push_back(std::move(group));
+            }
+            if (json.contains("stalker"))
+            {
+                const Json& entry = json.at("stalker");
+                SavedStalker stalker;
+                stalker.pause = entry.value("pause", 0.0f);
+                stalker.sightings = entry.value("sightings", 0);
+                stalker.visits = entry.value("visits", 0);
+                stalker.hurt = entry.value("hurt", false);
+                stalker.attacked = entry.value("attacked", false);
+                stalker.held = entry.value("held", false);
+                stalker.sinceLastSeen = entry.value("sinceLastSeen", 1.0e6);
+                stalker.sinceLastEncounter = entry.value("sinceLastEncounter", 1.0e6);
+                stalker.sinceLastAttack = entry.value("sinceLastAttack", 1.0e6);
+                stalker.randomState = entry.value("random", 0u);
+                save.stalker = stalker;
             }
             for (const Json& entry : json.value("events", Json::array()))
             {

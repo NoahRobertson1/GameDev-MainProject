@@ -24,7 +24,8 @@ namespace game
         Weapon,     // A firearm (the Karabiner 98k for now)
         Medical,    // Stops bleeding, sets fractures, heals
         Food,       // Eaten or drunk: energy and water
-        Document    // Something to read
+        Document,   // Something to read
+        Attachment  // Fitted to a weapon: a sight, a suppressor
     };
 
     struct ItemDefinition
@@ -61,6 +62,10 @@ namespace game
         std::string ammunition;
         std::optional<FirearmDefinition> firearm;
 
+        // Attachments: which one it is (weapons.json's "attachments", linked
+        // with the weapons).
+        std::optional<AttachmentKind> attachment;
+
         // Documents
         std::string text;
     };
@@ -88,6 +93,7 @@ namespace game
     {
         std::vector<ItemDefinition> items;
         InventoryDefinition inventory;
+        AttachmentSet attachments; // weapons.json's (see LinkCombat), so whoever has the items can fit them
 
         const ItemDefinition* Find(ItemID id) const
         {

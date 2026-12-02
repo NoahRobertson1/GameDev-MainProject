@@ -5,6 +5,7 @@
 // and the behaviour lives in src/ai/. Distances are metres, times seconds,
 // angles radians.
 
+#include "data/HealthData.h"
 #include "data/ItemData.h"
 
 #include <array>
@@ -77,6 +78,12 @@ namespace game
         float footstepSuspicion = 0.6f; // A footstep right beside it (less further off)
         float doorSuspicion = 0.7f;     // A door opened or shut nearby
         float heardError = 0.12f;       // Where a sound came from is only known to within this share of its distance
+        // A shot is heard a long way off, but only one within gunshotAlertRange
+        // metres alerts it and tells it where to go; one further away than
+        // that is shooting somewhere, and makes it uneasy
+        // (distantShotSuspicion) and no more.
+        float gunshotAlertRange = 200.0f;
+        float distantShotSuspicion = 0.4f;
         // Fighting together: the members of a group pass on what they know
         // when near one another (GroupDefinition); further off, and between
         // groups, they hear each other's shots and come towards them.
@@ -137,6 +144,11 @@ namespace game
         float searchRadius = 10.0f;     // ...round where they were last seen...
         int searchPoints = 4;           // ...at this many places...
         float searchLook = 3.0f;        // ...looking round this long at each
+        // How far it will come after the player: no further than this from
+        // where it was when it was first disturbed (it goes to look, or to
+        // search, as far as that and no further; from there it can still
+        // shoot at what it sees). Calm again, it goes back to what it was doing.
+        float chaseRadius = 70.0f;
         float retreatHealth = 0.45f;    // Hurt below this share of its health, it falls back to cover further off
         int reserveRounds = 20;         // Loose rounds it carries
 
@@ -181,6 +193,123 @@ namespace game
         float fallBackRadius = 20.0f;
     };
 
+    // The Stalker (see ai/Stalker): one figure that turns up at the edge of
+    // the fog, watches the player, and is gone when they look too long. It
+    // always knows where they are, and moves from place to place unseen.
+    struct StalkerDefinition
+    {
+        PerceptionDefinition perception; // Its eye height and how fast it turns ("perception" in its section, over the scavengers' values)
+
+        // What the player can see. Somewhere counts as in their sight when it
+        // is within viewAngle of where they face (wider than the screen, to
+        // be safe), not hidden by anything solid, and at least unseenClarity
+        // of a figure there shows through the fog. It never moves from place
+        // to place where they could see it go or arrive.
+        float viewAngle = 1.2f;
+        float unseenClarity = 0.03f;
+
+        // Away: it stays at least awayDistance from the player, for between
+        // absenceMin and absenceMax seconds (firstAppearance, the first time).
+        float firstAppearance = 60.0f;
+        float absenceMin = 90.0f;
+        float absenceMax = 240.0f;
+        float awayDistance = 150.0f;
+
+        // A visit: it turns up between watchDistanceMin and watchDistanceMax
+        // from the player, with a clear line to them, where at least
+        // watchClarity of it shows through the fog but outside their view,
+        // and stands there facing them. If they get further than observeMax
+        // or out of its sight without having seen it, it turns up somewhere
+        // new after about repositionPause seconds.
+        float watchDistanceMin = 40.0f;
+        float watchDistanceMax = 52.0f;
+        float watchClarity = 0.2f;
+        float observeMax = 70.0f;
+        float repositionPause = 12.0f;
+
+        // Seen: looked at for stareTime seconds, or come nearer than tooClose,
+        // it leaves on foot, behind something within hideRadius or straight
+        // off into the fog, and once out of sight it is gone. After
+        // visitSightings such leavings, or visitTime seconds about, the visit
+        // is over. Hit, it runs, and stays away twice absenceMax.
+        float stareTime = 2.5f;
+        float tooClose = 25.0f;
+        float hideRadius = 20.0f;
+        int visitSightings = 2;
+        float visitTime = 150.0f;
+
+        // Ambush. When it would next turn up it weighs an ambush instead:
+        // only once it has been seen (and left) ambushAfterSightings times
+        // since its last attack, attackCooldown seconds after that attack,
+        // and with no scavenger alive within witnessDistance of the player.
+        // It looks for somewhere between ambushDistanceMin and
+        // ambushDistanceMax from them (or beside the way they are walking)
+        // that they cannot see and it can get at them from: hidden behind
+        // something (concealment 1), or failing that right behind them
+        // (0.5). The player is distracted (1) while using something or
+        // within distractedAfterShot seconds of firing, half so (0.5) while
+        // running. The two average into its score: at ambushThreshold or
+        // more, it sets the ambush.
+        float attackCooldown = 420.0f;
+        int ambushAfterSightings = 3;
+        // ...or once it has come and gone ambushAfterVisits times since that
+        // attack, seen or not (0: only sightings count).
+        int ambushAfterVisits = 0;
+        float witnessDistance = 40.0f;
+        float ambushDistanceMin = 9.0f;
+        float ambushDistanceMax = 16.0f;
+        float distractedAfterShot = 15.0f;
+        float ambushThreshold = 0.5f;
+        // Waiting: hidden beside the way of a walking player, until they
+        // are within lungeDistance; otherwise ambushWait seconds. Seen close
+        // to, it comes at once; seen from further off, or the player gone
+        // beyond ambushAbort, it gives it up.
+        float lungeDistance = 7.0f;
+        float ambushWait = 1.5f;
+        float ambushAbort = 35.0f;
+        // The attack: it runs at the player and, within strikeRange, stabs
+        // (strikeDamage to the body or an arm, likely to bleed), again every
+        // strikeInterval seconds. After `strikes` of them, attackTime
+        // seconds, the player more than breakOffDistance off, or being hit,
+        // it breaks off and runs.
+        // Rhythm: what happens while it is away changes when it comes. Each
+        // shot the player fires brings it shotDraws seconds sooner and each
+        // kill of theirs killDraws, though never sooner than arriveAfter
+        // seconds from then. It does not turn up while a fight is on: not
+        // until fightQuiet seconds after a scavenger last had the player in
+        // sight or fired, and then arriveAfter more. After an attack it is
+        // away absenceAfterAttack seconds. Each time it has been seen and
+        // left (since its last attack) it stands bolderBy metres nearer.
+        float shotDraws = 30.0f;
+        float killDraws = 45.0f;
+        float arriveAfter = 20.0f;
+        float fightQuiet = 10.0f;
+        float absenceAfterAttack = 360.0f;
+        float bolderBy = 5.0f;
+        // Cues: turning up to watch, a twig snaps where it stands
+        // (snapChance, 0..1); setting an ambush behind the player in the
+        // open, likewise (ambushSnapChance). While it is about the birdsong
+        // sinks by `hush` (0..1), over hushFade seconds, and comes back the
+        // same way once it has gone.
+        float snapChance = 0.6f;
+        float ambushSnapChance = 0.5f;
+        float hush = 0.6f;
+        float hushFade = 6.0f;
+        float strikeRange = 1.6f;
+        float strikeDamage = 30.0f;
+        bool strikeKills = false;       // A stab kills outright (to the chest, whatever strikeDamage is)
+        // How fast it goes (metres per second): leaving and moving about,
+        // running off, and coming at the player.
+        float walkSpeed = 1.8f;
+        float runSpeed = 6.0f;
+        float attackSpeed = 8.0f;
+        float strikeInterval = 1.2f;
+        int strikes = 2;
+        float attackTime = 12.0f;
+        float breakOffDistance = 25.0f;
+        WoundChances knifeWounds{ 0.5f, 0.35f, 0.0f };
+    };
+
     // What each carries besides its rifle, found on the body once it is
     // dead: its spare rounds (BehaviourDefinition::reserveRounds) and each
     // of `items` by chance, in this many slots.
@@ -196,5 +325,6 @@ namespace game
         BehaviourDefinition behaviour;
         GroupDefinition group;
         CarriedDefinition carried;
+        StalkerDefinition stalker;
     };
 }

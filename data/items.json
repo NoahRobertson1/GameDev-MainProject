@@ -7,11 +7,11 @@
 {
     // What the player carries: this many slots, each holding one stack (as
     // many as an item's stackSize), and the weapon in their hands besides.
-    // What they start with: a loaded rifle and a handful of rounds.
+    // What they start with: a loaded rifle, a handful of rounds and a knife.
     "inventory": {
-        "slots": 10,
+        "slots": 50,
         "weapon": "k98k",
-        "start": [ [ "ammo_792", 15 ] ]
+        "start": [ [ "ammo_792", 15 ], [ "knife", 1 ] ]
     },
 
     "items": [
@@ -25,6 +25,39 @@
             "key": "k98k", "name": "Karabiner 98k", "kind": "weapon",
             "description": "Bolt-action rifle. Five rounds in the magazine, worked by hand after every shot. Loud.",
             "model": "k98k", "parts": [ "k98k_bolt", "k98k_sleeve" ], "ammunition": "ammo_792"
+        },
+
+        {
+            "key": "ammo_9x18", "name": "9x18 mm rounds", "kind": "ammunition", "stackSize": 32,
+            "description": "Makarov pistol rounds, loose.",
+            "model": "ammo_box_9x18"
+        },
+        {
+            "key": "pm", "name": "Makarov pistol", "kind": "weapon",
+            "description": "A worn service pistol. Eight rounds in the magazine and one in the chamber. Short-ranged, quick, and not as loud as a rifle.",
+            "model": "pm", "parts": [ "pm_slide", "pm_magazine" ], "ammunition": "ammo_9x18"
+        },
+        {
+            "key": "knife", "name": "Knife", "kind": "weapon",
+            "description": "A plain fixed-blade knife. Silent. You have to be close enough to touch them.",
+            "model": "knife"
+        },
+
+        // ---- Things fitted to a weapon (the rifle takes all three; the pistol the red dot and the suppressor)
+        {
+            "key": "red_dot", "name": "Red dot sight", "kind": "attachment",
+            "description": "A small sight that puts a red dot where the shot will go. No magnification: quick to bring up, easy to keep on someone moving.",
+            "model": "red_dot"
+        },
+        {
+            "key": "scope_4x", "name": "4x scope", "kind": "attachment",
+            "description": "A telescopic sight, four times magnification. For the rifle. Slow to bring up and it shows every tremor, but it reaches.",
+            "model": "scope_4x"
+        },
+        {
+            "key": "suppressor", "name": "Suppressor", "kind": "attachment",
+            "description": "Screws on to the muzzle. The shot is heard from a fraction of the distance, and there is no flash.",
+            "model": "suppressor"
         },
 
         // ---- Medical supplies
@@ -69,16 +102,142 @@
 
         // ---- Documents
         {
+            "key": "note_hut", "name": "Hunter's note", "kind": "document",
+            "description": "A page pinned to the wall of the hut.",
+            "model": "notepad",
+            "text": "To whoever finds this hut -\n\nThe cot is dry and nobody comes here. Sleep while you can.\n\nThere is one way out of this country: the road south, through the army post at the far end of it. The soldiers are gone. The men who hold the post now shoot at anything on the road, and the gate behind them is locked. The man at the petrol station was given a key to it. The loggers had a gate of their own somewhere in the same fence. I never found it.\n\nThe road is west of here, past the petrol station and the shop. There is food there if they have left any, and a farm half way down the road.\n\nMy stand is south of here, on the slope above the river. I have been watching the camp under the cliff from it. I left the glass off my rifle there. Take it. You will want it more than I do.\n\nI am going down to look at the bridge. If I am not back, the rifle is yours.\n\nOne more thing. There is a man in a black coat in these woods. Do not follow him. If you see him, he saw you first."
+        },
+        {
             "key": "note_farmhouse", "name": "Torn notepad", "kind": "document",
             "description": "A notepad page, written in a hurry.",
             "model": "notepad",
-            "text": "They came up the road again last night. Three of them, rifles. Took the last of the tins and the good boots. If you are reading this, don't stay in the house after dark. Keep to the trees. The checkpoint is still manned - I heard the generator."
+            "text": "They came up the road again last night. Three of them, rifles. Took the last of the tins and the good boots.\n\nWe are not going out by the army post. They shoot from it now, and the gate behind it is locked. Anton from the logging camp says the loggers have a gate of their own in the fence, where their cutting goes round the hill behind the post and comes down to the road on the far side, where nobody watches. The key hangs in their cabin. We leave for the camp at first light, west along the track.\n\nIf you are reading this, don't stay in the house after dark. Keep to the trees."
         },
         {
             "key": "note_camp", "name": "Supply list", "kind": "document",
             "description": "A clipboard with a list on it.",
             "model": "clipboard",
             "text": "Rounds - 40 (Yuri has the rest)\nBandages - 6\nWater - 3 jugs\nFish - plenty\n\nNobody goes past the ridge alone. Not after Pavel."
+        },
+
+        // ---- Found at the roadside places (the petrol station, the shop,
+        // the checkpoint, the logging camp): things to eat and drink, and
+        // what people there wrote down.
+        {
+            "key": "chocolate", "name": "Chocolate bar", "kind": "food", "stackSize": 4,
+            "description": "Dark chocolate in a red sleeve, gone white at the edges. Still good.",
+            "model": "chocolate_bar", "useTime": 3, "energy": 18
+        },
+        {
+            "key": "lemonade", "name": "Bottle of lemonade", "kind": "food", "stackSize": 2,
+            "description": "A green glass bottle, flat and warm, but sweet.",
+            "model": "soda_bottle", "useTime": 3, "energy": 8, "hydration": 25
+        },
+        {
+            "key": "crackers", "name": "Crackers", "kind": "food", "stackSize": 3,
+            "description": "A packet of dry crackers. They make you thirsty.",
+            "model": "crackers", "useTime": 4, "energy": 20, "hydration": -6
+        },
+        {
+            "key": "condensed_milk", "name": "Condensed milk", "kind": "food", "stackSize": 3,
+            "description": "A blue and white tin of sweetened milk. A meal in itself.",
+            "model": "condensed_milk", "useTime": 4, "energy": 28, "hydration": 6
+        },
+        {
+            "key": "note_gas_station", "name": "Attendant's ledger", "kind": "document",
+            "description": "The last page of the petrol station's ledger.",
+            "model": "notepad",
+            "text": "Tanker did not come. Third week.\n\nSold the last 200 litres to the soldiers from the checkpoint - they paid in tins and did not ask the price. The sergeant says the road north is closed to everyone and I should lock up and go to my sister's. He left me the spare key to the gate at his post, for the tanker driver.\n\nThe men from the camp under the cliff came today, the ones east of the bridge. They took the tins, the fuel cans and the key off the counter. I did not argue.\n\nSomething was at the pumps again last night. Not the dogs. It stood under the canopy a long time and I did not put the light on."
+        },
+        {
+            "key": "note_store", "name": "Note on a receipt roll", "kind": "document",
+            "description": "Written on the back of a strip of till receipts.",
+            "model": "notepad",
+            "text": "Lida -\n\nI have taken what would fit in the car and gone to look for you at Mother's. The rest is in the storeroom, behind the pallets, if they have not found it. Do not open the front. Come in the back way, and do not come at dusk - that is when he walks the road.\n\nIf I am not at Mother's by Sunday, do not wait.\n\n- K."
+        },
+        {
+            "key": "note_checkpoint", "name": "Duty log", "kind": "document",
+            "description": "The checkpoint's duty log, on a clipboard.",
+            "model": "clipboard",
+            "text": "06:00 Relieved Orlov. Generator fuel for four days.\n07:30 Road gate locked as ordered. Spare key is with the attendant at the petrol station.\n11:40 One car, turned back.\n19:15 Figure on the road, north side, 300 m. Did not answer the challenge. Did not come nearer.\n19:50 Same. Closer. Orlov fired a warning shot. Gone when the smoke cleared.\n02:10 Orlov's post empty. Rifle left on the sandbags.\n\nNo relief has come. Radio is static. We are not staying another night."
+        },
+        {
+            "key": "note_cutting", "name": "Cutting plan", "kind": "document",
+            "description": "A felling plan on a clipboard, from the loggers' workbench.",
+            "model": "clipboard",
+            "text": "SOUTH CUTTING - stand 4\n\nFrom the camp, south along the west side of the hill: 300 m.\nRound the foot of the hill to the east, out to the road: 200 m.\n\nThe army's fence crosses the cutting below the stand. The gate there is ours. Key on the table in the cabin. LOCK IT BEHIND YOU.\n\nComes out on the road below the army post. The sergeant wants the lorries kept off it. His men at the barrier are jumpy and cannot see who is coming down behind them.\n\nFelled to the marker stakes. Not hauled."
+        },
+        // Found at the other small places: by the hunter's body north of the
+        // bridge, and in the anglers' tent below the falls.
+        {
+            "key": "note_hunter", "name": "Hunter's last page", "kind": "document",
+            "description": "A page from a pocket book, the pencil pressed hard.",
+            "model": "notepad",
+            "text": "Third day. I got as far as the bridge.\n\nHe was standing on it. Middle of the deck, hands at his sides, the way a man waits for a bus. I had him in the sights for a full minute and I could not make my finger do it.\n\nWhen I looked again he was not there. I have not dared cross back since.\n\nI can hear the water from here. I think he is behind me now. I am not going to turn round."
+        },
+        {
+            "key": "note_river", "name": "Fishing diary", "kind": "document",
+            "description": "A few lines a day, in a child's exercise book.",
+            "model": "notepad",
+            "text": "Day 4. Fish are biting below the falls. Kolya says we should have gone home on Sunday like we told them. He is right.\n\nDay 5. Someone has been in the tent. Nothing taken. The tins were stacked in a tower.\n\nDay 6. Kolya went for water before it was light. His boots are still here."
+        },
+        // Found in the east (the hunter's stand, the soldiers' observation post).
+        {
+            "key": "note_stand", "name": "Hunter's notebook", "kind": "document",
+            "description": "A pocket book left at the hunter's stand: what he saw of the camp under the cliff.",
+            "model": "notepad",
+            "text": "The camp is under the cliff, a little south of east from here, across the river. The river can be waded below the falls.\n\nFour men. The one with the beard gives the orders. They walk a round through the forest to the west, all four together, and stop a while at each end of it. While they are out there is nobody at the fire.\n\nYesterday they came back with fuel cans and a key on a red tag. The bearded one put the key down on the log by the fire and it has not moved since.\n\nThe soldiers had a lookout on top of the cliff above them. Nobody has been up there since they left. The way up is round the south end, a long walk.\n\nTwice I have counted five on the round. The fifth walks last and wears a black coat. When they come back to the fire there are four."
+        },
+        {
+            "key": "note_post", "name": "Observation post log", "kind": "document",
+            "description": "The last page of the book kept at the soldiers' lookout on the cliff.",
+            "model": "notepad",
+            "text": "OP CLIFF - last entries\n\nFence complete, west edge to east edge. Two gates: ROAD (post), and the LOGGERS' on their cutting, far side of the hill west of the post. No other way through. Do not believe anyone who says there is.\n\nCivilians in the forest below: a camp at the foot of this cliff (armed), the farm, the loggers. Told to stay where they are.\n\nNight. One figure on the road by the farm, standing. Same figure by the bridge an hour later. Same figure at the foot of the cliff, looking up. Kolya says it cannot be the same one. I timed it.\n\nWe have been ordered down. Leaving the crate, we cannot carry it."
+        },
+        // The keys to the two gates in the army's fence (data/locations/perimeter_fence.json: a door's "lock").
+        {
+            "key": "key_post_gate", "name": "Post gate key", "kind": "document",
+            "description": "A heavy key on a ring with a red tag. It opens the road gate behind the army post.",
+            "model": "gate_key",
+            "text": "The tag reads:\n\nARMY POST - ROAD GATE\nSPARE"
+        },
+        {
+            "key": "key_loggers_gate", "name": "Loggers' gate key", "kind": "document",
+            "description": "A key on a ring with a red tag. It opens the loggers' gate in the army's fence, on their south cutting.",
+            "model": "gate_key",
+            "text": "The tag reads:\n\nSOUTH CUTTING GATE\nLock it behind you."
+        },
+        // Found at the small places between (the bus shelter, the graves, the survey station).
+        {
+            "key": "note_bus", "name": "Bus timetable", "kind": "document",
+            "description": "A timetable from the shelter, written over twice.",
+            "model": "notepad",
+            "text": "ROUTE 7\nDistrict centre - Sawmill road - Army post\n\nMon to Sat   06:40   11:15   16:50\nSunday       no service\n\n(across it, in marker)\nNO BUSES. EVACUATION ON FOOT TO THE ARMY POST, SOUTH. BRING PAPERS.\n\n(in pencil, underneath)\nThey turned us back at the post. We are going north again.\nA man was waiting here when we came back. He did not get up and he did not speak. Lena says he was here in the morning too."
+        },
+        {
+            "key": "note_grave", "name": "Page from the graves", "kind": "document",
+            "description": "A page that was under a stone on the newest grave.",
+            "model": "notepad",
+            "text": "Papa and Misha are under the birches.\n\nI dug the third one for myself, so that nobody would have to. The man in the black coat watched me do it from the trees. He did not help and he did not stop me.\n\nIf it is still empty when you read this, I got away.\n\n- L."
+        },
+        {
+            "key": "note_survey", "name": "Survey sheet", "kind": "document",
+            "description": "A forestry survey sheet: where things lie from the hill west of the river.",
+            "model": "clipboard",
+            "text": "STATE FORESTRY SURVEY - sheet 14\nStation: the hill west of the river\n\nBearings from this station:\nRoad bridge              east          170 m\nPetrol station           east          195 m\nShop                     north-east    200 m\nMarsh                    south-west    205 m\nFarm                     south-east    330 m\nLoggers' camp            south-west    360 m\nArmy post on the road    south         620 m\n\n(in another hand)\nDo not cut through the old wood between here and the track. Two chainmen went in on Tuesday to save the walk. We found the staff."
+        },
+        // Found at the abandoned tent on the cutting.
+        {
+            "key": "note_tent", "name": "Note in the tent", "kind": "document",
+            "description": "A page left under a tin, for someone who did not come.",
+            "model": "notepad",
+            "text": "Vera -\n\nI waited two days. I cannot wait a third.\n\nIf you are reading this you found the loggers' key, as I did, and came through their gate. The barrier is over the hill, east of here. I counted six of them and they all look up the road, never this way. Follow the cutting down. Where it comes out on the road you are already behind them. Go low, and do not stop until the road bends.\n\nI have left you what I could carry twice. I took the tin opener. I am sorry.\n\n- A."
+        },
+        {
+            "key": "note_logging", "name": "Foreman's letter", "kind": "document",
+            "description": "A letter, never posted.",
+            "model": "notepad",
+            "text": "To the district office:\n\nI must again request that the crew be withdrawn. We have lost two days' cutting. The men will not work the upper stand - they say someone watches from the trees, and Semyon swears his knife was taken from the block and put back. I thought it was drink.\n\nThis evening I sat up in the high seat with the rifle glass. I saw him. He was looking straight at me.\n\nI have left the glass up there. I am not going back up for it."
         }
     ]
 }

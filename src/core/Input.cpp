@@ -63,6 +63,9 @@ namespace game
         Bind(InputAction::Fire, InputBinding::FromMouseButton(MOUSE_BUTTON_LEFT));
         Bind(InputAction::Aim, InputBinding::FromMouseButton(MOUSE_BUTTON_RIGHT));
         Bind(InputAction::Reload, InputBinding::FromKey(KEY_R));
+        Bind(InputAction::Weapon1, InputBinding::FromKey(KEY_ONE));
+        Bind(InputAction::Weapon2, InputBinding::FromKey(KEY_TWO));
+        Bind(InputAction::Weapon3, InputBinding::FromKey(KEY_THREE));
         Bind(InputAction::ShowHealth, InputBinding::FromKey(KEY_H));
         Bind(InputAction::ToggleInventory, InputBinding::FromKey(KEY_TAB));
         Bind(InputAction::ToggleInventory, InputBinding::FromKey(KEY_I));

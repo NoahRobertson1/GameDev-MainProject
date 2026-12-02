@@ -85,6 +85,14 @@ namespace game
             return "Loading";
         case FirearmAction::ClosingBolt:
             return "ClosingBolt";
+        case FirearmAction::MagazineOut:
+            return "MagazineOut";
+        case FirearmAction::MagazineIn:
+            return "MagazineIn";
+        case FirearmAction::Racking:
+            return "Racking";
+        case FirearmAction::Striking:
+            return "Striking";
         }
         return "Unknown";
     }

@@ -1,5 +1,11 @@
-// Sample region for Milestone 3: about 500 x 500 m of playable forest with a
-// dirt road, a farmstead, a ridgeline to the east and wetlands to the west.
+// The sample region: about 900 x 900 m of playable forest with a dirt road
+// running north to south, a farmstead, a petrol station and a shop up the
+// road, a checkpoint down it, a logging camp off a track to the west,
+// wetlands, and in the east an escarpment a river falls from on its way
+// west across the road to the marsh. The places where armed men keep are
+// far enough apart that a rifle shot at one does not bring the next (see
+// "gunshotAlertRange" in enemies.json); between them are smaller places
+// nobody guards.
 //
 // Positions are [x, z] in metres; -Z is north. Angles are in degrees.
 // The terrain images are made from the "generator" section by
@@ -8,41 +14,107 @@
     "name": "Sample region",
 
     "terrain": {
-        "size": 640,
+        "size": 1088,
         "heightmap": "height.png",
         "splatmap": "splat.png",
         "minHeight": -8,
-        "maxHeight": 72,
+        "maxHeight": 92,
         // Unpainted, red, green, blue in the splatmap
         "layers": [ "forest_floor", "grass", "mud", "rock" ]
     },
 
     // Invisible walls keep the player inside; the terrain and forest carry on
     // beyond them so the edge never looks like the end of the world.
-    "playableArea": { "min": [ -250, -250 ], "max": [ 250, 250 ] },
+    "playableArea": { "min": [ -450, -450 ], "max": [ 450, 450 ] },
 
-    "spawn": { "position": [ -15, 62 ], "yaw": -43 },
+    // You begin inside the hunter's hut (see "locations"), in the far north-east,
+    // by the cot, facing its doorway and the note pinned beside it. The way
+    // out is at the other end of the region.
+    "spawn": { "position": [ 199.72, -425.75 ], "yaw": 110 },
+
+    // The way out: the road south, beyond the checkpoint. Whoever gets
+    // within "radius" of it, through the checkpoint or round it, has got out.
+    "exit": { "position": [ -19.5, 437.5 ], "radius": 22 },
+
+    // The Stalker starts in the forest west of the road, between the farm
+    // and the western wetland (see "stalker" in enemies.json).
+    "stalker": { "position": [ -126, -54 ], "model": "stalker" },
 
     "locations": [
-        { "file": "locations/farmhouse.json", "position": [ 24, 20 ], "yaw": -90 },
-        // Shooting east down a level lane, 20 m from the spawn point.
-        { "file": "locations/practice_range.json", "position": [ 30, 50 ], "yaw": -90 },
-        // Deep in the trees north-east of the farm, off the road.
-        // Its group of four walks a round from the camp: out to the road, down it
-        // to north of the farmhouse, and back through the forest, staying a
-        // while at each stop ("routeWait" seconds; at home, as enemies.json says).
-        { "file": "locations/forest_camp.json", "position": [ 55, -75 ], "yaw": 20,
-          "route": [ [ 22, -97 ], [ -4, -28 ], [ 42, -38 ] ], "routeWait": 30 },
-        // The safe location: a hunter's hut in the trees just behind the
-        // spawn point, its doorway facing the road.
-        { "file": "locations/hunters_hut.json", "position": [ -36, 74 ], "yaw": 70 }
+        { "file": "locations/farmhouse.json", "position": [ 16.4, 32.7 ], "yaw": -90 },
+        // Out of the way, under the escarpment in the south-east: shooting east down a level lane.
+        { "file": "locations/practice_range.json", "position": [ 250, 300 ], "yaw": -90 },
+        // Under the escarpment in the east, a long way off the road. Its group
+        // of four walks a round from the camp through the forest west of it,
+        // staying a while at each stop ("routeWait" seconds; at home, as
+        // enemies.json says).
+        { "file": "locations/forest_camp.json", "position": [ 250, -112 ], "yaw": 20,
+          "route": [ [ 205, -150 ], [ 175, -70 ], [ 240, -45 ] ], "routeWait": 30 },
+        // The safe location, and where you begin: a hunter's hut on the hill in
+        // the far north-east, its doorway towards the road and the petrol station.
+        { "file": "locations/hunters_hut.json", "position": [ 200, -425 ], "yaw": -70 },
+        // Up the road, north of the river: the petrol station on the east
+        // side, the shop further on, on the west side. Each faces the road.
+        { "file": "locations/gas_station.json", "position": [ 81.3, -312.7 ], "yaw": -99.4 },
+        { "file": "locations/convenience_store.json", "position": [ 41.7, -401.4 ], "yaw": 104.1 },
+        // Down the road, south of the farm: the checkpoint, across the road itself.
+        { "file": "locations/checkpoint.json", "position": [ -3, 342 ], "yaw": -9.4 },
+        // West, at the end of the track that leaves the road north of the hut.
+        { "file": "locations/logging_camp.json", "position": [ -250.4, 68.4 ], "yaw": 0 },
+        // Beside the loggers' cutting, behind the hill west of the checkpoint:
+        // an abandoned tent, its mouth towards the cutting.
+        { "file": "locations/tent_camp.json", "position": [ -193.5, 374.1 ], "yaw": -40 },
+        // Small places, found by going and looking:
+        // the hunter from the hut, off the road north of the bridge;
+        { "file": "locations/hunters_end.json", "position": [ 64.9, -265.3 ], "yaw": -100 },
+        // two anglers' tent on the river bank below the falls;
+        { "file": "locations/river_camp.json", "position": [ 214.9, -210.8 ], "yaw": 200 },
+        // a car left by the road north of the checkpoint, in sight of it;
+        { "file": "locations/roadside_car.json", "position": [ 4.2, 225.9 ], "yaw": 12 },
+        // and, in the old wood where the Stalker keeps, a chair facing the farm.
+        { "file": "locations/watchers_seat.json", "position": [ -122, -51 ], "yaw": 59 },
+        // Between the guarded places, and nobody's:
+        // a landing half way along the loggers' track, trunks still stacked;
+        { "file": "locations/log_landing.json", "position": [ -150, 74 ], "yaw": 0 },
+        // a bus shelter on the road between the farm and the bridge;
+        { "file": "locations/bus_shelter.json", "position": [ 21.1, -97.7 ], "yaw": -110 },
+        // the stand the loggers felled and never hauled, on the cutting west of the hill;
+        { "file": "locations/felled_stand.json", "position": [ -280, 222 ], "yaw": 10 },
+        // three graves under birches, in the forest east of the farm;
+        { "file": "locations/graves.json", "position": [ 130, -8 ], "yaw": 60 },
+        // a seat on the west bank of the pond in the south-east;
+        { "file": "locations/pond_seat.json", "position": [ 87, 270 ], "yaw": 90 },
+        // and a surveyors' station on the hill west of the river.
+        { "file": "locations/survey_camp.json", "position": [ -108, -270 ], "yaw": 130 },
+        // In the east: the hunter's stand on the slope between his hut and the river,
+        { "file": "locations/hunters_stand.json", "position": [ 240, -292 ], "yaw": 5 },
+        // and the soldiers' observation post on top of the escarpment, looking west.
+        { "file": "locations/observation_post.json", "position": [ 326, -22 ], "yaw": -90 },
+        // The army's fence across the south, behind the checkpoint, with its two locked gates.
+        { "file": "locations/perimeter_fence.json", "position": [ 0, 364 ], "yaw": 0 },
+        // Where the road crosses the river (its Z axis along the road, +Z north).
+        { "file": "locations/bridge.json", "position": [ 56.5, -225.5 ], "yaw": 166.8 }
     ],
 
     "roads": [
         {
-            "points": [ [ -30, 330 ], [ -10, 240 ], [ 5, 150 ], [ -15, 60 ], [ -5, -20 ], [ 25, -100 ], [ 40, -190 ], [ 20, -270 ], [ 10, -330 ] ],
+            "points": [ [ -54, 594 ], [ -18, 432 ], [ 9, 270 ], [ -27, 108 ], [ -9, -36 ], [ 45, -180 ], [ 72, -342 ], [ 36, -486 ], [ 18, -594 ] ],
             "width": 5,
             "shoulder": 5
+        },
+        // The loggers' track, west from the road to the camp.
+        {
+            "points": [ [ -19.8, 84.6 ], [ -108, 72 ], [ -194.4, 93.6 ], [ -284.4, 79.2 ] ],
+            "width": 3,
+            "shoulder": 3
+        },
+        // The loggers' south cutting: from the track by the camp, down the
+        // west side of the hill, round its foot and out to the road beyond
+        // the checkpoint. The hill hides whoever walks it from the men there.
+        {
+            "points": [ [ -262.8, 82.8 ], [ -270, 171 ], [ -252, 270 ], [ -225, 356.4 ], [ -162, 410.4 ], [ -81, 428.4 ], [ -21.6, 435.6 ] ],
+            "width": 2,
+            "shoulder": 2
         }
     ],
 
@@ -71,8 +143,25 @@
     ],
 
     "wetlands": [
-        { "centre": [ -130, -60 ], "radius": 40, "waterLevel": 3.0, "depth": 1.2 },
-        { "centre": [ 70, 150 ], "radius": 20, "waterLevel": 3.5, "depth": 0.8 }
+        { "centre": [ -234, -108 ], "radius": 62, "waterLevel": 3.0, "depth": 1.2 },
+        { "centre": [ 126, 270 ], "radius": 30, "waterLevel": 3.5, "depth": 0.8 },
+        // A pond up on the escarpment, where the river begins.
+        { "centre": [ 387, -208.8 ], "radius": 13, "waterLevel": 25.0, "depth": 1.0 }
+    ],
+
+    // The river: out of the pond, over the edge of the escarpment (it drops
+    // nearly 14 m between its third and fourth points: the waterfall), west
+    // down to the road, under the bridge, and away north-west past the shop.
+    // Points are [x, z, height of the water there].
+    "rivers": [
+        {
+            "points": [ [ 387, -208.8, 25 ], [ 342, -212.4, 24.6 ], [ 306.9, -217.6, 24.3 ], [ 302.9, -218.2, 10.7 ],
+                        [ 234, -228.6, 10.3 ], [ 153, -221.4, 8.2 ], [ 90, -225, 5.9 ], [ 54, -226.8, 5 ],
+                        [ 14.4, -270, 4.75 ], [ -14.4, -324, 4.5 ], [ -43.2, -378, 4.25 ], [ -72, -432, 4 ], [ -86.4, -495, 3.7 ] ],
+            "width": 7,
+            "depth": 0.9,
+            "bank": 9
+        }
     ],
 
     // Applied in order: trees first, then smaller things fill the gaps.
@@ -82,9 +171,22 @@
         "seed": 1337,
         "rules": [
             {
+                "name": "rock faces",
+                "models": ["cliff_face_01", "cliff_face_02", "cliff_face_03", "cliff_face_04", "cliff_face_01", "cliff_face_04"],
+                "density": 4.0,
+                "spacing": 4.0,
+                "footprint": 2.0,
+                "layerWeights": [0.6, 0.3, 0.2, 1.0],
+                "minSlope": 1.0,
+                "maxSlope": 12.0,
+                "faceDownhill": true,
+                "scale": [0.9, 1.5],
+                "sink": 0.3
+            },
+            {
                 "name": "fir trees",
                 "models": [ "fir_tree_01_a", "fir_tree_01_b", "fir_tree_01_c" ],
-                "density": 1.8,
+                "density": 1.5,
                 "spacing": 3.5,
                 "footprint": 0.6,
                 "layerWeights": [ 1.0, 0.1, 0.1, 0.3 ],
@@ -107,6 +209,30 @@
                 "baseRadius": 0.8
             },
             {
+                "name": "birches",
+                "models": ["birch_a", "birch_b", "birch_c"],
+                "density": 0.35,
+                "spacing": 5.0,
+                "footprint": 0.5,
+                "layerWeights": [0.5, 0.8, 0.15, 0.1],
+                "maxSlope": 0.6,
+                "scale": [0.85, 1.15],
+                "sink": 0.05,
+                "baseRadius": 0.4
+            },
+            {
+                "name": "alders",
+                "models": ["alder_a", "alder_b", "alder_c"],
+                "density": 0.3,
+                "spacing": 6.0,
+                "footprint": 0.6,
+                "layerWeights": [0.45, 0.4, 1.0, 0.0],
+                "maxSlope": 0.5,
+                "scale": [0.85, 1.2],
+                "sink": 0.05,
+                "baseRadius": 0.5
+            },
+            {
                 "name": "young firs",
                 "models": [ "fir_sapling_medium_a", "fir_sapling_medium_b", "fir_sapling_medium_c" ],
                 "density": 0.5,
@@ -121,7 +247,7 @@
             {
                 "name": "saplings",
                 "models": [ "fir_sapling_a", "fir_sapling_b", "fir_sapling_c" ],
-                "density": 1.0,
+                "density": 0.8,
                 "spacing": 2.5,
                 "footprint": 0.4,
                 "layerWeights": [ 1.0, 0.5, 0.1, 0.2 ],
@@ -129,6 +255,40 @@
                 "scale": [ 0.8, 1.6 ],
                 "sink": 0.03,
                 "baseRadius": 0.2
+            },
+            {
+                "name": "dead standing trees",
+                "models": ["dead_tree_01", "dead_tree_02"],
+                "density": 0.07,
+                "spacing": 12.0,
+                "footprint": 0.6,
+                "layerWeights": [1.0, 0.3, 0.8, 0.3],
+                "maxSlope": 0.6,
+                "scale": [1.3, 2.2],
+                "sink": 0.08,
+                "baseRadius": 0.4
+            },
+            {
+                "name": "leafy bushes",
+                "models": ["leafy_bush_a", "leafy_bush_b", "leafy_bush_c"],
+                "density": 0.55,
+                "spacing": 4.0,
+                "footprint": 0.8,
+                "layerWeights": [0.7, 1.0, 0.4, 0.1],
+                "maxSlope": 0.7,
+                "scale": [0.8, 1.3],
+                "sink": 0.05
+            },
+            {
+                "name": "shrubs",
+                "models": ["bush_01_a", "bush_01_b", "bush_01_c", "bush_01_d", "bush_02_a", "bush_02_b", "bush_02_c", "bush_02_d"],
+                "density": 0.6,
+                "spacing": 3.0,
+                "footprint": 0.5,
+                "layerWeights": [1.0, 0.6, 0.4, 0.2],
+                "maxSlope": 0.8,
+                "scale": [1.2, 2.0],
+                "sink": 0.03
             },
             {
                 "name": "rocks",
@@ -143,6 +303,29 @@
                 "alignToGround": true
             },
             {
+                "name": "mossy rocks, second set",
+                "models": ["rock_moss_07", "rock_moss_08", "rock_moss_09", "rock_moss_10", "rock_moss_11", "rock_moss_12", "rock_moss_13"],
+                "density": 0.3,
+                "spacing": 6.0,
+                "footprint": 1.2,
+                "layerWeights": [0.5, 0.15, 0.1, 2.0],
+                "maxSlope": 1.2,
+                "scale": [0.5, 1.5],
+                "sink": 0.25,
+                "alignToGround": true
+            },
+            {
+                "name": "great boulders",
+                "models": ["rock_moss_07", "rock_moss_11", "rock_moss_13"],
+                "density": 0.035,
+                "spacing": 25.0,
+                "footprint": 3.0,
+                "layerWeights": [0.4, 0.1, 0.0, 2.0],
+                "maxSlope": 1.0,
+                "scale": [2.2, 3.4],
+                "sink": 0.6
+            },
+            {
                 "name": "fallen logs",
                 "models": [ "dead_tree_trunk" ],
                 "density": 0.12,
@@ -152,6 +335,18 @@
                 "maxSlope": 0.4,
                 "scale": [ 0.8, 1.3 ],
                 "sink": 0.05,
+                "alignToGround": true
+            },
+            {
+                "name": "broken trunks",
+                "models": ["dead_tree_trunk_02"],
+                "density": 0.07,
+                "spacing": 12.0,
+                "footprint": 2.0,
+                "layerWeights": [1.0, 0.2, 0.3, 0.2],
+                "maxSlope": 0.4,
+                "scale": [0.8, 1.3],
+                "sink": 0.1,
                 "alignToGround": true
             },
             {
@@ -178,6 +373,224 @@
                 "scale": [ 1.4, 2.2 ],
                 "sink": 0.02,
                 "alignToGround": true
+            },
+            {
+                "name": "fallen branches",
+                "models": ["dry_branch_a", "dry_branch_b", "dry_branch_c"],
+                "density": 1.0,
+                "spacing": 2.0,
+                "footprint": 0.2,
+                "layerWeights": [1.0, 0.2, 0.2, 0.1],
+                "maxSlope": 0.7,
+                "scale": [1.0, 2.2],
+                "sink": 0.02,
+                "alignToGround": true
+            },
+            {
+                "name": "nettles",
+                "models": ["nettle_a", "nettle_b", "nettle_c"],
+                "density": 1.6,
+                "spacing": 0.8,
+                "footprint": 0.2,
+                "layerWeights": [0.8, 0.5, 0.6, 0.0],
+                "maxSlope": 0.6,
+                "scale": [3.0, 5.0],
+                "sink": 0.02
+            },
+            {
+                "name": "leafy sprigs",
+                "models": ["sprig_a", "sprig_b", "sprig_c"],
+                "density": 1.5,
+                "spacing": 1.0,
+                "footprint": 0.2,
+                "layerWeights": [1.0, 0.4, 0.2, 0.1],
+                "maxSlope": 0.7,
+                "scale": [1.2, 2.2],
+                "sink": 0.02
+            },
+            {
+                "name": "weeds",
+                "models": ["weed_a", "weed_b", "weed_c"],
+                "density": 1.2,
+                "spacing": 0.8,
+                "footprint": 0.2,
+                "layerWeights": [0.6, 0.8, 0.5, 0.0],
+                "maxSlope": 0.6,
+                "scale": [1.5, 3.0],
+                "sink": 0.01,
+                "alignToGround": true
+            },
+            {
+                "name": "tall grass clumps",
+                "models": ["grass_clump_a", "grass_clump_b", "grass_clump_c"],
+                "density": 2.0,
+                "spacing": 0.8,
+                "footprint": 0.2,
+                "layerWeights": [0.25, 1.0, 0.5, 0.1],
+                "maxSlope": 0.7,
+                "scale": [1.5, 3.0],
+                "sink": 0.02,
+                "alignToGround": true
+            },
+            {
+                "name": "dandelions",
+                "models": ["dandelion_a", "dandelion_b", "dandelion_c"],
+                "density": 1.5,
+                "spacing": 0.7,
+                "footprint": 0.15,
+                "layerWeights": [0.03, 1.0, 0.0, 0.0],
+                "maxSlope": 0.5,
+                "scale": [1.4, 2.4],
+                "sink": 0.01,
+                "alignToGround": true
+            },
+            {
+                "name": "celandine",
+                "models": ["celandine_a", "celandine_b", "celandine_d", "celandine_e"],
+                "density": 1.0,
+                "spacing": 0.7,
+                "footprint": 0.15,
+                "layerWeights": [0.6, 0.5, 0.8, 0.0],
+                "maxSlope": 0.5,
+                "scale": [1.2, 2.0],
+                "sink": 0.01,
+                "alignToGround": true
+            },
+            {
+                "name": "periwinkle",
+                "models": ["periwinkle_a", "periwinkle_b", "periwinkle_c"],
+                "density": 0.9,
+                "spacing": 0.7,
+                "footprint": 0.15,
+                "layerWeights": [1.0, 0.2, 0.0, 0.0],
+                "maxSlope": 0.6,
+                "scale": [1.2, 2.0],
+                "sink": 0.01
+            },
+            {
+                "name": "mushrooms",
+                "models": ["mushrooms_bolete", "mushrooms_fly_agaric", "mushrooms_chanterelle"],
+                "density": 0.5,
+                "spacing": 3.0,
+                "footprint": 0.15,
+                "layerWeights": [1.0, 0.1, 0.1, 0.0],
+                "maxSlope": 0.5,
+                "scale": [0.9, 1.6],
+                "sink": 0.0,
+                "alignToGround": true
+            },
+            {
+                "name": "reeds and bulrushes",
+                "models": ["reeds_a", "reeds_b", "reeds_c", "reeds_a", "cattails_a", "cattails_b"],
+                "density": 6.0,
+                "spacing": 0.9,
+                "footprint": 0.3,
+                "layerWeights": [0.0, 0.0, 1.0, 0.0],
+                "maxSlope": 0.3,
+                "scale": [0.85, 1.25],
+                "sink": 0.05
+            },
+            {
+                "name": "rushes",
+                "models": ["rush_tuft_a", "rush_tuft_b", "rush_tuft_c"],
+                "density": 5.0,
+                "spacing": 0.7,
+                "footprint": 0.2,
+                "layerWeights": [0.08, 0.15, 1.0, 0.0],
+                "maxSlope": 0.4,
+                "scale": [0.8, 1.4],
+                "sink": 0.03
+            },
+            {
+                "name": "stones by the water",
+                "models": ["river_stone_01", "river_stone_02", "river_stone_03", "rock_moss_08", "rock_moss_12"],
+                "density": 1.5,
+                "spacing": 0.8,
+                "footprint": 0.2,
+                "layerWeights": [0.0, 0.0, 0.7, 0.4],
+                "maxSlope": 0.8,
+                "scale": [1.5, 4.0],
+                "sink": 0.04,
+                "alignToGround": true
+            },
+            {
+                "name": "pebble patches",
+                "models": ["pebble_patch_01"],
+                "density": 0.3,
+                "spacing": 5.0,
+                "footprint": 0.5,
+                "layerWeights": [0.0, 0.0, 0.7, 0.5],
+                "maxSlope": 0.4,
+                "scale": [0.6, 1.2],
+                "sink": 0.12,
+                "alignToGround": true
+            },
+            // The old wood: the Stalker's ground, west of the road between the
+            // farm and the western wetland. Great old firs wide enough to stand
+            // behind, boulders, windfall and thickets, placed before everything
+            // else ("first") so the ordinary forest fills in round them.
+            {
+                "name": "old wood: great firs",
+                "models": [ "fir_tree_01_a", "fir_tree_01_b", "fir_tree_01_c" ],
+                "area": [ -126, -54, 115 ], "areaBlend": 35, "first": true,
+                "density": 2.4,
+                "spacing": 7.0,
+                "footprint": 1.3,
+                "layerWeights": [ 1.0, 0.8, 0.1, 0.5 ],
+                "maxSlope": 0.8,
+                "scale": [ 1.5, 2.0 ],
+                "sink": 0.25,
+                "baseRadius": 0.8
+            },
+            {
+                "name": "old wood: boulders",
+                "models": [ "rock_moss_07", "rock_moss_11", "rock_moss_13", "boulder_01" ],
+                "area": [ -126, -54, 115 ], "areaBlend": 35, "first": true,
+                "density": 0.7,
+                "spacing": 9.0,
+                "footprint": 2.4,
+                "layerWeights": [ 1.0, 0.8, 0.1, 1.0 ],
+                "maxSlope": 0.9,
+                "scale": [ 1.7, 2.8 ],
+                "sink": 0.45
+            },
+            {
+                "name": "old wood: windfall",
+                "models": [ "dead_tree_trunk_02" ],
+                "area": [ -126, -54, 115 ], "areaBlend": 35, "first": true,
+                "density": 0.45,
+                "spacing": 9.0,
+                "footprint": 2.4,
+                "layerWeights": [ 1.0, 0.8, 0.1, 0.3 ],
+                "maxSlope": 0.4,
+                "scale": [ 1.3, 1.9 ],
+                "sink": 0.15,
+                "alignToGround": true
+            },
+            {
+                "name": "old wood: fir thickets",
+                "models": [ "fir_sapling_medium_a", "fir_sapling_medium_b", "fir_sapling_medium_c" ],
+                "area": [ -126, -54, 115 ], "areaBlend": 35, "first": true,
+                "density": 3.0,
+                "spacing": 4.0,
+                "footprint": 0.9,
+                "layerWeights": [ 1.0, 0.8, 0.1, 0.3 ],
+                "maxSlope": 0.8,
+                "scale": [ 0.55, 0.9 ],
+                "sink": 0.05,
+                "baseRadius": 0.4
+            },
+            {
+                "name": "old wood: undergrowth",
+                "models": [ "bush_01_a", "bush_01_b", "bush_01_c", "bush_01_d", "leafy_bush_a", "leafy_bush_b" ],
+                "area": [ -126, -54, 115 ], "areaBlend": 35, "first": true,
+                "density": 3.0,
+                "spacing": 3.0,
+                "footprint": 0.6,
+                "layerWeights": [ 1.0, 0.8, 0.2, 0.2 ],
+                "maxSlope": 0.8,
+                "scale": [ 1.2, 1.8 ],
+                "sink": 0.04
             }
         ]
     },
@@ -188,22 +601,34 @@
         "sampleSpacing": 1.0,
         "baseHeight": 8,
         "noise": [
-            { "amplitude": 11, "wavelength": 260, "octaves": 3, "persistence": 0.4 },
-            { "amplitude": 4, "wavelength": 80, "octaves": 2, "persistence": 0.5 },
+            { "amplitude": 13, "wavelength": 468, "octaves": 3, "persistence": 0.4 },
+            { "amplitude": 4, "wavelength": 144, "octaves": 2, "persistence": 0.5 },
+            { "amplitude": 1.2, "wavelength": 40, "octaves": 2, "persistence": 0.5 },
             { "amplitude": 0.35, "wavelength": 9, "octaves": 2, "persistence": 0.5 }
         ],
         "hills": [
-            { "centre": [ -90, 150 ], "height": 16, "radius": 45 },
-            { "centre": [ 80, -150 ], "height": 13, "radius": 40 },
-            { "centre": [ -160, -200 ], "height": 18, "radius": 50 },
-            { "centre": [ -60, -150 ], "height": 9, "radius": 30 }
+            { "centre": [ -162, 270 ], "height": 16, "radius": 81 },
+            { "centre": [ 194.4, -351 ], "height": 13, "radius": 72 },
+            { "centre": [ -369, 153 ], "height": 22, "radius": 76 },
+            { "centre": [ 171, 108 ], "height": 10, "radius": 58 },
+            { "centre": [ -288, -360 ], "height": 18, "radius": 90 },
+            { "centre": [ -108, -270 ], "height": 9, "radius": 54 }
         ],
         "ridges": [
-            { "points": [ [ 150, 230 ], [ 175, 100 ], [ 140, -20 ], [ 165, -140 ], [ 195, -240 ] ], "height": 22, "width": 45, "roughness": 0.35 }
+            { "points": [ [ 410.4, 432 ], [ 428.4, 180 ], [ 392.4, -36 ], [ 414, -252 ], [ 435.6, -450 ] ], "height": 14, "width": 72, "roughness": 0.35 }
+        ],
+        // The escarpment in the east: the ground east of each line stands
+        // higher (lines run north to south: the high side is on their left).
+        // Between the two there is a way up.
+        "cliffs": [
+            { "points": [ [ 324, -468 ], [ 307.8, -342 ], [ 302.4, -219.6 ], [ 288, -108 ], [ 300.6, 9 ], [ 316.8, 99 ] ], "height": 14, "width": 7, "taper": 80, "roughness": 5 },
+            { "points": [ [ 334.8, 225 ], [ 342, 333 ], [ 327.6, 468 ] ], "height": 12, "width": 7, "taper": 80, "roughness": 5 }
         ],
         "edgeHeight": 24,
-        "edgeWidth": 60,
+        "edgeWidth": 90,
         "painting": {
+            // No meadow in the old wood (see the "old wood" scatter rules).
+            "woods": [ [ -126, -54, 122 ] ],
             "rockSlopeStart": 0.45,
             "rockSlopeFull": 0.8,
             "meadowWavelength": 90,

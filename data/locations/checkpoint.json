@@ -1,0 +1,139 @@
+// A military checkpoint across the road, given up by the soldiers and held
+// now by scavengers: a barrier (its arm stuck half-way up), the guard's
+// booth, concrete blocks set as a chicane, two sandbagged positions, an army
+// tent, a generator, a table and brazier. A group of six holds it.
+//
+// Placing it: ON the road. The origin goes on the road's centre line and the
+// road runs along the location's Z axis, so turn the location to the road's
+// direction there (a road running north-south: yaw 0). It reaches about
+// 14 m up and down the road (z -14..14) and from x = -9 (stores behind the
+// booth) to x = 12 (the tent, on the +X side). Overall footprint about
+// 21 x 28 m; the chicane leaves a weaving way through for anyone on foot.
+//
+// Positions are in metres relative to the location's origin. Everything
+// that never moves is one model
+// (tools/asset_pipeline/blender/build_checkpoint.py); the invisible boxes
+// are what is solid. Things here stand on the ground itself (no slab).
+{
+    "name": "Checkpoint",
+    "flattenRadius": 16,
+    "flattenBlend": 10,
+    "clearRadius": 18,
+
+    "objects": [
+        { "type": "model", "model": "checkpoint", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
+
+        // ---- What is solid: invisible boxes matching the model (written out by its build
+        // script run with PLACES_COLLIDERS set; see tools/asset_pipeline/blender/places.py).
+        // The barrier's posts
+        { "type": "box", "position": [ -3.3, 0.575, 0.0 ], "size": [ 0.2, 1.15, 0.3 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 3.3, 0.5, 0.0 ], "size": [ 0.1, 1.0, 0.1 ], "visible": false, "material": "metal" },
+        // Drums by the barrier, blocks across the lanes
+        { "type": "box", "position": [ 3.9, 0.44, 0.5 ], "size": [ 0.58, 0.88, 0.58 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 4.0, 0.44, -0.3 ], "size": [ 0.58, 0.88, 0.58 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -3.95, 0.44, -0.7 ], "size": [ 0.58, 0.88, 0.58 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 1.35, 0.4, 7.0 ], "size": [ 2.5, 0.8, 0.6 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -1.35, 0.4, 11.0 ], "size": [ 2.5, 0.8, 0.6 ], "yaw": 4.0, "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -1.35, 0.4, -7.0 ], "size": [ 2.5, 0.8, 0.6 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 1.35, 0.4, -11.0 ], "size": [ 2.5, 0.8, 0.6 ], "yaw": -5.0, "visible": false, "material": "rock" },
+        { "type": "box", "position": [ 4.3, 0.4, 9.0 ], "size": [ 2.5, 0.8, 0.6 ], "yaw": 86.0, "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -4.3, 0.4, -9.0 ], "size": [ 2.5, 0.8, 0.6 ], "yaw": 92.0, "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -4.625, 0.3, 13.157 ], "size": [ 2.5, 0.6, 0.9 ], "yaw": 30.0, "visible": false, "material": "rock" },
+        // The booth: floor, walls (its doorway and windows open)
+        { "type": "box", "position": [ -5.6, 0.06, 0.6 ], "size": [ 2.6, 0.12, 2.6 ], "visible": false, "material": "rock" },
+        { "type": "box", "position": [ -4.44, 1.26, -0.5 ], "size": [ 0.2, 2.28, 0.08 ], "yaw": -90.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -4.44, 2.26, 0.05 ], "size": [ 0.9, 0.28, 0.08 ], "yaw": -90.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -4.44, 1.26, 0.6 ], "size": [ 0.2, 2.28, 0.08 ], "yaw": -90.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -4.44, 0.62, 1.15 ], "size": [ 0.9, 1.0, 0.08 ], "yaw": -90.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -4.44, 2.21, 1.15 ], "size": [ 0.9, 0.38, 0.08 ], "yaw": -90.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -4.44, 1.26, 1.7 ], "size": [ 0.2, 2.28, 0.08 ], "yaw": -90.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -6.76, 1.26, 0.6 ], "size": [ 2.4, 2.28, 0.08 ], "yaw": -90.0, "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -6.55, 1.26, 1.76 ], "size": [ 0.5, 2.28, 0.08 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -5.6, 0.62, 1.76 ], "size": [ 1.4, 1.0, 0.08 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -5.6, 2.21, 1.76 ], "size": [ 1.4, 0.38, 0.08 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -4.65, 1.26, 1.76 ], "size": [ 0.5, 2.28, 0.08 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -6.55, 1.26, -0.56 ], "size": [ 0.5, 2.28, 0.08 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -5.6, 0.62, -0.56 ], "size": [ 1.4, 1.0, 0.08 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -5.6, 2.21, -0.56 ], "size": [ 1.4, 0.38, 0.08 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -4.65, 1.26, -0.56 ], "size": [ 0.5, 2.28, 0.08 ], "visible": false, "material": "metal" },
+        // In the booth: the desk
+        { "type": "box", "position": [ -6.46, 0.51, 0.6 ], "size": [ 0.52, 0.78, 2.2 ], "visible": false },
+        // Sandbags: the position right of the road
+        { "type": "box", "position": [ 5.7, 0.485, 4.5 ], "size": [ 3.0, 0.97, 0.54 ], "visible": false, "material": "dirt" },
+        { "type": "box", "position": [ 4.2, 0.39, 3.3 ], "size": [ 1.8, 0.78, 0.54 ], "yaw": 90.0, "visible": false, "material": "dirt" },
+        { "type": "box", "position": [ 7.2, 0.39, 3.3 ], "size": [ 1.8, 0.78, 0.54 ], "yaw": 90.0, "visible": false, "material": "dirt" },
+        // Sandbags: the position left of the road
+        { "type": "box", "position": [ -6.1, 0.485, -6.2 ], "size": [ 3.0, 0.97, 0.54 ], "visible": false, "material": "dirt" },
+        { "type": "box", "position": [ -7.6, 0.39, -5.0 ], "size": [ 1.8, 0.78, 0.54 ], "yaw": 90.0, "visible": false, "material": "dirt" },
+        { "type": "box", "position": [ -4.6, 0.39, -5.0 ], "size": [ 1.8, 0.78, 0.54 ], "yaw": 90.0, "visible": false, "material": "dirt" },
+        // The tent's walls (its end towards the road open)
+        { "type": "box", "position": [ 9.5, 0.6, -5.975 ], "size": [ 5.0, 1.2, 0.05 ], "visible": false },
+        { "type": "box", "position": [ 9.5, 0.6, -2.025 ], "size": [ 5.0, 1.2, 0.05 ], "visible": false },
+        { "type": "box", "position": [ 11.975, 1.2, -4.0 ], "size": [ 0.05, 2.4, 4.0 ], "visible": false },
+        { "type": "box", "position": [ 7.025, 0.85, -5.625 ], "size": [ 0.05, 1.7, 0.75 ], "visible": false },
+        { "type": "box", "position": [ 7.025, 0.85, -2.375 ], "size": [ 0.05, 1.7, 0.75 ], "visible": false },
+        { "type": "box", "position": [ 11.1, 0.27, -4.0 ], "size": [ 0.8, 0.5, 0.5 ], "yaw": 8.0, "visible": false },
+        // The table, benches and brazier
+        { "type": "box", "position": [ 5.6, 0.38, -2.2 ], "size": [ 2.0, 0.76, 0.8 ], "yaw": 12.0, "visible": false },
+        { "type": "box", "position": [ 5.444, 0.22, -2.934 ], "size": [ 1.8, 0.44, 0.24 ], "yaw": 12.0, "visible": false },
+        { "type": "box", "position": [ 5.756, 0.22, -1.466 ], "size": [ 1.8, 0.44, 0.24 ], "yaw": 12.0, "visible": false },
+        { "type": "box", "position": [ 5.0, 0.35, -4.6 ], "size": [ 0.58, 0.7, 0.58 ], "visible": false, "material": "metal" },
+        // The floodlight mast and the signs
+        { "type": "box", "position": [ -4.0, 2.5, 3.6 ], "size": [ 0.16, 5.0, 0.16 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ 3.4, 1.15, 14.0 ], "size": [ 0.1, 2.3, 0.1 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -3.4, 1.15, -14.0 ], "size": [ 0.1, 2.3, 0.1 ], "yaw": 180.0, "visible": false, "material": "metal" },
+        // Stores behind the booth
+        { "type": "box", "position": [ -7.798, 0.35, -1.175 ], "size": [ 1.4, 0.7, 1.05 ], "yaw": 5.0, "visible": false },
+        { "type": "box", "position": [ -8.3, 0.44, 0.6 ], "size": [ 0.58, 0.88, 0.58 ], "visible": false, "material": "metal" },
+        { "type": "box", "position": [ -8.9, 0.44, 0.2 ], "size": [ 0.58, 0.88, 0.58 ], "visible": false, "material": "metal" },
+
+        // ---- The generator behind the booth, and its fuel
+        { "type": "model", "model": "portable_generator", "position": [ -7.6, 0.0, 2.9 ], "yaw": 90 },
+        { "type": "model", "model": "jerrycan", "position": [ -8.4, 0.0, 3.4 ], "yaw": 20, "solid": false },
+        { "type": "model", "model": "jerrycan", "position": [ -8.6, 0.0, 2.9 ], "yaw": 75, "solid": false },
+        { "type": "model", "model": "jerrycan", "position": [ 4.2, 0.0, -5.3 ], "yaw": 130, "solid": false },
+
+        // ---- To look in: the guard's footlocker in the booth, a chest in the tent, a crate at the sandbags
+        { "type": "container", "id": "booth_locker", "model": "footlocker", "position": [ -5.2, 0.12, 1.42 ], "yaw": 180, "size": [ 0.8, 0.3, 0.42 ],
+          "color": "#33392a", "material": "metal", "contents": [ [ "ammo_9x18", 16 ], [ "bandage", 2 ] ] },
+        { "type": "container", "id": "tent_chest", "model": "wooden_military_crate", "position": [ 10.9, 0.02, -5.4 ], "size": [ 1.24, 0.42, 0.52 ],
+          "hinge": [ 0.0, 0.4132, -0.2348 ], "contents": [ [ "ammo_792", 20 ], [ "medkit", 1 ], [ "canned_beans", 2 ] ] },
+        { "type": "container", "id": "position_crate", "model": "wooden_crate_01", "position": [ 5.2, 0.0, 2.9 ], "yaw": 10, "size": [ 0.82, 0.32, 0.41 ],
+          "hinge": [ 0.0, 0.3095, -0.2011 ], "contents": [ [ "ammo_792", 10 ], [ "bandage", 2 ] ] },
+
+        // ---- Cots in the tent (the boxes are what is solid)
+        { "type": "model", "model": "cot", "position": [ 9.2, 0.02, -2.6 ], "solid": false },
+        { "type": "box", "position": [ 9.2, 0.23, -2.6 ], "size": [ 1.9, 0.42, 0.7 ], "visible": false },
+        { "type": "model", "model": "cot", "position": [ 9.0, 0.02, -5.4 ], "yaw": 3, "solid": false },
+        { "type": "box", "position": [ 9.0, 0.23, -5.4 ], "size": [ 1.9, 0.42, 0.7 ], "visible": false },
+
+        // ---- Left lying about: the duty log on the booth's desk, pistol rounds beside it, a rifle
+        // left on the sandbags, tea on the table, things in the tent
+        { "type": "item", "item": "note_checkpoint", "position": [ -6.45, 0.9, -0.15 ], "yaw": 100 },
+        { "type": "item", "item": "ammo_9x18", "quantity": 6, "position": [ -6.45, 0.9, 0.72 ], "yaw": 20 },
+        { "type": "item", "item": "k98k", "position": [ 5.7, 0.99, 4.5 ], "yaw": 85 },
+        { "type": "item", "item": "thermos", "position": [ 5.9, 0.76, -2.3 ] },
+        { "type": "item", "item": "canned_fish", "position": [ 5.1, 0.76, -2.0 ], "yaw": 30 },
+        { "type": "item", "item": "bandage", "position": [ 11.0, 0.52, -4.15 ] },
+        { "type": "item", "item": "water_jug", "position": [ 4.3, 0.0, -4.0 ], "yaw": 60 },
+        { "type": "item", "item": "condensed_milk", "position": [ 9.6, 0.02, -3.6 ] },
+
+        // ---- Chairs by the brazier, rubbish by the tent, a car that never got through
+        { "type": "model", "model": "plastic_chair", "position": [ 4.0, 0.0, -5.0 ], "yaw": 250, "solid": false },
+        { "type": "model", "model": "plastic_chair", "position": [ 5.6, 0.0, -5.9 ], "yaw": 10, "solid": false },
+        { "type": "model", "model": "trashbag", "position": [ 7.2, 0.0, -6.6 ], "yaw": 40, "solid": false, "onGround": true },
+        { "type": "model", "model": "trashbag", "position": [ 6.7, 0.0, -6.9 ], "yaw": 150, "solid": false, "onGround": true },
+        { "type": "model", "model": "covered_car", "position": [ 4.4, 0.0, 17.0 ], "yaw": 12, "onGround": true },
+
+        // ---- Scavengers (data/enemies.json), a group of six: the leader by the barrier, a rifleman
+        // in each sandbagged position, the scout walking round the whole place, a lookout up the
+        // road (north, -Z) and one more at the back, by the way out
+        { "type": "character", "model": "scavenger_b", "position": [ -2.4, 0.0, 2.6 ], "yaw": 20, "enemy": true, "role": "leader" },
+        { "type": "character", "model": "scavenger_a", "position": [ 5.7, 0.0, 3.3 ], "yaw": 0, "enemy": true },
+        { "type": "character", "model": "scavenger_c", "position": [ 7.0, 0.0, -9.0 ], "yaw": 0, "enemy": true, "role": "scout",
+          "patrol": [ [ 7.5, 12.0 ], [ -7.5, 11.0 ], [ -9.5, -9.5 ], [ 7.0, -9.0 ] ] },
+        { "type": "character", "model": "scavenger_a", "position": [ -6.1, 0.0, -5.0 ], "yaw": 180, "enemy": true, "role": "flanker" },
+        { "type": "character", "model": "scavenger_b", "position": [ 3.2, 0.0, -12.5 ], "yaw": 180, "enemy": true },
+        { "type": "character", "model": "scavenger_c", "position": [ -4.5, 0.0, 10.0 ], "yaw": 150, "enemy": true }
+    ]
+}

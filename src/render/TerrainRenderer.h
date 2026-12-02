@@ -37,7 +37,7 @@ namespace game
 
         // Builds the chunk meshes and material. Replaces anything built before.
         bool Build(const Terrain& terrain, const std::array<const TerrainMaterialDefinition*, 4>& layers,
-                   const std::vector<WetlandDefinition>& wetlands);
+                   const std::vector<WetlandDefinition>& wetlands, const std::vector<RiverDefinition>& rivers = {});
         bool IsReady() const { return !chunks.empty(); }
 
         void SetFrame(const Lighting& lighting, Vector3 cameraPosition, const ShadowMap* shadows, float time) const;
@@ -79,6 +79,20 @@ namespace game
 
         std::vector<Chunk> chunks;
         std::vector<WaterSurface> water;
+        // Rivers: ribbons of running water along their courses (several pieces each, so only those in view are drawn).
+        struct RiverSurface
+        {
+            Mesh mesh{};
+            Vector3 min{};
+            Vector3 max{};
+            float halfWidth = 3.5f;
+        };
+        std::vector<RiverSurface> rivers;
+        Shader riverShader{};
+        LightingUniforms riverLighting;
+        int riverTimeLoc = -1;
+        int riverHalfWidthLoc = -1;
+        Material riverMaterial{};
         Texture2D splatTexture{};
         std::array<Texture2D, 4> albedoTextures{};
         std::array<Texture2D, 4> normalTextures{};

@@ -73,6 +73,62 @@
             "usedFor": "farmhouse: stone foundation and chimney"
         },
         {
+            "name": "concrete034",
+            "kind": "ambientcg-texture",
+            "id": "Concrete034",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "the roadside places (build_places.py): slabs, kerbs, concrete blocks"
+        },
+        {
+            "name": "asphalt012",
+            "kind": "ambientcg-texture",
+            "id": "Asphalt012",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "the roadside places: forecourts and car parks"
+        },
+        {
+            "name": "paintedplaster017",
+            "kind": "ambientcg-texture",
+            "id": "PaintedPlaster017",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "the roadside places: rendered walls"
+        },
+        {
+            "name": "rust004",
+            "kind": "ambientcg-texture",
+            "id": "Rust004",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "the roadside places: rusted steel (canopy, pumps, drums, machinery)"
+        },
+        {
+            "name": "paintedmetal006",
+            "kind": "ambientcg-texture",
+            "id": "PaintedMetal006",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "the roadside places: painted steel (the checkpoint's booth and barrier, the caravan)"
+        },
+        {
+            "name": "bark014",
+            "kind": "ambientcg-texture",
+            "id": "Bark014",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "the logging camp: felled logs"
+        },
+        {
+            "name": "cardboard004",
+            "kind": "ambientcg-texture",
+            "id": "Cardboard004",
+            "resolution": "1K-JPG",
+            "sourceOnly": true,
+            "usedFor": "the roadside places: cardboard boxes"
+        },
+        {
             "name": "fir_tree_01",
             "kind": "polyhaven-model",
             "id": "fir_tree_01",
@@ -600,6 +656,202 @@
             ]
         },
         {
+            "name": "rock_moss_set_02", "kind": "polyhaven-model", "id": "rock_moss_set_02", "format": "gltf", "resolution": "1k", "usedFor": "scattered mossy rocks (second set)",
+            "outputs": [
+                { "name": "rock_moss_07", "objects": [ "rock_moss_set_02_rock07" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "decimate": 0.25 } ] },
+                { "name": "rock_moss_08", "objects": [ "rock_moss_set_02_rock08" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "decimate": 0.25 } ] },
+                { "name": "rock_moss_09", "objects": [ "rock_moss_set_02_rock09" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "decimate": 0.25 } ] },
+                { "name": "rock_moss_10", "objects": [ "rock_moss_set_02_rock10" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "decimate": 0.25 } ] },
+                { "name": "rock_moss_11", "objects": [ "rock_moss_set_02_rock11" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "decimate": 0.25 } ] },
+                { "name": "rock_moss_12", "objects": [ "rock_moss_set_02_rock12" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "decimate": 0.25 } ] },
+                { "name": "rock_moss_13", "objects": [ "rock_moss_set_02_rock13" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "decimate": 0.25 } ] }
+            ]
+        },
+        {
+            "name": "rock_face_01", "kind": "polyhaven-model", "id": "rock_face_01", "format": "gltf", "resolution": "1k", "usedFor": "cliff pieces: a rock face",
+            "outputs": [
+                { "name": "cliff_face_01", "tint": [ 0.8, 0.83, 0.86 ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "decimate": 0.3 } ] }
+            ]
+        },
+        {
+            "name": "rock_face_02", "kind": "polyhaven-model", "id": "rock_face_02", "format": "gltf", "resolution": "1k", "usedFor": "cliff pieces: a rock outcrop",
+            "outputs": [
+                { "name": "cliff_face_02", "tint": [ 0.8, 0.83, 0.86 ], "pivot": "base", "levels": [ { "decimate": 0.6 }, { "decimate": 0.15 } ] }
+            ]
+        },
+        {
+            "name": "mountainside", "kind": "polyhaven-model", "id": "mountainside", "format": "gltf", "resolution": "1k", "usedFor": "cliff pieces: a tall rock wall (waterfall face)",
+            "outputs": [
+                { "name": "cliff_face_03", "tint": [ 0.8, 0.83, 0.86 ], "pivot": "base", "levels": [ { "decimate": 0.22 }, { "decimate": 0.06 } ] }
+            ]
+        },
+        {
+            "name": "namaqualand_cliff_01", "kind": "polyhaven-model", "id": "namaqualand_cliff_01", "format": "gltf", "resolution": "1k", "usedFor": "cliff pieces: a long rock wall",
+            "outputs": [
+                { "name": "cliff_face_04", "tint": [ 0.66, 0.7, 0.74 ], "pivot": "base", "levels": [ { "decimate": 0.3 }, { "decimate": 0.08 } ] }
+            ]
+        },
+        {
+            "name": "rock_07", "kind": "polyhaven-model", "id": "rock_07", "format": "gltf", "resolution": "1k", "usedFor": "river stones", "textureSize": 256,
+            "outputs": [
+                { "name": "river_stone_01", "tint": [ 0.62, 0.66, 0.68 ], "pivot": "base", "levels": [ { "decimate": 0.06 } ] }
+            ]
+        },
+        {
+            "name": "rock_09", "kind": "polyhaven-model", "id": "rock_09", "format": "gltf", "resolution": "1k", "usedFor": "river stones", "textureSize": 256,
+            "outputs": [
+                { "name": "river_stone_02", "tint": [ 0.62, 0.66, 0.68 ], "pivot": "base", "levels": [ { "decimate": 0.06 } ] }
+            ]
+        },
+        {
+            "name": "stone_01", "kind": "polyhaven-model", "id": "stone_01", "format": "gltf", "resolution": "1k", "usedFor": "river stones", "textureSize": 256,
+            "outputs": [
+                { "name": "river_stone_03", "tint": [ 0.62, 0.66, 0.68 ], "pivot": "base", "levels": [ { "decimate": 0.015 } ] }
+            ]
+        },
+        {
+            "name": "sand_rocks_small_01", "kind": "polyhaven-model", "id": "sand_rocks_small_01", "format": "gltf", "resolution": "1k", "usedFor": "a patch of pebbles and small stones (river beds and banks)", "textureSize": 512,
+            "outputs": [
+                { "name": "pebble_patch_01", "tint": [ 0.7, 0.73, 0.74 ], "pivot": "base", "levels": [ { "decimate": 0.012 }, { "decimate": 0.003 } ] }
+            ]
+        },
+        {
+            "name": "dead_tree_trunk_02", "kind": "polyhaven-model", "id": "dead_tree_trunk_02", "format": "gltf", "resolution": "1k", "usedFor": "fallen logs: a broken trunk with its root plate",
+            "outputs": [
+                { "name": "dead_tree_trunk_02", "pivot": "base", "levels": [ { "decimate": 0.1 }, { "decimate": 0.025 } ] }
+            ]
+        },
+        {
+            "name": "dry_branches_medium_01", "kind": "polyhaven-model", "id": "dry_branches_medium_01", "format": "gltf", "resolution": "1k", "usedFor": "fallen branches", "textureSize": 512,
+            "outputs": [
+                { "name": "dry_branch_a", "objects": [ "dry_branches_medium_01_a" ], "pivot": "base", "levels": [ { "decimate": 0.4 } ] },
+                { "name": "dry_branch_b", "objects": [ "dry_branches_medium_01_b" ], "pivot": "base", "levels": [ { "decimate": 0.4 } ] },
+                { "name": "dry_branch_c", "objects": [ "dry_branches_medium_01_c" ], "pivot": "base", "levels": [ { "decimate": 0.4 } ] }
+            ]
+        },
+        {
+            "name": "tree_small_02", "kind": "polyhaven-model", "id": "tree_small_02", "format": "gltf", "resolution": "1k", "usedFor": "dead standing trees (bare), and the leaves the broadleaf trees' cards are made from", "textureSize": 512,
+            "outputs": [
+                { "name": "dead_tree_01", "pivot": "base", "levels": [ { "thin": { "materials": [ "tree_small_02_leaves" ], "keep": 0.0 }, "decimate": 0.12, "protect": [ "tree_small_02_leaves" ] }, { "thin": { "materials": [ "tree_small_02_leaves" ], "keep": 0.0 }, "decimate": 0.04, "protect": [ "tree_small_02_leaves" ] } ] }
+            ]
+        },
+        {
+            "name": "island_tree_02", "kind": "polyhaven-model", "id": "island_tree_02", "format": "gltf", "resolution": "1k", "usedFor": "dead standing trees (bare, low and spreading)", "textureSize": 512,
+            "outputs": [
+                { "name": "dead_tree_02", "pivot": "base", "levels": [ { "thin": { "materials": [ "island_tree_02_leaves" ], "keep": 0.0 }, "decimate": 0.08, "protect": [ "island_tree_02_leaves" ] }, { "thin": { "materials": [ "island_tree_02_leaves" ], "keep": 0.0 }, "decimate": 0.03, "protect": [ "island_tree_02_leaves" ] } ] }
+            ]
+        },
+        {
+            "name": "shrub_02", "kind": "polyhaven-model", "id": "shrub_02", "format": "gltf", "resolution": "1k", "usedFor": "bushes", "textureSize": 512,
+            "outputs": [
+                { "name": "bush_01_a", "objects": [ "shrub_02_a" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "thin": { "materials": [ "shrub_02" ], "keep": 0.45 } } ] },
+                { "name": "bush_01_b", "objects": [ "shrub_02_b" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "thin": { "materials": [ "shrub_02" ], "keep": 0.45 } } ] },
+                { "name": "bush_01_c", "objects": [ "shrub_02_c" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "thin": { "materials": [ "shrub_02" ], "keep": 0.45 } } ] },
+                { "name": "bush_01_d", "objects": [ "shrub_02_d" ], "pivot": "base", "levels": [ { "decimate": 1.0 }, { "thin": { "materials": [ "shrub_02" ], "keep": 0.45 } } ] }
+            ]
+        },
+        {
+            "name": "searsia_lucida", "kind": "polyhaven-model", "id": "searsia_lucida", "format": "gltf", "resolution": "1k", "usedFor": "bushes: leafy shrubs", "textureSize": 512,
+            "outputs": [
+                { "name": "bush_02_a", "objects": [ "searsia_lucida_d_LOD0" ], "pivot": "base", "levels": [ { "thin": { "materials": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ], "keep": 0.3 }, "decimate": 0.3, "protect": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ] }, { "thin": { "materials": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ], "keep": 0.12 }, "decimate": 0.1, "protect": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ] } ] },
+                { "name": "bush_02_b", "objects": [ "searsia_lucida_e_LOD0" ], "pivot": "base", "levels": [ { "thin": { "materials": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ], "keep": 0.5 }, "decimate": 0.3, "protect": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ] }, { "thin": { "materials": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ], "keep": 0.2 }, "decimate": 0.1, "protect": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ] } ] },
+                { "name": "bush_02_c", "objects": [ "searsia_lucida_f_LOD0" ], "pivot": "base", "levels": [ { "decimate": 0.3, "protect": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ] }, { "thin": { "materials": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ], "keep": 0.4 }, "decimate": 0.1, "protect": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ] } ] },
+                { "name": "bush_02_d", "objects": [ "searsia_lucida_g_LOD0" ], "pivot": "base", "levels": [ { "decimate": 0.3, "protect": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ] }, { "thin": { "materials": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ], "keep": 0.4 }, "decimate": 0.1, "protect": [ "searsia_lucida_leaves", "searsia_lucida_twigs" ] } ] }
+            ]
+        },
+        {
+            "name": "shrub_03", "kind": "polyhaven-model", "id": "shrub_03", "format": "gltf", "resolution": "1k", "usedFor": "undergrowth: leafy sprigs", "textureSize": 512,
+            "outputs": [
+                { "name": "sprig_a", "objects": [ "shrub_03_a" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "sprig_b", "objects": [ "shrub_03_b" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "sprig_c", "objects": [ "shrub_03_c" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "nettle_plant", "kind": "polyhaven-model", "id": "nettle_plant", "format": "gltf", "resolution": "1k", "usedFor": "undergrowth: nettles", "textureSize": 512,
+            "outputs": [
+                { "name": "nettle_a", "objects": [ "nettle_plant_tall_a_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "nettle_b", "objects": [ "nettle_plant_tall_b_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "nettle_c", "objects": [ "nettle_plant_medium_a_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "weed_plant_02", "kind": "polyhaven-model", "id": "weed_plant_02", "format": "gltf", "resolution": "1k", "usedFor": "undergrowth: flat leafy weeds", "textureSize": 512,
+            "outputs": [
+                { "name": "weed_a", "objects": [ "weed_plant_02_a_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "weed_b", "objects": [ "weed_plant_02_b_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "weed_c", "objects": [ "weed_plant_02_c_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "celandine_01", "kind": "polyhaven-model", "id": "celandine_01", "format": "gltf", "resolution": "1k", "usedFor": "flowers: celandine (yellow, damp ground)", "textureSize": 512,
+            "outputs": [
+                { "name": "celandine_a", "objects": [ "celandine_01_a_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "celandine_b", "objects": [ "celandine_01_b_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "celandine_d", "objects": [ "celandine_01_d_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "celandine_e", "objects": [ "celandine_01_e_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "dandelion_01", "kind": "polyhaven-model", "id": "dandelion_01", "format": "gltf", "resolution": "1k", "usedFor": "flowers: dandelions (meadows and verges)", "textureSize": 512,
+            "outputs": [
+                { "name": "dandelion_a", "objects": [ "dandelion_01_c_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "dandelion_b", "objects": [ "dandelion_01_d_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "dandelion_c", "objects": [ "dandelion_01_e_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "periwinkle_plant", "kind": "polyhaven-model", "id": "periwinkle_plant", "format": "gltf", "resolution": "1k", "usedFor": "flowers: periwinkle (forest floor)", "textureSize": 512,
+            "outputs": [
+                { "name": "periwinkle_a", "objects": [ "periwinkle_plant_03_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "periwinkle_b", "objects": [ "periwinkle_plant_04_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "periwinkle_c", "objects": [ "periwinkle_plant_05_LOD0" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "grass_medium_02", "kind": "polyhaven-model", "id": "grass_medium_02", "format": "gltf", "resolution": "1k", "usedFor": "undergrowth: tall grass clumps", "textureSize": 512,
+            "outputs": [
+                { "name": "grass_clump_a", "objects": [ "grass_medium_02_c" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "grass_clump_b", "objects": [ "grass_medium_02_d" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "grass_clump_c", "objects": [ "grass_medium_02_e" ], "pivot": "base", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "bark012", "kind": "ambientcg-texture", "id": "Bark012", "resolution": "1K-JPG", "sourceOnly": true, "usedFor": "broadleaf trees and bushes: bark"
+        },
+        {
+            "name": "broadleaf", "kind": "built-model", "script": "build_broadleaf.py", "textures": [ "bark012" ], "usedFor": "broadleaf trees (birches, alders) and leafy bushes, their leaves as cards made from tree_small_02's",
+            "outputs": [
+                { "name": "birch_a", "objects": [ "birch_a" ], "pivot": "origin", "levels": [ { "objects": [ "birch_a" ] }, { "objects": [ "birch_a_low" ] } ] },
+                { "name": "birch_b", "objects": [ "birch_b" ], "pivot": "origin", "levels": [ { "objects": [ "birch_b" ] }, { "objects": [ "birch_b_low" ] } ] },
+                { "name": "birch_c", "objects": [ "birch_c" ], "pivot": "origin", "levels": [ { "objects": [ "birch_c" ] }, { "objects": [ "birch_c_low" ] } ] },
+                { "name": "alder_a", "objects": [ "alder_a" ], "pivot": "origin", "levels": [ { "objects": [ "alder_a" ] }, { "objects": [ "alder_a_low" ] } ] },
+                { "name": "alder_b", "objects": [ "alder_b" ], "pivot": "origin", "levels": [ { "objects": [ "alder_b" ] }, { "objects": [ "alder_b_low" ] } ] },
+                { "name": "alder_c", "objects": [ "alder_c" ], "pivot": "origin", "levels": [ { "objects": [ "alder_c" ] }, { "objects": [ "alder_c_low" ] } ] },
+                { "name": "leafy_bush_a", "objects": [ "leafy_bush_a" ], "pivot": "origin", "levels": [ { "objects": [ "leafy_bush_a" ] }, { "objects": [ "leafy_bush_a_low" ] } ] },
+                { "name": "leafy_bush_b", "objects": [ "leafy_bush_b" ], "pivot": "origin", "levels": [ { "objects": [ "leafy_bush_b" ] }, { "objects": [ "leafy_bush_b_low" ] } ] },
+                { "name": "leafy_bush_c", "objects": [ "leafy_bush_c" ], "pivot": "origin", "levels": [ { "objects": [ "leafy_bush_c" ] }, { "objects": [ "leafy_bush_c_low" ] } ] }
+            ]
+        },
+        {
+            "name": "waterside", "kind": "built-model", "script": "build_waterside.py", "textures": [], "usedFor": "reeds, bulrushes, rushes and lily pads for the water's edge, and mushrooms for the forest floor",
+            "outputs": [
+                { "name": "reeds_a", "objects": [ "reeds_a" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "reeds_b", "objects": [ "reeds_b" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "reeds_c", "objects": [ "reeds_c" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "cattails_a", "objects": [ "cattails_a" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "cattails_b", "objects": [ "cattails_b" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "rush_tuft_a", "objects": [ "rush_tuft_a" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "rush_tuft_b", "objects": [ "rush_tuft_b" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "rush_tuft_c", "objects": [ "rush_tuft_c" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "lily_pads_a", "objects": [ "lily_pads_a" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "lily_pads_b", "objects": [ "lily_pads_b" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "mushrooms_bolete", "objects": [ "mushrooms_bolete" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "mushrooms_fly_agaric", "objects": [ "mushrooms_fly_agaric" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "mushrooms_chanterelle", "objects": [ "mushrooms_chanterelle" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
             "name": "covered_car",
             "kind": "polyhaven-model",
             "id": "covered_car",
@@ -762,6 +1014,147 @@
                         }
                     ]
                 }
+            ]
+        },
+        {
+            "name": "gas_station",
+            "kind": "built-model",
+            "script": "build_gas_station.py",
+            "textures": [ "asphalt012", "concrete034", "paintedplaster017", "rust004", "corrugatedsteel006a", "planks037a" ],
+            "usedFor": "the petrol station location: forecourt, pumps, canopy, sign and kiosk in one model, and the kiosk's door",
+            "outputs": [
+                { "name": "gas_station", "exclude": [ "door_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "gas_station_door", "objects": [ "door_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "convenience_store",
+            "kind": "built-model",
+            "script": "build_store.py",
+            "textures": [ "asphalt012", "bricks106a", "paintedplaster017", "concrete034", "corrugatedsteel006a", "planks037a", "rust004" ],
+            "usedFor": "the roadside shop location: the shop, its fittings and car park in one model, and its two doors",
+            "outputs": [
+                { "name": "convenience_store", "exclude": [ "door_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "store_front_door", "objects": [ "door_front_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "store_back_door", "objects": [ "door_back_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "checkpoint",
+            "kind": "built-model",
+            "script": "build_checkpoint.py",
+            "textures": [ "concrete034", "paintedmetal006", "rust004", "planks037a", "fabric061" ],
+            "usedFor": "the checkpoint location: barrier, booth, blocks, sandbags and tent in one model",
+            "outputs": [
+                { "name": "checkpoint", "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "logging_camp",
+            "kind": "built-model",
+            "script": "build_logging_camp.py",
+            "textures": [ "bark014", "woodsiding008", "planks037a", "corrugatedsteel006a", "rust004" ],
+            "usedFor": "the logging camp location: shed, log piles, trailer, cabin and high seat in one model, and the cabin's door",
+            "outputs": [
+                { "name": "logging_camp", "exclude": [ "door_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "logging_camp_door", "objects": [ "door_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "timber_bridge",
+            "kind": "built-model",
+            "script": "build_bridge.py",
+            "textures": [ "rock064", "planks037a", "bark014" ],
+            "usedFor": "the bridge location: dry-stone abutments, log stringers, plank deck and pole handrails in one model",
+            "outputs": [
+                { "name": "timber_bridge", "exclude": [ "none_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "place_props",
+            "kind": "built-model",
+            "script": "build_place_props.py",
+            "textures": [],
+            "usedFor": "the roadside places: containers (footlocker, toolbox, chest freezer, carton; each a body and a lid) and loot (chocolate, lemonade, crackers, condensed milk)",
+            "outputs": [
+                { "name": "footlocker", "objects": [ "footlocker_body_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "footlocker_lid", "objects": [ "footlocker_lid_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "toolbox", "objects": [ "toolbox_body_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "toolbox_lid", "objects": [ "toolbox_lid_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "chest_freezer", "objects": [ "freezer_body_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "chest_freezer_lid", "objects": [ "freezer_lid_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "carton", "objects": [ "carton_body_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "carton_lid", "objects": [ "carton_lid_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "chocolate_bar", "objects": [ "chocolate_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "soda_bottle", "objects": [ "soda_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "crackers", "objects": [ "crackers_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "condensed_milk", "objects": [ "milk_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "portable_generator",
+            "kind": "polyhaven-model",
+            "id": "portable_generator",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "checkpoint: the generator behind the booth",
+            "outputs": [
+                { "name": "portable_generator", "pivot": "base", "levels": [ { "decimate": 0.5 }, { "decimate": 0.12 } ] }
+            ]
+        },
+        {
+            "name": "metal_jerrycan_green",
+            "kind": "polyhaven-model",
+            "id": "metal_jerrycan_green",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "the roadside places: fuel cans",
+            "outputs": [
+                { "name": "jerrycan", "pivot": "base", "levels": [ { "decimate": 0.5 }, { "decimate": 0.15 } ] }
+            ]
+        },
+        {
+            "name": "wooden_axe",
+            "kind": "polyhaven-model",
+            "id": "wooden_axe",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "logging camp: the axe in the chopping block",
+            "outputs": [
+                { "name": "wooden_axe", "pivot": "base", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "trashbag",
+            "kind": "polyhaven-model",
+            "id": "trashbag",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "the roadside places: rubbish bags",
+            "outputs": [
+                { "name": "trashbag", "pivot": "base", "levels": [ { "decimate": 1.0 }, { "decimate": 0.3 } ] }
+            ]
+        },
+        {
+            "name": "plastic_monobloc_chair_01",
+            "kind": "polyhaven-model",
+            "id": "plastic_monobloc_chair_01",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "the roadside places: plastic chairs",
+            "outputs": [
+                { "name": "plastic_chair", "pivot": "base", "levels": [ { "decimate": 1.0 }, { "decimate": 0.3 } ] }
+            ]
+        },
+        {
+            "name": "CashRegister_01",
+            "kind": "polyhaven-model",
+            "id": "CashRegister_01",
+            "format": "gltf",
+            "resolution": "1k",
+            "usedFor": "the shop's and the petrol station's tills",
+            "outputs": [
+                { "name": "cash_register", "pivot": "base", "levels": [ { "decimate": 0.6 }, { "decimate": 0.15 } ] }
             ]
         },
         {
@@ -960,6 +1353,214 @@
                         "preroll": 0.01
                     }
                 }
+            ]
+        },
+        {
+            "name": "pistol_shot",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 9,
+            "member": "Pole Position - Walther P38 semi automatic pistol/P38, Firing, t1, 2m, Behind, LS5.wav",
+            "output": "weapons/pistol_shot",
+            "clipName": "p38",
+            "usedFor": "pistol: shot (a 9 mm service pistol, recorded outdoors from behind)",
+            "channels": 2,
+            "filter": "bass=g=5:f=140:w=0.7,volume=10dB,alimiter=limit=0.5:attack=0.5:release=80:level=false",
+            "fadeOut": 0.6,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 6,
+                        "length": 1.8,
+                        "threshold": -20,
+                        "minGap": 1.5,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "pistol_shot_suppressed",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 3,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 3of8/Gamemaster Audio - Silenced Gun Sounds/gun_pistol_shot_silenced_04.wav",
+            "output": "weapons/pistol_shot_suppressed",
+            "clipName": "silenced",
+            "usedFor": "pistol: shot through the suppressor",
+            "channels": 2,
+            "clips": [
+                {
+                    "start": 0.0
+                }
+            ]
+        },
+        {
+            "name": "rifle_shot_suppressed",
+            "kind": "sonniss-sound",
+            "bundle": "2016",
+            "part": 4,
+            "member": "Pole Position Production - Sako TRG 22/Sako_TRG_22_TRG_silencer_1m_right_MKH8040_1_clean_Single_shots_x_6.wav",
+            "output": "weapons/rifle_shot_suppressed",
+            "clipName": "trg",
+            "usedFor": "rifle: shot through the suppressor (a suppressed bolt-action rifle at 1 m)",
+            "channels": 2,
+            "fadeOut": 0.5,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 6,
+                        "length": 1.6,
+                        "threshold": -20,
+                        "minGap": 1.2,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "pistol_magazine",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 9,
+            "member": "Pole Position - Walther P38 semi automatic pistol/P38, Handling, Removing Magazine, 1m, Right, MKH8060.wav",
+            "output": "weapons/pistol_magazine",
+            "clipName": "p38",
+            "usedFor": "pistol: magazine drawn out, and seated",
+            "channels": 2,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 4,
+                        "length": 0.5,
+                        "threshold": -22,
+                        "minGap": 0.6,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "pistol_slide",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 9,
+            "member": "Pole Position - Tokarev TT-33 semi-automatic pistol/TT33, Handling, Clearing, MK012.wav",
+            "output": "weapons/pistol_slide",
+            "clipName": "tt33",
+            "usedFor": "pistol: slide pulled back and let go",
+            "channels": 2,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 3,
+                        "length": 0.7,
+                        "threshold": -20,
+                        "minGap": 0.8,
+                        "preroll": 0.02
+                    }
+                }
+            ]
+        },
+        {
+            "name": "knife_swing",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 3,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 3of8/Gamemaster Audio - Punch and Combat Sounds/whoosh_weapon_knife_swing_04.wav",
+            "output": "weapons/knife_swing",
+            "clipName": "swing",
+            "usedFor": "knife: thrust through the air",
+            "channels": 2,
+            "clips": [
+                {
+                    "start": 0.0
+                }
+            ]
+        },
+        {
+            "name": "knife_stab",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 1,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 1of8/Articulated Sounds - Bones & Blood - Gore Elements/GORE Impact stab dagger in bodyparts flesh.wav",
+            "output": "weapons/knife_stab",
+            "clipName": "stab",
+            "usedFor": "knife: the blade going into someone",
+            "channels": 1,
+            "fadeOut": 0.15,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 5,
+                        "length": 0.6,
+                        "threshold": -20,
+                        "minGap": 0.7,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
+            "name": "river_flow",
+            "kind": "sonniss-sound",
+            "bundle": "2020",
+            "part": 4,
+            "member": "Ivo Vicic - Mountain rivers and streams/74 River_mid  field_LOOP 2.WAV",
+            "output": "ambience/river",
+            "clipName": "river",
+            "usedFor": "the river, heard near it (loop)",
+            "channels": 2,
+            "peak": -12.0,
+            "quality": 4,
+            "clips": [
+                {
+                    "start": 2.0,
+                    "length": 30.0,
+                    "loop": true
+                }
+            ]
+        },
+        {
+            "name": "waterfall",
+            "kind": "sonniss-sound",
+            "bundle": "2016",
+            "part": 2,
+            "member": "Mononeshot - MOS001 WATER, Dam/WATER, Dam - 12 - Stream falling V3.wav",
+            "output": "ambience/waterfall",
+            "clipName": "falls",
+            "usedFor": "the waterfall (loop)",
+            "channels": 2,
+            "peak": -9.0,
+            "quality": 4,
+            "clips": [
+                {
+                    "start": 10.0,
+                    "length": 30.0,
+                    "loop": true
+                }
+            ]
+        },
+        {
+            "name": "heartbeat",
+            "kind": "sonniss-sound",
+            "bundle": "2018",
+            "part": 1,
+            "member": "Sonniss.com - GDC 2018 - Game Audio Bundle Part 1of8/Airborne Sound - Human/Heartbeat,Sound Design,Pulse,Throb,Steady,Accelerate,Panic,Fear.wav",
+            "output": "ambience/heartbeat",
+            "clipName": "beat",
+            "usedFor": "your own heartbeat: faint while the Stalker is about, loud as it comes at you (loops)",
+            "channels": 2,
+            "peak": -6.0,
+            "quality": 5,
+            "fadeIn": 0.01,
+            "fadeOut": 0.02,
+            // Whole beats, cut just before a beat so each repeats without a seam:
+            // 01 four slow beats (brought up to about 55 a minute), 02 eight of
+            // the fastest (to about 120 a minute).
+            "clips": [
+                { "start": 1.60, "length": 6.54, "tempo": 1.5 },
+                { "start": 49.30, "length": 6.48, "tempo": 1.65 }
             ]
         },
         {
@@ -1575,6 +2176,29 @@
             ]
         },
         {
+            "name": "twig_snap",
+            "kind": "sonniss-sound",
+            "bundle": "2024",
+            "part": 2,
+            "member": "InMotionAudio - Wood/WOODBrk_Snap09_InMotionAudio_Wood.wav",
+            "output": "ambience/twig_snap",
+            "clipName": "snap",
+            "usedFor": "a twig snapping where the Stalker turns up",
+            "channels": 1,
+            "fadeOut": 0.15,
+            "clips": [
+                {
+                    "auto": {
+                        "count": 4,
+                        "length": 0.3,
+                        "threshold": -36,
+                        "minGap": 0.2,
+                        "preroll": 0.01
+                    }
+                }
+            ]
+        },
+        {
             "name": "lid_close",
             "kind": "kenney-sound",
             "url": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip",
@@ -1967,6 +2591,13 @@
             "makehumanPack": true
         },
         {
+            "name": "makehuman_suits",
+            "kind": "archive",
+            "url": "https://files2.makehumancommunity.org/asset_packs/suits02/suits02_cc0.zip",
+            "usedFor": "characters: MakeHuman's CC0 suits (a monk's robe and its hood) for the Stalker",
+            "makehumanPack": true
+        },
+        {
             "name": "mannequin",
             "kind": "built-character",
             "script": "build_mannequin.py",
@@ -2129,6 +2760,37 @@
             }
         },
         {
+            "name": "stalker",
+            "kind": "built-character",
+            "script": "build_stalker.py",
+            "makehuman": true,
+            "usedFor": "the Stalker: a tall, lean figure in a long black hooded robe, black gloves and boots, with a pale blank mask (made by build_stalker.py)",
+            "options": {
+                "macro": { "gender": 1.0, "age": 0.6, "muscle": 0.45, "weight": 0.3, "height": 0.82, "proportions": 0.6,
+                           "race": { "caucasian": 0.9, "asian": 0.05, "african": 0.05 } },
+                "skin": "middleage_caucasian_male",
+                "eyebrows": "eyebrow001",
+                "hair": "",
+                "clothes": [ "donitz_monk_robe", "donitz_monk_robe_hood", "cortu_cargo_pants", "toigo_ankle_boots_male", "toigo_gloves_long" ],
+                "dye": { "cargo_pants_diff": [ 0.035, 0.035, 0.04 ], "BootsAnkleM": [ 0.03, 0.03, 0.03 ], "Gloves01UV": [ 0.03, 0.03, 0.032 ] },
+                "wear": { "middleage_lightskinned_male_diffuse": [ 0.04, 0.04, 0.045 ] },
+                "robe": { "texture": "robe_brown__diffuse", "colour": [ 0.012, 0.013, 0.018 ] },
+                "mask": { "colour": [ 0.8, 0.77, 0.68 ], "socket": [ 0.004, 0.004, 0.004 ], "stand": 0.006, "eye": [ 0.02, 0.012 ] }
+            },
+            "clips": {
+                "idle": "Idle_Loop",
+                "walk": "Walk_Loop",
+                "jog": "Jog_Fwd_Loop",
+                "sprint": "Sprint_Loop",
+                "crouch_idle": "Crouch_Idle_Loop",
+                "crouch_walk": "Crouch_Fwd_Loop",
+                "hit_chest": "Hit_Chest",
+                "hit_head": "Hit_Head",
+                "death": "Death01",
+                "stab": "Sword_Attack"
+            }
+        },
+        {
             "name": "case_792x57",
             "kind": "built-model",
             "script": "build_case.py",
@@ -2149,6 +2811,52 @@
                         }
                     ]
                 }
+            ]
+        },
+        {
+            "name": "pm",
+            "kind": "built-model",
+            "script": "build_pistol.py",
+            "usedFor": "the Makarov PM pistol in first person: its frame, slide and magazine as separate models, and the rail a sight sits on",
+            "outputs": [
+                { "name": "pm", "objects": [ "pm_frame" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "pm_slide", "objects": [ "pm_slide" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "pm_magazine", "objects": [ "pm_magazine" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "pm_optic_rail", "objects": [ "pm_optic_rail" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "ammo_9x18",
+            "kind": "built-model",
+            "script": "build_pistol_ammo.py",
+            "usedFor": "the spent 9x18 mm case the pistol throws out, and a box of pistol rounds lying about",
+            "outputs": [
+                { "name": "case_9x18", "objects": [ "case_9x18" ], "pivot": "origin", "levels": [ { "decimate": 1.0 }, { "decimate": 0.3 } ] },
+                { "name": "ammo_box_9x18", "objects": [ "box_9x18" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "knife",
+            "kind": "built-model",
+            "script": "build_knife.py",
+            "textures": [
+                "wood027"
+            ],
+            "usedFor": "the knife (an NR-40 pattern scout's knife), in the hand and lying about",
+            "outputs": [
+                { "name": "knife", "objects": [ "knife" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "attachments",
+            "kind": "built-model",
+            "script": "build_attachments.py",
+            "usedFor": "what can be fitted to the firearms: the red dot sight, the 4x scope, the suppressor, and the rifle's sight rail",
+            "outputs": [
+                { "name": "red_dot", "objects": [ "red_dot" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "scope_4x", "objects": [ "scope_body", "scope_glass_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "suppressor", "objects": [ "suppressor" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "k98k_optic_rail", "objects": [ "optic_rail_k98k" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
             ]
         },
         {
@@ -2764,6 +3472,30 @@
             "outputs": [
                 { "name": "hunters_hut", "exclude": [ "cot_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
                 { "name": "cot", "objects": [ "cot_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "tent",
+            "kind": "built-model",
+            "script": "build_tent.py",
+            "textures": [ "fabric061", "planks037a" ],
+            "usedFor": "abandoned tents (small found places), and a rucksack as a separate model",
+            "outputs": [
+                { "name": "tent", "exclude": [ "rucksack_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "rucksack", "objects": [ "rucksack_body_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "rucksack_lid", "objects": [ "rucksack_lid_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
+            ]
+        },
+        {
+            "name": "fence",
+            "kind": "built-model",
+            "script": "build_fence.py",
+            "textures": [ "corrugatedsteel006a", "concrete034", "rust004", "paintedmetal006" ],
+            "usedFor": "the army's perimeter fence across the south of the sample region, its gates and their keys",
+            "outputs": [
+                { "name": "fence_panel", "objects": [ "fence_panel_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "fence_gate", "objects": [ "fence_gate_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] },
+                { "name": "gate_key", "objects": [ "gate_key_*" ], "pivot": "origin", "levels": [ { "decimate": 1.0 } ] }
             ]
         }
     ]

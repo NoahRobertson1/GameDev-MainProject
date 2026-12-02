@@ -142,10 +142,12 @@ namespace game
         {
             const float bottom = shape.centre.y - shape.half.y;
             const float top = shape.centre.y + shape.half.y;
-            if (shape.movable)
+            const Door* door = shape.movable ? world.Doors().Get(shape.entity) : nullptr;
+            if (shape.movable && (door == nullptr || door->key == InvalidItem))
             {
                 // A door is a way through (opened on the way); anything else that moves is walked round as it goes.
-                if (world.Doors().Has(shape.entity))
+                // (A locked door is a wall: nobody but the one with its key goes through.)
+                if (door != nullptr)
                 {
                     forCellsNear(shape, tuning.agentRadius, [&](int cell, float) { doors[cell] = shape.entity; });
                 }

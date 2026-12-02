@@ -147,6 +147,11 @@ namespace game
         case InteractionKind::Door:
             if (const Door* door = world.Doors().Get(target))
             {
+                if (door->key != InvalidItem && !door->open)
+                {
+                    const Inventory* carried = world.Inventories().Get(world.FindPlayer());
+                    return carried != nullptr && CountItem(*carried, door->key) > 0 ? "Unlock" : "Locked";
+                }
                 return door->open ? "Close door" : "Open door";
             }
             break;
@@ -183,6 +188,15 @@ namespace game
         case InteractionKind::Door:
             if (Door* door = world.Doors().Get(target))
             {
+                if (door->key != InvalidItem && !door->open)
+                {
+                    const Inventory* carried = world.Inventories().Get(user);
+                    if (carried == nullptr || CountItem(*carried, door->key) == 0)
+                    {
+                        world.EmitSound("door_close", PositionOf(world, target)); // It rattles and holds
+                        return "It is locked.";
+                    }
+                }
                 door->open = !door->open;
                 door->user = user;
                 if (door->open)

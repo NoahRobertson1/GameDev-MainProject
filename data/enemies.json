@@ -35,6 +35,13 @@
         "footstepSuspicion": 0.6,
         "doorSuspicion": 0.7,
         "heardError": 0.12,
+        // A shot carries a long way (see shotNoiseRadius in weapons.json), but
+        // only within gunshotAlertRange metres does it alert them and bring
+        // them; further off it is shooting somewhere, and only makes them
+        // uneasy. The sample region keeps its guarded places further apart
+        // than this.
+        "gunshotAlertRange": 200,
+        "distantShotSuspicion": 0.4,
         // What it knows of where you are is an estimate that gets less sure:
         // off by up to its error when learned (nothing when seen, 12% of the
         // distance when heard, toldError more when told by another), plus
@@ -95,6 +102,10 @@
         "searchRadius": 10,
         "searchPoints": 4,
         "searchLook": 3,
+        // They come after you no further than this from where they were when
+        // first disturbed: they look into things, and search, up to that far
+        // and no further (they can still shoot from there at what they see).
+        "chaseRadius": 70,
         "retreatHealth": 0.45,
         "reserveRounds": 20
     },
@@ -139,6 +150,133 @@
         "flankDistance": 30,
         "fallBackLosses": 0.5,
         "fallBackRadius": 20
+    },
+
+    // The Stalker: one figure that turns up at the edge of the fog and
+    // watches you (the region says where it starts: "stalker" in
+    // region.json). It always knows where you are, and it moves from place
+    // to place unseen: only while you could not see where it is nor where
+    // it is going. Somewhere is in your sight when it is within viewAngle
+    // degrees of where you face (wider than the screen, to be safe),
+    // nothing solid hides it, and at least unseenClarity of a figure there
+    // would show through the fog. What you do see of it is real: it stands,
+    // walks and runs like anyone.
+    //
+    // Away: at least awayDistance metres from you, for between absenceMin
+    // and absenceMax seconds (firstAppearance seconds the first time).
+    //
+    // A visit: it turns up between watchDistanceMin and watchDistanceMax
+    // metres from you with a clear line to you, where at least watchClarity
+    // of it shows through the fog, but outside your view: it is there when
+    // you turn. It stands facing you. If you get more than observeMax away,
+    // or out of its sight, without having seen it, it turns up somewhere new
+    // about repositionPause seconds later.
+    //
+    // Seen: once you have looked at it for stareTime seconds, or come
+    // nearer than tooClose, it leaves on foot, behind something within
+    // hideRadius or straight off into the fog, and the moment it is out of
+    // your sight it is gone. After visitSightings such leavings, or
+    // visitTime seconds about, the visit is over. Hit, it runs, and stays
+    // away twice absenceMax.
+    //
+    // In thick woods, with no clear line from so far off, it watches from
+    // nearer, a band at a time, down to tooClose + 3 m. Bushes and young
+    // firs (a model's "screen" in assets.json) hide it and block its view
+    // like anything solid. It carries the knife of weapons.json, and is
+    // saved with the game (away, whatever it was doing).
+    "stalker": {
+        "viewAngle": 70,
+        "unseenClarity": 0.03,
+        // (Its time to turn up runs only while you are on the way between
+        // places: at one of the region's places, or near it, it waits.)
+        "firstAppearance": 60,
+        "absenceMin": 60,
+        "absenceMax": 150,
+        "awayDistance": 150,
+        "watchDistanceMin": 40,
+        "watchDistanceMax": 52,
+        "watchClarity": 0.2,
+        "observeMax": 70,
+        "repositionPause": 12,
+        "stareTime": 2.5,
+        "tooClose": 25,
+        "hideRadius": 20,
+        "visitSightings": 2,
+        "visitTime": 150,
+
+        // Ambush. When it would next turn up it weighs an ambush instead,
+        // but only once you have seen it (and it has left) ambushAfterSightings
+        // times since its last attack, or it has come and gone
+        // ambushAfterVisits times whether you saw it or not; attackCooldown
+        // seconds after that attack; and with no scavenger alive within
+        // witnessDistance of you.
+        // It looks for somewhere ambushDistanceMin to ambushDistanceMax
+        // metres from you (or beside the way you are walking) that you cannot
+        // see: hidden behind something (concealment 1), or failing that right
+        // behind you (0.5). You are distracted (1) while using something or
+        // within distractedAfterShot seconds of firing, half so (0.5) while
+        // running. The two average into a score, and at ambushThreshold or
+        // more it sets the ambush: so from cover whenever there is some, and
+        // from behind in the open only when you are busy or running.
+        "attackCooldown": 420,
+        "ambushAfterSightings": 2,
+        "ambushAfterVisits": 0,
+        "witnessDistance": 40,
+        "ambushDistanceMin": 9,
+        "ambushDistanceMax": 16,
+        "distractedAfterShot": 15,
+        "ambushThreshold": 0.5,
+        // Hidden beside your way as you walk, it waits until you are within
+        // lungeDistance; otherwise ambushWait seconds. Seen close to, it
+        // comes at once; seen from further off, or with you gone beyond
+        // ambushAbort, it gives it up.
+        "lungeDistance": 7,
+        "ambushWait": 1.5,
+        "ambushAbort": 35,
+        // The attack: it runs at you and stabs within strikeRange
+        // (strikeDamage to the body or an arm; knifeWounds: the chances it
+        // bleeds), again every strikeInterval seconds. After `strikes`
+        // stabs, attackTime seconds, you more than breakOffDistance away, or
+        // being hit itself, it breaks off and runs.
+        "strikeRange": 1.6,
+        "strikeDamage": 30,
+        // strikeKills: a stab kills outright (to the chest; strikeDamage is
+        // then not used). Its pace, in metres a second (you walk at 2.6 and
+        // run at 5.2): walkSpeed leaving when seen, runSpeed running off,
+        // attackSpeed coming at you.
+        "strikeKills": true,
+        "walkSpeed": 2.2,
+        "runSpeed": 7.0,
+        "attackSpeed": 9.5,
+        "strikeInterval": 1.2,
+        "strikes": 2,
+        "attackTime": 12,
+        "breakOffDistance": 25,
+        "knifeWounds": { "lightBleeding": 0.5, "heavyBleeding": 0.35 },
+
+        // Rhythm: what you do while it is away changes when it comes. Each
+        // shot you fire brings it shotDraws seconds sooner, each kill
+        // killDraws, though never sooner than arriveAfter seconds from then.
+        // It keeps out of fights: it does not turn up until fightQuiet
+        // seconds after a scavenger last had you in sight or fired, and
+        // arriveAfter more. After attacking you it is away
+        // absenceAfterAttack seconds. Each time you have seen it (since its
+        // last attack) it stands bolderBy metres nearer the next time.
+        "shotDraws": 30,
+        "killDraws": 45,
+        "arriveAfter": 20,
+        "fightQuiet": 10,
+        "absenceAfterAttack": 360,
+        "bolderBy": 5,
+        // Cues. When it turns up to watch, a twig snaps where it stands
+        // (snapChance of the time, 0..1); when it sets an ambush behind you
+        // in the open, likewise (ambushSnapChance): none from hiding. While
+        // it is about, the birdsong sinks by `hush` (0: not at all, 1: to
+        // silence) over hushFade seconds, and returns once it has gone.
+        "snapChance": 0.6,
+        "ambushSnapChance": 0.5,
+        "hush": 0.6,
+        "hushFade": 6
     },
 
     // What each carries besides its rifle, found on the body: its spare

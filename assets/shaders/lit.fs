@@ -32,14 +32,22 @@ void main()
     if (albedoSample.a < alphaCutoff) discard;
     vec3 albedo = SrgbToLinear(albedoSample.rgb);
 
-    // Foliage cards are double-sided: light the back face with a flipped normal.
+    // The normal is turned to the side of the surface that is being looked at
+    // (the true face normal, from how the position changes across the screen,
+    // says which that is): foliage cards are seen from both sides, and a
+    // model whose faces wind the other way from its normals is still lit
+    // from outside, not as if from within.
     vec3 geometryNormal = (dot(fragNormal, fragNormal) > 1e-8) ? normalize(fragNormal) : vec3(0.0, 1.0, 0.0);
-    if (!gl_FrontFacing) geometryNormal = -geometryNormal;
+    vec3 faceNormal = cross(dFdx(fragPosition), dFdy(fragPosition));
+    if (dot(geometryNormal, faceNormal) < 0.0) geometryNormal = -geometryNormal;
     vec3 N = geometryNormal;
 
-    if (useNormalMap == 1 && dot(fragTangent.xyz, fragTangent.xyz) > 1e-6)
+    // (A tangent that runs along the normal, as an exporter writes where the texture
+    // coordinates do not change across a face, gives no direction to turn the normal in.)
+    vec3 across = fragTangent.xyz - N * dot(N, fragTangent.xyz);
+    if (useNormalMap == 1 && dot(across, across) > 1e-4 * dot(fragTangent.xyz, fragTangent.xyz) && dot(fragTangent.xyz, fragTangent.xyz) > 1e-6)
     {
-        vec3 T = normalize(fragTangent.xyz - N * dot(N, fragTangent.xyz));
+        vec3 T = normalize(across);
         vec3 B = cross(N, T) * fragTangent.w;
         vec3 tangentNormal = texture(normalMap, fragTexCoord).xyz * 2.0 - 1.0;
         N = normalize(mat3(T, B, N) * tangentNormal);

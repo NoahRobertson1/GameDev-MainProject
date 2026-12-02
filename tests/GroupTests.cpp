@@ -12,7 +12,9 @@
 
 #include <raymath.h>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <optional>
 #include <string>
 
@@ -356,7 +358,7 @@ namespace game
         const auto& data = testdata::SampleRegion();
         World world;
         BuildRegion(world, data.region, data.catalogue, data.terrain);
-        CHECK(world.Groups().Size() == 2);
+        CHECK(world.Groups().Size() == 5); // The camp, the farmhouse, the petrol station, the checkpoint, the logging camp
         world.Groups().ForEach([&](EntityID entity, const Group& group) {
             CHECK(world.StableIds().Has(entity));
             CHECK(group.leader != InvalidEntity && world.Brains().Has(group.leader));
@@ -380,9 +382,17 @@ namespace game
                 CHECK(leaders == 1 && scouts == 1 && flankers == 1);
                 CHECK(world.GroupMembers().Get(group.leader)->role == GroupRole::Leader);
             }
+            else if (group.name == "farmhouse" || group.name == "gas_station")
+            {
+                CHECK(group.members.size() == 2);
+            }
+            else if (group.name == "checkpoint")
+            {
+                CHECK(group.members.size() == 6);
+            }
             else
             {
-                CHECK(group.name == "farmhouse" && group.members.size() == 2);
+                CHECK(group.name == "logging_camp" && group.members.size() == 3);
             }
         });
 
@@ -390,6 +400,25 @@ namespace game
         LoadMessages messages;
         const auto enemies = LoadEnemyDefinitions(data.dataRoot, "enemies.json", messages);
         CHECK(enemies && enemies->group.shareRadius > 5.0f && messages.warnings.empty());
+
+        // The groups keep far enough apart that shooting at one does not bring the next: nobody of one group stands
+        // within a gunshot's alerting range (and some to spare, for a fight that moves about) of anybody of another.
+        if (enemies)
+        {
+            float nearest = 1.0e9f;
+            world.GroupMembers().ForEach([&](EntityID one, const GroupMember& first) {
+                world.GroupMembers().ForEach([&](EntityID other, const GroupMember& second) {
+                    if (first.group != second.group)
+                    {
+                        nearest = std::min(nearest, Vector3Distance(world.Transforms().Get(one)->position,
+                                                                    world.Transforms().Get(other)->position));
+                    }
+                });
+            });
+            std::printf("groups: the nearest two of different groups stand %.0f m apart (a shot alerts within %.0f m)\n", nearest,
+                        enemies->perception.gunshotAlertRange);
+            CHECK(nearest > enemies->perception.gunshotAlertRange + 30.0f);
+        }
         LoadMessages bad;
         CHECK(!ParseLocation(R"({ "name": "Camp", "objects": [
             { "type": "character", "model": "scavenger_a", "position": [ 0, 0, 0 ], "enemy": true, "role": "cook" } ] })", "camp.json", bad));

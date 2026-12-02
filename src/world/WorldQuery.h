@@ -62,5 +62,10 @@ namespace game
         // Nearest solid shape or ground hit along a ray, within maxDistance.
         // Shapes that only stop characters (the edge of the map) are ignored.
         virtual std::optional<RayHit> Raycast(Vector3 origin, Vector3 direction, float maxDistance) const = 0;
+
+        // Whether something that hides without being solid (a bush, a
+        // thicket: see SightScreen) stands between two points. Nothing a
+        // ray hits: ask both to know whether one place is seen from another.
+        virtual bool Screened(Vector3 /*from*/, Vector3 /*to*/) const { return false; }
     };
 }

@@ -22,6 +22,8 @@ add_library(game_core STATIC
     ai/EnemyLoader.cpp
     ai/EnemyLoader.h
     ai/Perception.cpp
+    ai/Stalker.cpp
+    ai/Stalker.h
     ai/Perception.h
     animation/Animator.cpp
     animation/Animator.h
@@ -130,6 +132,8 @@ add_library(game_core STATIC
     render/ViewModel.h
     ui/BodyFigure.cpp
     ui/BodyFigure.h
+    ui/HandEditor.cpp
+    ui/HandEditor.h
     ui/Hud.cpp
     ui/Hud.h
     ui/InventoryScreen.cpp

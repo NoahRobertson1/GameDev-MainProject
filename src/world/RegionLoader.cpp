@@ -68,10 +68,14 @@ namespace game
             {
                 object.type = LocationObjectType::Rest;
             }
+            else if (type == "interior")
+            {
+                object.type = LocationObjectType::Interior;
+            }
             else if (!context.Failed())
             {
                 context.Fail(Join(path, "type"),
-                             "expected \"box\", \"model\", \"door\", \"container\", \"target\", \"character\", \"item\" or \"rest\"");
+                             "expected \"box\", \"model\", \"door\", \"container\", \"target\", \"character\", \"item\", \"rest\" or \"interior\"");
                 return;
             }
             object.id = reader.String("id", {});
@@ -103,6 +107,8 @@ namespace game
             object.walkRadius = reader.Number("walkRadius", object.walkRadius);
             object.walkSpeed = reader.Number("walkSpeed", object.walkSpeed);
             object.crouched = reader.Boolean("crouched", object.crouched);
+            object.dead = reader.Boolean("dead", object.dead);
+            object.lock = reader.String("lock", {});
             object.armed = reader.Boolean("armed", object.armed);
             object.patrol = reader.Points("patrol");
             object.run = reader.Boolean("run", object.run);
@@ -199,6 +205,12 @@ namespace game
                 if (const Json* collider = reader.Find("collider"))
                 {
                     model.collider = ReadCollider(*collider, Join(path, "collider"), context);
+                }
+                if (const Json* screen = reader.Find("screen"))
+                {
+                    ObjectReader hides(*screen, Join(path, "screen"), context);
+                    model.screenRadius = hides.Number("radius", 0.0f, true);
+                    model.screenHeight = hides.Number("height", 0.0f, true);
                 }
                 if (!context.Failed() && model.switchDistances.size() + 1 != model.levels.size())
                 {
@@ -315,6 +327,26 @@ namespace game
                 region.spawnYaw = spawn.Angle("yaw", region.spawnYaw);
             }
 
+            if (const Json* exitValue = root.Find("exit"))
+            {
+                ObjectReader exit(*exitValue, "exit", context);
+                region.hasExit = true;
+                region.exitPosition = exit.Vec2("position", region.exitPosition, true);
+                region.exitRadius = exit.Number("radius", region.exitRadius);
+                if (!context.Failed() && region.exitRadius <= 0.0f)
+                {
+                    context.Fail("exit.radius", "must be positive");
+                }
+            }
+
+            if (const Json* stalkerValue = root.Find("stalker"))
+            {
+                ObjectReader stalker(*stalkerValue, "stalker", context);
+                region.hasStalker = true;
+                region.stalkerPosition = stalker.Vec2("position", region.stalkerPosition, true);
+                region.stalkerModel = stalker.String("model", "", true);
+            }
+
             root.ForEach("locations", [&](const Json& value, const std::string& path) {
                 ObjectReader reader(value, path, context);
                 LocationPlacement placement;
@@ -347,6 +379,38 @@ namespace game
                 wetland.waterLevel = reader.Number("waterLevel", wetland.waterLevel, true);
                 wetland.depth = reader.Number("depth", wetland.depth);
                 region.wetlands.push_back(wetland);
+            });
+
+            root.ForEach("rivers", [&](const Json& value, const std::string& path) {
+                ObjectReader reader(value, path, context);
+                RiverDefinition river;
+                reader.ForEach("points", [&](const Json& point, const std::string& pointPath) {
+                    if (!point.is_array() || point.size() != 3 || !point[0].is_number() || !point[1].is_number() || !point[2].is_number())
+                    {
+                        context.Fail(pointPath, "expected [x, z, water level]");
+                        return;
+                    }
+                    river.points.push_back({ { point[0].get<float>(), point[1].get<float>() }, point[2].get<float>() });
+                }, true);
+                river.width = reader.Number("width", river.width);
+                river.depth = reader.Number("depth", river.depth);
+                river.bank = reader.Number("bank", river.bank);
+                if (!context.Failed() && river.points.size() < 2)
+                {
+                    context.Fail(Join(path, "points"), "a river needs at least 2 points");
+                }
+                for (std::size_t i = 1; i < river.points.size() && !context.Failed(); ++i)
+                {
+                    if (river.points[i].level > river.points[i - 1].level)
+                    {
+                        context.Fail(Join(path, "points"), "the water level must not rise downstream");
+                    }
+                }
+                if (!context.Failed() && (river.width <= 0.0f || river.depth <= 0.0f || river.bank <= 0.0f))
+                {
+                    context.Fail(path, "width, depth and bank must be positive");
+                }
+                region.rivers.push_back(std::move(river));
             });
 
             // One entry per terrain layer (unpainted, red, green, blue).
@@ -397,12 +461,26 @@ namespace game
                     const auto weights = reader.Numbers<4>("layerWeights", rule.layerWeights);
                     rule.layerWeights = weights;
                     rule.maxSlope = reader.Number("maxSlope", rule.maxSlope);
+                    rule.minSlope = reader.Number("minSlope", rule.minSlope);
+                    rule.faceDownhill = reader.Boolean("faceDownhill", rule.faceDownhill);
                     const Vector2 scale = reader.Vec2("scale", { rule.minScale, rule.maxScale });
                     rule.minScale = scale.x;
                     rule.maxScale = scale.y;
                     rule.sink = reader.Number("sink", rule.sink);
                     rule.baseRadius = reader.Number("baseRadius", rule.baseRadius);
                     rule.alignToGround = reader.Boolean("alignToGround", rule.alignToGround);
+                    if (reader.Find("area") != nullptr)
+                    {
+                        const std::array<float, 3> area = reader.Numbers<3>("area", { 0.0f, 0.0f, 0.0f });
+                        rule.areaCentre = { area[0], area[1] };
+                        rule.areaRadius = area[2];
+                        if (!context.Failed() && rule.areaRadius <= 0.0f)
+                        {
+                            context.Fail(Join(path, "area"), "is [x, z, radius], the radius more than 0");
+                        }
+                    }
+                    rule.areaBlend = reader.Number("areaBlend", rule.areaBlend);
+                    rule.first = reader.Boolean("first", rule.first);
                     if (!context.Failed() && rule.models.empty())
                     {
                         context.Fail(Join(path, "models"), "needs at least one model");
@@ -468,6 +546,20 @@ namespace game
                 ridge.roughness = reader.Number("roughness", ridge.roughness);
                 generator.ridges.push_back(std::move(ridge));
             });
+            root.ForEach("cliffs", [&](const Json& value, const std::string& path) {
+                ObjectReader reader(value, path, context);
+                TerrainCliff cliff;
+                cliff.points = reader.Points("points", true);
+                cliff.height = reader.Number("height", cliff.height);
+                cliff.width = reader.Number("width", cliff.width);
+                cliff.taper = reader.Number("taper", cliff.taper);
+                cliff.roughness = reader.Number("roughness", cliff.roughness);
+                if (!context.Failed() && (cliff.points.size() < 2 || cliff.width <= 0.0f || cliff.taper <= 0.0f))
+                {
+                    context.Fail(path, "a cliff needs at least 2 points, and a positive width and taper");
+                }
+                generator.cliffs.push_back(std::move(cliff));
+            });
             if (const Json* paintingValue = root.Find("painting"))
             {
                 ObjectReader reader(*paintingValue, "generator.painting", context);
@@ -478,6 +570,15 @@ namespace game
                 painting.meadowCoverage = reader.Number("meadowCoverage", painting.meadowCoverage);
                 painting.roadVergeWidth = reader.Number("roadVergeWidth", painting.roadVergeWidth);
                 painting.locationGrassBlend = reader.Number("locationGrassBlend", painting.locationGrassBlend);
+                painting.woodsBlend = reader.Number("woodsBlend", painting.woodsBlend);
+                reader.ForEach("woods", [&](const Json& element, const std::string& elementPath) {
+                    if (!element.is_array() || element.size() != 3 || !element[0].is_number() || !element[1].is_number() || !element[2].is_number())
+                    {
+                        context.Fail(elementPath, "expected [x, z, radius]");
+                        return;
+                    }
+                    painting.woods.push_back({ element[0].get<float>(), element[1].get<float>(), element[2].get<float>() });
+                });
             }
         }
         if (context.Failed())

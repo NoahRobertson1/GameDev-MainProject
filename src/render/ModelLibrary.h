@@ -45,9 +45,15 @@ namespace game
     private:
         void PrepareModel(Model& model);
         void TrackTexture(Texture2D& texture);
+        // Models that use the same picture file share one texture: where a
+        // material's texture comes from a file already loaded for another
+        // model (or level), the new copy is freed and the first one used.
+        void ShareTextures(Model& model, const std::string& gltfPath);
 
         Shader shader;
         std::unordered_map<ModelId, LodModel> models;
         std::unordered_set<unsigned int> ownedTextures; // raylib's UnloadModel() does not free textures
+        std::unordered_map<std::string, Texture2D> texturesByFile; // The picture file each came from
+        std::size_t texturesShared = 0;
     };
 }

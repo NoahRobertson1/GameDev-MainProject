@@ -7,6 +7,7 @@
 #include "ai/Groups.h"
 #include "ai/EnemyLoader.h"
 #include "ai/Perception.h"
+#include "ai/Stalker.h"
 #include "animation/Animator.h"
 #include "animation/CharacterAnimation.h"
 #include "animation/HitZones.h"
@@ -34,6 +35,7 @@
 #include "ui/UiFont.h"
 #include "world/HitMesh.h"
 #include "world/RegionBuilder.h"
+#include "world/RegionGeometry.h"
 #include "world/RegionLoader.h"
 
 #include <raylib.h>
@@ -268,7 +270,7 @@ namespace game
 
     void Application::UpdateMainMenu()
     {
-        mainMenu.SetOptions(worldBuilt && !PlayerDead(), HasSave());
+        mainMenu.SetOptions(worldBuilt && !PlayerDead() && !Escaped(), HasSave());
         switch (mainMenu.Update(input))
         {
         case MainMenuChoice::Resume:
@@ -304,6 +306,47 @@ namespace game
 
     void Application::UpdatePlaying(float frameSeconds)
     {
+        // Out of the region: the world has stopped; the screen for it, and its one button.
+        if (Escaped())
+        {
+            SetInventoryOpen(false);
+            escapedFor += frameSeconds;
+            if (escapedFor >= Hud::DeathButtonsAfter)
+            {
+                if (IsCursorHidden())
+                {
+                    EnableCursor();
+                }
+                const Vector2 screen{ static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight()) };
+                if (input.IsPressed(InputAction::MenuConfirm) ||
+                    (input.IsPressed(InputAction::UiClick) && CheckCollisionPointRec(input.GetMousePosition(), Hud::EscapeButton(screen))))
+                {
+                    ChangeState(GameState::MainMenu);
+                }
+            }
+            return;
+        }
+        // Development: the hand editor stops the world and takes the mouse.
+        if (config.handEditor && !PlayerDead())
+        {
+            if (handEditorWait > 0)
+            {
+                if (--handEditorWait == 0)
+                {
+                    EnableCursor();
+                }
+            }
+            else if (Firearm* firearm = world.Firearms().Get(player))
+            {
+                const Camera3D eyes = PlayerView();
+                if (const std::optional<ViewModelPose> held = PlayerViewModel(eyes))
+                {
+                    handEditor.Update(firearm->definition, eyes, held->rifle);
+                    renderer->InspectHands(handEditor.Orbit());
+                }
+                return;
+            }
+        }
         // The inventory screen takes the mouse and Esc while it is open. It
         // closes on dying, and searching stops on walking away.
         if (inventoryScreen.IsOpen() && (PlayerDead() || flyCamera))
@@ -329,6 +372,7 @@ namespace game
             pointer.released = input.IsReleased(InputAction::UiClick);
             pointer.toggle = input.IsPressed(InputAction::ToggleInventory);
             pointer.back = input.IsPressed(InputAction::Quit);
+            pointer.wheel = GetMouseWheelMove();
             const InventoryRequest request = inventoryScreen.Update(
                 pointer, PlayerInventoryView(), { static_cast<float>(GetScreenWidth()), static_cast<float>(GetScreenHeight()) });
             CarryOut(request);
@@ -455,7 +499,7 @@ namespace game
             {
                 const float aim = SmoothStep(firearm->aimBlend);
                 const float fov = playerSettings.camera.fieldOfView;
-                look.lookSensitivity *= (fov + (firearm->definition.aimFieldOfView - fov) * aim) / fov;
+                look.lookSensitivity *= PlayerFieldOfView() / fov;
                 playerCommand.speedScale = 1.0f + (firearm->definition.aimMoveSpeedScale - 1.0f) * aim;
             }
             ApplyLook(*controller, mouseDelta, look);
@@ -483,6 +527,15 @@ namespace game
             if (input.IsPressed(InputAction::Reload))
             {
                 reloadRequested = true;
+            }
+            for (const auto& [action, kind] : { std::pair{ InputAction::Weapon1, FirearmKind::BoltAction },
+                                                std::pair{ InputAction::Weapon2, FirearmKind::SemiAuto },
+                                                std::pair{ InputAction::Weapon3, FirearmKind::Melee } })
+            {
+                if (input.IsPressed(action))
+                {
+                    WantWeapon(kind);
+                }
             }
             aimHeld = input.IsDown(InputAction::Aim);
         }
@@ -532,6 +585,10 @@ namespace game
             controller->yaw += config.scriptedTurn * DEG2RAD * frameSeconds;
         }
 
+        if (config.stalkerAttackFrame >= 0 && currentFrame == config.stalkerAttackFrame)
+        {
+            StalkerAttacksNow(world);
+        }
         Simulate(frameSeconds);
         if (config.watchCharacter)
         {
@@ -539,7 +596,8 @@ namespace game
             const int wanted = static_cast<int>(config.watchCharacter->x);
             int index = 0;
             world.Characters().ForEach([&](EntityID entity, const CharacterBody& body) {
-                if (entity == player || index++ != wanted)
+                // (-1: the Stalker, whichever it is.)
+                if (entity == player || (wanted < 0 ? !world.Stalkers().Has(entity) : index++ != wanted))
                 {
                     return;
                 }
@@ -678,11 +736,31 @@ namespace game
         health = *loadedHealth;
         enemies = *loadedEnemies;
         items = std::move(*loadedItems);
-        for (const std::string& weapon : LinkWeapons(items, std::span<const FirearmDefinition>(&combat.rifle, 1)))
+        for (const std::string& unlinked : LinkCombat(items, combat))
         {
-            Log::Warning("items.json: no firearm in weapons.json is the weapon \"{}\" (its \"item\"); it cannot be used", weapon);
+            Log::Warning("items.json: nothing in weapons.json is \"{}\" (its \"item\"); it cannot be used", unlinked);
         }
         audio.Load(*loadedSounds, Assets::Root());
+        // Where the water is, for its sound: the rivers, and wherever one drops more than a couple of metres in a few.
+        waters = RegionWaters(region.wetlands, region.rivers);
+        waterfalls.clear();
+        for (const RiverLine& line : waters.Rivers())
+        {
+            for (std::size_t i = 0; i + 1 < line.points.size(); ++i)
+            {
+                std::size_t end = i + 1;
+                while (end + 1 < line.points.size() && line.along[end + 1] - line.along[i] <= 8.0f)
+                {
+                    ++end;
+                }
+                if (line.levels[i] - line.levels[end] > 2.5f)
+                {
+                    const std::size_t middle = (i + end) / 2;
+                    waterfalls.push_back({ line.points[middle].x, (line.levels[i] + line.levels[end]) * 0.5f, line.points[middle].y });
+                    i = end; // One fall, not one per sample of it
+                }
+            }
+        }
 
         const std::filesystem::path directory = Assets::DataPath(region.directory);
         std::string error;
@@ -715,6 +793,13 @@ namespace game
             controller->pitch = std::clamp(config.startPlayerPitch * DEG2RAD, -playerSettings.maxPitchDown, playerSettings.maxPitch);
             Log::Info("Player placed at ({:.2f}, {:.2f}, {:.2f})", feet.x, feet.y, feet.z);
         }
+        if (const EntityID stalker = FindStalker(world); config.startStalker && stalker != InvalidEntity)
+        {
+            const Vector3 feet{ config.startStalker->x, terrain.Height(config.startStalker->x, config.startStalker->y), config.startStalker->y };
+            world.Transforms().Get(stalker)->position = feet;
+            world.Characters().Get(stalker)->previousPosition = feet;
+            Log::Info("Stalker placed at ({:.2f}, {:.2f}, {:.2f})", feet.x, feet.y, feet.z);
+        }
         if (player != InvalidEntity)
         {
             GiveStartingKit();
@@ -727,6 +812,54 @@ namespace game
                 else if (const int left = AddToInventory(*world.Inventories().Get(player), items, { ItemIdFromName(key), quantity }); left > 0)
                 {
                     Log::Warning("--give: no room for {} of the {}", left, key);
+                }
+            }
+            if (!config.heldWeapon.empty()) // Development: --hold
+            {
+                const ItemDefinition* weapon = items.Find(ItemIdFromName(config.heldWeapon.front()));
+                Inventory& inventory = *world.Inventories().Get(player);
+                if (weapon == nullptr || !weapon->firearm)
+                {
+                    Log::Warning("--hold: no weapon \"{}\"", config.heldWeapon.front());
+                }
+                else
+                {
+                    if (inventory.weapon != weapon->id)
+                    {
+                        // Out of the pack if it is there, else a new one; the one held goes into the pack.
+                        int slot = FindWeaponSlot(inventory, items, weapon->firearm->kind);
+                        if (slot < 0 && AddToInventory(inventory, items, { weapon->id, 1 }) == 0)
+                        {
+                            slot = FindWeaponSlot(inventory, items, weapon->firearm->kind);
+                        }
+                        if (slot >= 0)
+                        {
+                            TakeToWeapon(world, player, slot, items);
+                        }
+                    }
+                    if (Firearm* firearm = world.Firearms().Get(player); firearm != nullptr && inventory.weapon == weapon->id)
+                    {
+                        Attachments fitted = 0;
+                        for (std::size_t i = 1; i < config.heldWeapon.size(); ++i)
+                        {
+                            const ItemDefinition* attachment = items.Find(ItemIdFromName(config.heldWeapon[i]));
+                            if (attachment != nullptr && attachment->attachment)
+                            {
+                                fitted |= AttachmentBit(*attachment->attachment);
+                            }
+                            else
+                            {
+                                Log::Warning("--hold: no attachment \"{}\"", config.heldWeapon[i]);
+                            }
+                        }
+                        Firearm loaded = MakeFirearm(*weapon->firearm, 0);
+                        FitAttachments(loaded, fitted, items.attachments);
+                        *firearm = loaded;
+                        if (const ItemID rounds = AmmunitionFor(inventory, items); rounds != InvalidItem && CountItem(inventory, rounds) == 0)
+                        {
+                            AddToInventory(inventory, items, { rounds, 24 });
+                        }
+                    }
                 }
             }
         }
@@ -806,8 +939,10 @@ namespace game
             BodyHealth body = MakeBodyHealth(health);
             seed = seed * 1664525u + 1013904223u;
             body.randomState = seed | 1u;
+            const bool corpse = world.Characters().Get(entity)->corpse;
+            body.dead = corpse; // A body the region placed: it goes limp where it stands as the game begins
             world.BodyHealths().Set(entity, body);
-            if (entity != player && !world.Brains().Has(entity))
+            if (entity != player && !corpse && !world.Brains().Has(entity) && !world.Stalkers().Has(entity))
             {
                 world.Revivals().Set(entity, Revives{});
                 if (world.Characters().Get(entity)->animator.armed)
@@ -817,6 +952,29 @@ namespace game
             }
         });
         PrepareScavengers(world, enemies, combat.rifle);
+        PrepareStalker(world, enemies.stalker);
+        // Where there are buildings to come into, the Stalker waits until the player has been inside one
+        // other than where they begin.
+        interiors = RegionInteriors(region, terrain);
+        startInterior = InteriorAt({ region.spawnPosition.x, terrain.Height(region.spawnPosition.x, region.spawnPosition.y) + 0.2f,
+                                     region.spawnPosition.y });
+        insideInterior = startInterior; // Nothing is saved for beginning there
+        // It comes on the walk between places, not at them: each place that is one (not a fence or a thing by the
+        // road), and some way round it.
+        std::vector<Vector3> sites;
+        for (const LocationPlacement& placement : region.locations)
+        {
+            if (placement.location.clearRadius >= 3.0f)
+            {
+                sites.push_back({ placement.position.x, placement.position.y, placement.location.clearRadius + 25.0f });
+            }
+        }
+        SetStalkerSites(world, sites);
+        if (static_cast<int>(interiors.size()) > (startInterior >= 0 ? 1 : 0))
+        {
+            HoldStalker(world);
+        }
+        ArmStalker(world, combat.knife);
         // What each scavenger carries: its spare rounds, and things by chance.
         for (const CarriedItem& carried : enemies.carried.items)
         {
@@ -900,6 +1058,10 @@ namespace game
                   std::chrono::duration<double>(std::chrono::steady_clock::now() - navStart).count());
 
         // No grass under anything solid near the ground (floors, rocks, logs, trunks).
+        if (config.inspectHands)
+        {
+            renderer->InspectHands(*config.inspectHands);
+        }
         renderer->SetGrassBlocker([this](float x, float z) {
             return collision.OverlapsCharacter({ x, terrain.Height(x, z), z }, 0.12f, 0.6f, -0.6f);
         });
@@ -982,6 +1144,8 @@ namespace game
             LoadReserve(world, holder, items);
         }
         UpdateBehaviour(world, navGrid, collision, stepSeconds);
+        UpdateStalker(world, navGrid, collision, stepSeconds, &region.lighting, !config.peaceful);
+        UpdateInteriors(stepSeconds);
         for (const EntityID holder : holders)
         {
             SpendReserve(world, holder, items);
@@ -1070,6 +1234,23 @@ namespace game
             HurtPlayer(injury);
         }
 
+        // Taking another weapon in hand: at once into empty hands; otherwise once the one held is down.
+        if (weaponWanted >= 0 && !PlayerDead())
+        {
+            const Firearm* held = world.Firearms().Get(player);
+            if (held == nullptr || (held->lowered >= 0.98f && held->action == FirearmAction::Ready))
+            {
+                if (const std::string why = TakeToWeapon(world, player, weaponWanted, items); !why.empty())
+                {
+                    hud.ShowMessage(why, 2.0f);
+                }
+                else
+                {
+                    world.EmitSound("item_pickup", Vector3Add(world.Transforms().Get(player)->position, { 0.0f, 1.0f, 0.0f }), 0.6f, true);
+                }
+                weaponWanted = -1;
+            }
+        }
         if (PlayerController* controller = world.Players().Get(player);
             controller != nullptr && world.Firearms().Has(player) && !PlayerDead())
         {
@@ -1083,7 +1264,8 @@ namespace game
             fire.lower = (command.run && command.forward > 0.0f && controller->grounded &&
                           speed > (playerSettings.walkSpeed + playerSettings.runSpeed) * 0.5f) ||
                          inventoryScreen.IsOpen() || // Carried low while rummaging...
-                         world.ItemUses().Has(player); // ...or using something
+                         world.ItemUses().Has(player) || // ...or using something...
+                         weaponWanted >= 0;            // ...or putting it away for another
 
             FirearmHolder pose;
             pose.eye = EyePosition(world, player, playerSettings);
@@ -1118,6 +1300,15 @@ namespace game
         UpdateProjectiles(world, collision, stepSeconds, people);
         UpdateSpentCases(world, collision, stepSeconds);
 
+        if (!PlayerDead() && !Escaped() && !flyCamera)
+        {
+            if (const Transform* me = world.Transforms().Get(player); me != nullptr && AtExit(region, me->position))
+            {
+                escapeTime = world.GetSimulationTime();
+                escapedFor = 0.0f;
+                Log::Info("Player got out of the region (after {:.0f} s)", escapeTime - spawnTime);
+            }
+        }
         if (PlayerDead() && deathTime < 0.0)
         {
             deathTime = world.GetSimulationTime();
@@ -1191,12 +1382,8 @@ namespace game
             view.target = Vector3Add(view.target, sway);
             view.up = Vector3Normalize(Vector3Add(view.up, Vector3Scale(sway, LimpRoll / height)));
         }
-        if (const Firearm* firearm = world.Firearms().Get(player))
-        {
-            // Aiming down the sights narrows the view a little, as the eye focuses on the target.
-            const float aim = SmoothStep(firearm->aimBlend);
-            view.fovy += (firearm->definition.aimFieldOfView - view.fovy) * aim;
-        }
+        // Aiming down the sights narrows the view a little, as the eye focuses on the target; a scope, much more.
+        view.fovy = PlayerFieldOfView();
         // Looking down, drawn back over the chest (see PlayerBodySettings::lookDownShift).
         const Vector3 back = Vector3Scale(LookDownShift(), -1.0f);
         view.position = Vector3Add(view.position, back);
@@ -1215,6 +1402,126 @@ namespace game
         const float aim = firearm != nullptr ? SmoothStep(firearm->aimBlend) : 0.0f;
         const float shift = playerSettings.body.lookDownShift * -std::sin(controller->pitch) * (1.0f - aim);
         return Vector3Scale(ForwardFromYaw(controller->yaw), shift);
+    }
+
+    namespace
+    {
+        // How far the picture through a magnifying sight has taken over (0: the weapon is seen coming up; 1: looking through it).
+        float ScopeBlend(const Firearm& firearm)
+        {
+            return firearm.zoom > 1.0f ? std::clamp((SmoothStep(firearm.aimBlend) - 0.8f) / 0.15f, 0.0f, 1.0f) : 0.0f;
+        }
+
+        const AttachmentDefinition* FittedSight(const Firearm& firearm, const CombatDefinitions& combat)
+        {
+            return IsFitted(firearm, AttachmentKind::Scope)    ? &combat.Attachment(AttachmentKind::Scope)
+                   : IsFitted(firearm, AttachmentKind::RedDot) ? &combat.Attachment(AttachmentKind::RedDot) : nullptr;
+        }
+    }
+
+    float Application::PlayerFieldOfView() const
+    {
+        const float base = playerSettings.camera.fieldOfView;
+        const Firearm* firearm = world.Firearms().Get(player);
+        if (firearm == nullptr || PlayerDead())
+        {
+            return base;
+        }
+        const float aim = SmoothStep(firearm->aimBlend);
+        if (firearm->zoom > 1.0f)
+        {
+            // The weapon comes up as any does; once the eye is at the scope, its picture.
+            return ScopeBlend(*firearm) >= 0.5f ? AimFieldOfView(*firearm, base)
+                                                : base + (std::min(firearm->definition.aimFieldOfView, base) - base) * aim;
+        }
+        return base + (AimFieldOfView(*firearm, base) - base) * aim;
+    }
+
+    void Application::WantWeapon(FirearmKind kind)
+    {
+        const Inventory* inventory = world.Inventories().Get(player);
+        const Firearm* held = world.Firearms().Get(player);
+        if (inventory == nullptr || (held != nullptr && held->definition.kind == kind))
+        {
+            return;
+        }
+        if (const int slot = FindWeaponSlot(*inventory, items, kind); slot >= 0)
+        {
+            weaponWanted = slot;
+        }
+    }
+
+    void Application::DrawSightPicture(const Camera3D& view, const ViewModelPose* held) const
+    {
+        const Firearm* firearm = world.Firearms().Get(player);
+        if (firearm == nullptr || flyCamera || PlayerDead())
+        {
+            return;
+        }
+        const float width = static_cast<float>(GetScreenWidth());
+        const float height = static_cast<float>(GetScreenHeight());
+        const Vector2 middle{ width * 0.5f, height * 0.5f };
+
+        if (firearm->zoom > 1.0f)
+        {
+            const float blend = ScopeBlend(*firearm);
+            if (blend <= 0.0f)
+            {
+                return;
+            }
+            if (blend < 0.5f)
+            {
+                // The eye comes to the glass: dark for a moment.
+                DrawRectangle(0, 0, static_cast<int>(width), static_cast<int>(height), Fade(BLACK, blend * 2.0f));
+                return;
+            }
+            // The reticle shows where the shot will go: off the middle by the sway.
+            const Vector2 sway = AimSway(*firearm);
+            const float pixelsPerRadian = (height * 0.5f) / std::tan(view.fovy * DEG2RAD * 0.5f);
+            const Vector2 centre{ middle.x + sway.y * pixelsPerRadian, middle.y - sway.x * pixelsPerRadian };
+            const float radius = height * 0.44f;
+            // The tube: black outside the picture, its edge soft.
+            DrawRing(centre, radius, width + height, 0.0f, 360.0f, 96, BLACK);
+            for (int ring = 0; ring < 8; ++ring)
+            {
+                const float inner = radius * (1.0f - 0.012f * static_cast<float>(ring + 1));
+                DrawRing(centre, inner, radius, 0.0f, 360.0f, 96, Fade(BLACK, 0.16f));
+            }
+            // A plain post reticle: a fine cross, heavy bars from the sides and below stopping short of the middle.
+            const float fine = std::max(1.0f, height / 900.0f);
+            const float heavy = fine * 4.0f;
+            const float gap = radius * 0.16f;
+            const Color ink{ 8, 8, 8, 235 };
+            DrawLineEx({ centre.x - radius, centre.y }, { centre.x + radius, centre.y }, fine, ink);
+            DrawLineEx({ centre.x, centre.y - radius }, { centre.x, centre.y + radius }, fine, ink);
+            DrawLineEx({ centre.x - radius, centre.y }, { centre.x - gap, centre.y }, heavy, ink);
+            DrawLineEx({ centre.x + gap, centre.y }, { centre.x + radius, centre.y }, heavy, ink);
+            DrawLineEx({ centre.x, centre.y + gap }, { centre.x, centre.y + radius }, heavy, ink);
+            if (blend < 1.0f)
+            {
+                DrawRectangle(0, 0, static_cast<int>(width), static_cast<int>(height), Fade(BLACK, (1.0f - blend) * 2.0f));
+            }
+            return;
+        }
+
+        // A red dot: a point of light on the sight's own line, wherever the weapon points.
+        if (held != nullptr && held->hasSight && IsFitted(*firearm, AttachmentKind::RedDot) && !inventoryScreen.IsOpen())
+        {
+            const float shown = std::clamp((SmoothStep(firearm->aimBlend) - 0.55f) / 0.3f, 0.0f, 1.0f) * (1.0f - SmoothStep(firearm->lowered));
+            if (shown <= 0.0f)
+            {
+                return;
+            }
+            const Vector3 far = Vector3Add(held->sightEye, Vector3Scale(held->sightAhead, 80.0f));
+            if (Vector3DotProduct(Vector3Subtract(far, view.position), Vector3Subtract(view.target, view.position)) <= 0.0f)
+            {
+                return;
+            }
+            const Vector2 dot = GetWorldToScreen(far, view);
+            const float size = std::max(1.5f, height / 420.0f);
+            DrawCircleV(dot, size * 2.4f, Fade(Color{ 255, 40, 30, 255 }, 0.18f * shown));
+            DrawCircleV(dot, size, Fade(Color{ 255, 60, 45, 255 }, 0.95f * shown));
+        }
     }
 
     std::optional<ViewModelPose> Application::PlayerViewModel(const Camera3D& view) const
@@ -1243,11 +1550,13 @@ namespace game
             motion.handOnBolt = body->previousHandOnBolt + (body->handOnBolt - body->previousHandOnBolt) * alpha;
         }
 
-        ViewModelPose pose = ComputeViewModelPose(motion);
-        pose.model = ModelIdFromName(firearm->definition.viewModel);
-        pose.boltModel = ModelIdFromName(firearm->definition.viewModel + "_bolt");
-        pose.sleeveModel = ModelIdFromName(firearm->definition.viewModel + "_sleeve");
-        return pose;
+        motion.weapon = &firearm->definition;
+        motion.sight = FittedSight(*firearm, combat);
+        motion.suppressor = IsFitted(*firearm, AttachmentKind::Suppressor) ? &combat.Attachment(AttachmentKind::Suppressor) : nullptr;
+        // A pistol's slide stays back once the last round has gone.
+        motion.slideLocked = firearm->definition.kind == FirearmKind::SemiAuto && !firearm->chambered && firearm->magazine == 0 &&
+                             firearm->shotsFired > 0 && firearm->action != FirearmAction::MagazineIn;
+        return ComputeViewModelPose(motion);
     }
 
     void Application::UpdateAudio(float frameSeconds)
@@ -1276,6 +1585,74 @@ namespace game
         {
             audio.Play(cue, listener);
         }
+        // The river is heard from the nearest of it, a waterfall from where it falls.
+        {
+            const Vector2 here{ listener.position.x, listener.position.z };
+            bool river = false;
+            Vector3 nearestRiver{ 0.0f, 0.0f, 0.0f };
+            float nearestDistance = 1.0e9f;
+            for (const RiverLine& line : waters.Rivers())
+            {
+                if (line.points.size() < 2)
+                {
+                    continue;
+                }
+                // The nearest sample of its course will do.
+                for (std::size_t i = 0; i < line.points.size(); ++i)
+                {
+                    const float dx = line.points[i].x - here.x;
+                    const float dz = line.points[i].y - here.y;
+                    const float dy = line.levels[i] - listener.position.y;
+                    const float distance = std::sqrt(dx * dx + dy * dy + dz * dz);
+                    if (distance < nearestDistance)
+                    {
+                        nearestDistance = distance;
+                        nearestRiver = { line.points[i].x, line.levels[i], line.points[i].y };
+                        river = true;
+                    }
+                }
+            }
+            if (river)
+            {
+                audio.SetEmitter("river", nearestRiver);
+            }
+            else
+            {
+                audio.ClearEmitter("river");
+            }
+            const Vector3* fall = nullptr;
+            for (const Vector3& candidate : waterfalls)
+            {
+                if (fall == nullptr || Vector3Distance(candidate, listener.position) < Vector3Distance(*fall, listener.position))
+                {
+                    fall = &candidate;
+                }
+            }
+            if (fall != nullptr)
+            {
+                audio.SetEmitter("waterfall", *fall);
+            }
+            else
+            {
+                audio.ClearEmitter("waterfall");
+            }
+        }
+        // The player's own heartbeat: faint while the Stalker is about, loud as it comes (loops bound to these
+        // "emitters", which are wherever the listener is: all round, at full strength).
+        const StalkerPresence presence = PresenceOfStalker(world);
+        for (const auto& [name, on] : { std::pair{ "stalked", presence.stalked }, std::pair{ "attacked", presence.attacked } })
+        {
+            if (on && state == GameState::Playing)
+            {
+                audio.SetEmitter(name, listener.position);
+            }
+            else
+            {
+                audio.ClearEmitter(name);
+            }
+        }
+        const StalkerHush hush = HushForStalker(world);
+        audio.SetAmbienceHush(hush.amount, hush.fade);
         audio.Update(frameSeconds, listener);
     }
 
@@ -1284,12 +1661,12 @@ namespace game
         HudStatus status;
         if (const Firearm* firearm = world.Firearms().Get(player))
         {
-            status.firearm = true;
+            status.firearm = firearm->definition.kind != FirearmKind::Melee; // A knife has no rounds to count
             status.magazine = firearm->magazine;
             status.chambered = firearm->chambered;
             const Inventory* carried = world.Inventories().Get(player);
             status.reserve = carried != nullptr ? CountItem(*carried, AmmunitionFor(*carried, items)) : firearm->reserve; // What is carried
-            status.crosshair = firearm->aimBlend < 0.5f;
+            status.crosshair = firearm->aimBlend < 0.5f && firearm->definition.kind != FirearmKind::Melee;
         }
         if (const BodyHealth* body = world.BodyHealths().Get(player))
         {
@@ -1349,6 +1726,10 @@ namespace game
             return "Starved";
         case DamageKind::Thirst:
             return "Died of thirst";
+        case DamageKind::Blade:
+            return body->lastHitPart == body->fatalPart
+                       ? std::format("Stabbed in the {}", DisplayName(body->lastHitPart))
+                       : std::format("Stabbed in the {}; the {} gave out", DisplayName(body->lastHitPart), DisplayName(body->fatalPart));
         }
         return "Killed";
     }
@@ -1414,24 +1795,77 @@ namespace game
             return;
         }
         StopUsing(world, player);
+        const StableId* name = world.StableIds().Get(place);
+        SaveNow(name != nullptr ? name->id : std::string());
+    }
+
+    int Application::InteriorAt(Vector3 feet) const
+    {
+        for (std::size_t i = 0; i < interiors.size(); ++i)
+        {
+            if (Inside(interiors[i], feet))
+            {
+                return static_cast<int>(i);
+            }
+        }
+        return -1;
+    }
+
+    void Application::UpdateInteriors(float stepSeconds)
+    {
+        const Transform* transform = world.Transforms().Get(player);
+        if (transform == nullptr || PlayerDead() || interiors.empty())
+        {
+            return;
+        }
+        const int now = InteriorAt(transform->position);
+        if (now != insideInterior)
+        {
+            insideInterior = now;
+            autosavePending = now >= 0;
+            autosaveCheck = 0.0f;
+            if (now >= 0 && now != startInterior)
+            {
+                WakeStalker(world); // They have got somewhere: from now on it comes
+            }
+        }
+        if (!autosavePending)
+        {
+            return;
+        }
+        // Saved on coming in; if they are being hunted (or it is coming at them), once that is over.
+        autosaveCheck -= stepSeconds;
+        if (autosaveCheck > 0.0f)
+        {
+            return;
+        }
+        autosaveCheck = 1.0f;
+        if (PlayerHunted(world) || PresenceOfStalker(world).attacked)
+        {
+            return;
+        }
+        autosavePending = false;
+        SaveNow(interiors[static_cast<std::size_t>(now)].name);
+    }
+
+    bool Application::SaveNow(const std::string& place)
+    {
         const auto start = std::chrono::steady_clock::now();
         SaveGame save = CaptureSave(world, player, items);
         save.region = config.regionFile;
-        if (const StableId* name = world.StableIds().Get(place))
-        {
-            save.place = name->id;
-        }
+        save.place = place;
         std::string error;
         if (!WriteSaveFile(SavePath(), save, error))
         {
             Log::Error("Saving: {}", error);
             hud.ShowMessage("Couldn't save.", 2.5f);
-            return;
+            return false;
         }
         Log::Info("Saved to {} ({} characters, {} containers, {} doors, {} things lying about; {:.1f} ms)", SavePath().string(),
                   save.characters.size(), save.containers.size(), save.doors.size(), save.pickups.size(),
                   std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
         hud.ShowMessage("Saved.", 2.0f);
+        return true;
     }
 
     bool Application::LoadSave()
@@ -1502,7 +1936,14 @@ namespace game
         lastShotTime = -100.0;
         turnRate = { 0.0f, 0.0f };
         spawnTime = world.GetSimulationTime();
+        // Wherever they now are (a save made indoors is loaded indoors): nothing is saved or let loose for being there.
+        if (const Transform* transform = world.Transforms().Get(player))
+        {
+            insideInterior = InteriorAt(transform->position);
+        }
+        autosavePending = false;
         deathTime = -1.0;
+        escapeTime = -1.0;
         hud.Reset();
         if (state == GameState::Playing)
         {
@@ -1561,6 +2002,11 @@ namespace game
         {
             view.magazine = firearm->magazine;
             view.chambered = firearm->chambered;
+            view.fitted = firearm->fitted;
+        }
+        for (std::size_t i = 0; i < AttachmentKindCount; ++i)
+        {
+            view.attachmentItems[i] = ItemIdFromName(combat.attachments[i].item);
         }
         view.icon = [this](ItemID item) { return renderer ? renderer->ItemIcon(item) : nullptr; };
         view.loot = searching != InvalidEntity ? SearchedSlots(world, searching) : nullptr;
@@ -1680,6 +2126,26 @@ namespace game
             }
             break;
         }
+        case Kind::ToWeapon:
+        case Kind::Stow:
+        case Kind::Detach:
+        {
+            const std::string why = request.kind == Kind::ToWeapon ? TakeToWeapon(world, player, request.from, items)
+                                    : request.kind == Kind::Stow   ? PutAwayWeapon(world, player, request.to, items)
+                                    : request.to >= 0 && request.to < static_cast<int>(AttachmentKindCount)
+                                          ? TakeOffWeapon(world, player, static_cast<AttachmentKind>(request.to), items)
+                                          : std::string("Nothing to take off.");
+            if (!why.empty())
+            {
+                hud.ShowMessage(why, 2.0f);
+            }
+            else
+            {
+                world.EmitSound("item_pickup", Vector3Add(world.Transforms().Get(player)->position, { 0.0f, 1.0f, 0.0f }), 0.6f, true);
+                inventoryScreen.Choose(InventoryScreen::NoSlot);
+            }
+            break;
+        }
         case Kind::DropWeapon:
         {
             const ItemDefinition* weapon = items.Find(inventory->weapon);
@@ -1755,6 +2221,17 @@ namespace game
                 DrawLine3D({ at.x, at.y + 0.1f, at.z }, { expected.x, expected.y + 0.1f, expected.z }, Fade(colour, 0.6f));
             }
         });
+        // The Stalker (violet): a line from it to the player (it always knows), and a pillar over it to find it by.
+        world.Stalkers().ForEach([&](EntityID entity, const Stalker& stalker) {
+            const Color colour{ 200, 110, 255, 255 };
+            const Vector3 eye = EyeOf(world, entity);
+            DrawLine3D(eye, { eye.x, eye.y + 30.0f, eye.z }, colour);
+            if (stalker.memory.knows)
+            {
+                const Vector3 at = stalker.memory.known.position;
+                DrawLine3D(eye, { at.x, at.y + 0.2f, at.z }, Fade(colour, 0.6f));
+            }
+        });
         // Members of a group near enough to pass things on: joined by a line. Its round, and where it is going now.
         world.Groups().ForEach([&](EntityID, const Group& group) {
             for (std::size_t i = 0; group.route.size() > 1 && i < group.route.size(); ++i)
@@ -1815,6 +2292,13 @@ namespace game
             if (const Group* group = GroupOf(world, entity); group != nullptr && group->leader == entity)
             {
                 role = std::format("L {} ", ToString(group->state)); // The leader's says what the group is doing
+            }
+            if (const Stalker* stalker = world.Stalkers().Get(entity))
+            {
+                // The Stalker's says what it is doing, and how sure it is of where the player is.
+                const bool waiting = stalker->state == StalkerState::Dormant || stalker->state == StalkerState::Repositioning;
+                role = waiting ? std::format("STALKER {} {:.0f} s ", ToString(stalker->state), std::max(stalker->pause, 0.0f))
+                               : std::format("STALKER {} ", ToString(stalker->state));
             }
             const std::string label = std::format("{}{}{}", role, state,
                                                   perception.seesTarget ? std::format(" sees {:.0f}%", perception.visible * 100.0f) : "");
@@ -1934,13 +2418,17 @@ namespace game
                 body.stepSeconds = static_cast<float>(config.fixedTimeStep);
                 body.firstPerson = !flyCamera;
                 Matrix carried{};
+                const Matrix eyeFrame = MatrixInvert(GetCameraMatrix(eyes));
+                body.viewFrame = &eyeFrame;
                 if (viewModel)
                 {
                     const Firearm& firearm = *world.Firearms().Get(player);
                     body.rifle = &viewModel->rifle;
                     body.bolt = &viewModel->bolt;
                     body.hands = &firearm.definition.hands;
-                    body.lowered = flyCamera ? SmoothStep(firearm.lowered) : 0.0f; // From the eye, the view holds it low
+                    body.twoHanded = firearm.definition.twoHanded;
+                    body.lowered = flyCamera && firearm.definition.kind == FirearmKind::BoltAction
+                                       ? SmoothStep(firearm.lowered) : 0.0f; // From the eye, the view holds it low
                     body.carried = &carried;
                 }
                 characterDraws.emplace_back();
@@ -1953,8 +2441,12 @@ namespace game
                     MoveViewModel(*viewModel, carried); // Running: where the body carries it
                 }
             }
+            // Looking through a scope there is no weapon to see, only its picture.
+            const Firearm* inHand = world.Firearms().Get(player);
+            const bool scoped = !flyCamera && inHand != nullptr && ScopeBlend(*inHand) >= 0.5f;
             const RenderStats renderStats = renderer->Render(world, view, static_cast<float>(world.GetSimulationTime()),
-                                                             viewModel ? &*viewModel : nullptr, characterDraws, flyCamera);
+                                                             viewModel && !scoped ? &*viewModel : nullptr, characterDraws, flyCamera);
+            DrawSightPicture(view, viewModel ? &*viewModel : nullptr);
 
             if (config.showHitZones)
             {
@@ -1968,7 +2460,15 @@ namespace game
             {
                 DrawPerception(view);
             }
-            if (PlayerDead() && !flyCamera)
+            if (Escaped())
+            {
+                EscapeScreen escape;
+                escape.secondsSince = escapedFor;
+                escape.secondsTaken = static_cast<float>(escapeTime - spawnTime);
+                escape.mouse = input.GetMousePosition();
+                hud.DrawEscapeScreen(escape);
+            }
+            else if (PlayerDead() && !flyCamera)
             {
                 DeathScreen death;
                 death.cause = CauseOfDeath();
@@ -1982,9 +2482,22 @@ namespace game
             {
                 HudStatus status = PlayerHudStatus();
                 status.crosshair = status.crosshair && !inventoryScreen.IsOpen();
+                if (const PlayerController* controller = world.Players().Get(player); controller != nullptr && !inventoryScreen.IsOpen())
+                {
+                    // Yaw 0 looks north (-Z) and turns left as it grows: the heading is its opposite, 0 to 360.
+                    const float heading = std::fmod(-controller->yaw * RAD2DEG, 360.0f);
+                    status.heading = heading < 0.0f ? heading + 360.0f : heading;
+                }
                 status.hasBody = status.hasBody && !inventoryScreen.IsOpen(); // The inventory shows it
                 hud.Draw(interactionPrompt, "E", status);
                 inventoryScreen.Draw(PlayerInventoryView());
+            }
+            if (config.handEditor && handEditorWait == 0)
+            {
+                if (const Firearm* firearm = world.Firearms().Get(player))
+                {
+                    handEditor.Draw(firearm->definition);
+                }
             }
             lastFrameTriangles = renderStats.triangles + renderStats.shadowTriangles;
 

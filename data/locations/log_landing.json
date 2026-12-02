@@ -1,0 +1,34 @@
+// Half way along the loggers' track: a landing where trunks were stacked
+// for the lorry that stopped coming, with what the last crew left.
+//
+// Positions are in metres relative to the location's origin; +Z is towards
+// the track.
+{
+    "name": "Log landing",
+    "flattenRadius": 0,
+    "flattenBlend": 0,
+    "clearRadius": 7,
+
+    "objects": [
+        // The stack: three trunks on the ground and two on top of them.
+        { "type": "model", "model": "dead_tree_trunk", "position": [ -2.0, 0.0, -3.2 ], "yaw": 92, "scale": 1.2, "onGround": true },
+        { "type": "model", "model": "dead_tree_trunk", "position": [ -2.0, 0.0, -2.5 ], "yaw": 88, "scale": 1.2, "onGround": true },
+        { "type": "model", "model": "dead_tree_trunk", "position": [ -2.0, 0.0, -1.8 ], "yaw": 91, "scale": 1.2, "onGround": true },
+        { "type": "model", "model": "dead_tree_trunk", "position": [ -2.0, 0.45, -2.85 ], "yaw": 90, "scale": 1.2, "solid": false, "onGround": true },
+        { "type": "model", "model": "dead_tree_trunk", "position": [ -2.0, 0.45, -2.15 ], "yaw": 89, "scale": 1.2, "solid": false, "onGround": true },
+        { "type": "model", "model": "tree_stump_01", "position": [ 3.6, 0.0, -3.0 ], "onGround": true },
+        { "type": "model", "model": "wooden_axe", "position": [ 3.1, 0.0, -2.5 ], "yaw": 60, "solid": false, "onGround": true },
+
+        // A lorry's wheel, changed here and left; fuel cans, empty.
+        { "type": "model", "model": "old_tyre", "position": [ 2.4, 0.0, 1.6 ], "yaw": 20, "solid": false, "onGround": true },
+        { "type": "model", "model": "old_tyre", "position": [ 2.9, 0.0, 2.3 ], "yaw": 75, "solid": false, "onGround": true },
+        { "type": "model", "model": "rusted_wheel_rim_01", "position": [ 1.6, 0.0, 2.4 ], "yaw": 130, "solid": false, "onGround": true },
+        { "type": "model", "model": "jerrycan", "position": [ 3.6, 0.0, 1.0 ], "yaw": 40, "solid": false, "onGround": true },
+        { "type": "model", "model": "jerrycan", "position": [ 3.9, 0.0, 1.4 ], "yaw": 100, "solid": false, "onGround": true },
+
+        // The crew's box, and somebody's flask on the stack.
+        { "type": "container", "id": "crew_box", "model": "wooden_crate_01", "position": [ 0.9, 0.0, -1.0 ], "yaw": 15, "size": [ 0.82, 0.32, 0.41 ],
+          "contents": [ [ "canned_beans", 1 ], [ "crackers", 1 ], [ "bandage", 1 ], [ "ammo_792", 4 ] ], "onGround": true },
+        { "type": "item", "item": "thermos", "position": [ 1.9, 0.0, -1.2 ], "onGround": true }
+    ]
+}

@@ -109,6 +109,7 @@ namespace game
         float rangeLeft = 0.0f;     // Metres it may still travel
         WoundChances wounds;        // Hitting a person: how likely they bleed or a bone breaks
         EntityID shooter = InvalidEntity;
+        bool blade = false;         // A knife's thrust, not a bullet: no hole, no crack
     };
 
     // A spent case thrown out of a rifle: it tumbles through the air,

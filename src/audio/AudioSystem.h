@@ -10,6 +10,8 @@
 #include <cstdint>
 #include <filesystem>
 #include <random>
+#include <string>
+#include <string_view>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -48,6 +50,15 @@ namespace game
 
         // Ambience plays while in the world and pauses on the menu.
         void SetAmbienceActive(bool active);
+
+        // The ambience sinks by `amount` (0: not at all, 1: to silence),
+        // getting there and back over `fadeSeconds` (the forest going quiet).
+        void SetAmbienceHush(float amount, float fadeSeconds);
+
+        // Where an emitter of the ambience is right now (see
+        // AmbienceDefinition::emitter), or that there is none about.
+        void SetEmitter(std::string_view name, Vector3 position);
+        void ClearEmitter(std::string_view name);
 
         int ClipCount() const;
         int PendingCount() const { return static_cast<int>(pending.size()); }
@@ -90,8 +101,13 @@ namespace game
         std::vector<PendingVoice> pending;
         std::vector<Music> ambience;
         std::vector<float> ambienceVolumes;
+        std::vector<float> ambienceEmitterGain; // What each emitter-bound loop is at now (eased, so it never jumps)
+        std::unordered_map<std::string, Vector3> emitters;
         bool ambienceActive = false;
         bool ambienceStarted = false; // Played once: after that, pausing and resuming keeps its place
+        float ambienceHush = 0.0f;    // 0 = full volume; moving towards hushTarget
+        float hushTarget = 0.0f;
+        float hushFade = 0.0f;
         float ambienceDip = 0.0f;     // 0 = full volume; set by loud sounds (duckAmbience), recovering
         AmbientEvents ambientEvents;
         std::unordered_set<SoundId> reportedUnknown;
