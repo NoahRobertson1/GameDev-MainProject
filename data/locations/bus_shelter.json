@@ -10,6 +10,8 @@
     "clearRadius": 5,
 
     "objects": [
+        // The tube under the shelter's roof.
+        { "type": "light", "position": [ 0.0, 2.1, 0.2 ], "color": "#cfe0ff", "range": 10, "intensity": 3.0, "glow": 0.5 },
         { "type": "box", "position": [ 0.0, 1.1, -0.9 ], "size": [ 3.3, 2.2, 0.08 ], "color": "#71857a", "material": "wood" },
         { "type": "box", "position": [ -1.61, 1.1, -0.15 ], "size": [ 0.08, 2.2, 1.5 ], "color": "#71857a", "material": "wood" },
         { "type": "box", "position": [ 1.61, 1.1, -0.15 ], "size": [ 0.08, 2.2, 1.5 ], "color": "#71857a", "material": "wood" },

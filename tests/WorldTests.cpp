@@ -211,4 +211,36 @@ namespace game
             CHECK(std::abs(target.base.y - data.terrain.Height(target.base.x, target.base.z)) < 1e-3f);
         });
     }
+
+    TEST_CASE(SampleRegionIsLitByLamps)
+    {
+        const testdata::LoadedRegion& data = testdata::SampleRegion();
+        CHECK(data.loaded);
+        // Dusk: next to no sun, so the lamps are what there is to see by.
+        CHECK(data.region.lighting.sunIntensity < 1.0f);
+        const std::vector<LightSource> lights = RegionLights(data.region, data.terrain);
+        CHECK(lights.size() >= 20);
+        int street = 0;
+        int spots = 0;
+        int fires = 0;
+        for (const LightSource& light : lights)
+        {
+            // Each is above the ground it stands on (a campfire only just), reaches somewhere, and a spotlight points somewhere.
+            const float above = light.position.y - data.terrain.Height(light.position.x, light.position.z);
+            CHECK(above > 0.0f && above < 8.0f && light.range > 2.0f && light.intensity > 0.0f);
+            CHECK(std::abs(std::sqrt(light.direction.x * light.direction.x + light.direction.y * light.direction.y +
+                                     light.direction.z * light.direction.z) - 1.0f) < 1e-3f);
+            street += above > 5.5f && light.spot && light.direction.y < -0.9f ? 1 : 0;
+            spots += light.spot ? 1 : 0;
+            // Only fires waver: the lamps are steady.
+            CHECK((light.flicker > 0.0f) == (light.fire > 0.0f));
+            fires += light.fire > 0.0f ? 1 : 0;
+        }
+        CHECK(street >= 8 && spots > street && fires == 3);
+        // Nothing is built of a light: the renderer has them.
+        World world;
+        const std::size_t before = world.Transforms().Size();
+        BuildRegion(world, data.region, data.catalogue, data.terrain, PracticeTargetDefinition{});
+        CHECK(world.Transforms().Size() > before);
+    }
 }

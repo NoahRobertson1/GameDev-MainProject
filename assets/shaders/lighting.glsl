@@ -23,6 +23,13 @@ uniform float mistFalloff;    // Per metre above mistHeight
 uniform float mistPatchSize;  // Metres across a patch
 uniform vec2 mistDrift;       // Metres the patches have drifted (x, z)
 
+// Lamps: the nearest few to the camera (see LocalLights).
+#define MAX_LOCAL_LIGHTS 12
+uniform int localLightCount;
+uniform vec4 localLightPosition[MAX_LOCAL_LIGHTS];  // xyz, and how far it reaches
+uniform vec4 localLightColor[MAX_LOCAL_LIGHTS];     // Linear colour * strength, and the cosine of its cone's edge
+uniform vec4 localLightDirection[MAX_LOCAL_LIGHTS]; // The way a spotlight points, and the cosine of its full-strength cone
+
 // Sun shadow map
 uniform int shadowEnabled;
 uniform sampler2D shadowMap;
@@ -108,6 +115,27 @@ vec3 EnvironmentSpecular(vec3 F0, float roughness, float NdotV)
     return F0 * AB.x + AB.y;
 }
 
+// The light the lamps shed on a point: no shadows, falling away with distance
+// to nothing at each one's range, and a little on surfaces turned away (so
+// grass and leaves, whose normals point anywhere, are lit evenly).
+vec3 LocalLights(vec3 position, vec3 N)
+{
+    vec3 light = vec3(0.0);
+    for (int i = 0; i < localLightCount; ++i)
+    {
+        vec3 toLight = localLightPosition[i].xyz - position;
+        float range = localLightPosition[i].w;
+        float d2 = dot(toLight, toLight);
+        if (d2 >= range * range) continue;
+        vec3 L = toLight * inversesqrt(max(d2, 1e-4));
+        float window = 1.0 - (d2 * d2) / (range * range * range * range);
+        float falloff = window * window / (1.0 + 0.12 * d2);
+        float cone = smoothstep(localLightColor[i].w, localLightDirection[i].w, dot(-L, localLightDirection[i].xyz));
+        light += localLightColor[i].rgb * (falloff * cone * (max(dot(N, L), 0.0) * 0.8 + 0.2));
+    }
+    return light;
+}
+
 // Sun (Cook-Torrance GGX) plus hemispheric ambient, before fog, with `sun` =
 // how much sunlight reaches the point. Metals (metalness 1) tint their
 // reflections with `albedo` and have no diffuse light; dielectrics reflect
@@ -135,6 +163,7 @@ vec3 ShadeSurfacePbr(vec3 position, vec3 albedo, vec3 N, float roughness, float 
 
     vec3 diffuse = albedo * (1.0 - metalness);
     vec3 direct = ((1.0 - F) * diffuse / PI + specular) * sunColor * NdotL * sun;
+    direct += mix(diffuse, albedo * 0.5, metalness) * LocalLights(position, N);
     vec3 ambient = mix(groundAmbient, skyAmbient, N.y * 0.5 + 0.5) * diffuse * occlusion;
 
     // Above the horizon the sky is seen as the fog colour (what it is drawn

@@ -2,6 +2,8 @@
 
 #include "render/ShadowMap.h"
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace game
@@ -29,6 +31,10 @@ namespace game
         mistPatchSizeLoc = GetShaderLocation(shader, "mistPatchSize");
         mistDriftLoc = GetShaderLocation(shader, "mistDrift");
         exposureLoc = GetShaderLocation(shader, "exposure");
+        localLightCountLoc = GetShaderLocation(shader, "localLightCount");
+        localLightPositionLoc = GetShaderLocation(shader, "localLightPosition");
+        localLightColorLoc = GetShaderLocation(shader, "localLightColor");
+        localLightDirectionLoc = GetShaderLocation(shader, "localLightDirection");
         shadowEnabledLoc = GetShaderLocation(shader, "shadowEnabled");
         lightViewProjectionLoc = GetShaderLocation(shader, "lightViewProjection");
         shadowTexelSizeLoc = GetShaderLocation(shader, "shadowTexelSize");
@@ -74,6 +80,26 @@ namespace game
         SetShaderValue(shader, mistPatchSizeLoc, &lighting.mistPatchSize, SHADER_UNIFORM_FLOAT);
         SetShaderValue(shader, mistDriftLoc, &drift, SHADER_UNIFORM_VEC2);
         SetShaderValue(shader, exposureLoc, &lighting.exposure, SHADER_UNIFORM_FLOAT);
+
+        // The lamps near the camera.
+        const int lamps = std::clamp(lighting.localLightCount, 0, MaxLocalLights);
+        SetShaderValue(shader, localLightCountLoc, &lamps, SHADER_UNIFORM_INT);
+        if (lamps > 0)
+        {
+            std::array<Vector4, MaxLocalLights> positions{};
+            std::array<Vector4, MaxLocalLights> colours{};
+            std::array<Vector4, MaxLocalLights> directions{};
+            for (int i = 0; i < lamps; ++i)
+            {
+                const LocalLight& lamp = lighting.localLights[static_cast<std::size_t>(i)];
+                positions[static_cast<std::size_t>(i)] = { lamp.position.x, lamp.position.y, lamp.position.z, lamp.range };
+                colours[static_cast<std::size_t>(i)] = { lamp.colour.x, lamp.colour.y, lamp.colour.z, lamp.cosOuter };
+                directions[static_cast<std::size_t>(i)] = { lamp.direction.x, lamp.direction.y, lamp.direction.z, lamp.cosInner };
+            }
+            SetShaderValueV(shader, localLightPositionLoc, positions.data(), SHADER_UNIFORM_VEC4, lamps);
+            SetShaderValueV(shader, localLightColorLoc, colours.data(), SHADER_UNIFORM_VEC4, lamps);
+            SetShaderValueV(shader, localLightDirectionLoc, directions.data(), SHADER_UNIFORM_VEC4, lamps);
+        }
 
         const int shadowEnabled = (shadows != nullptr && shadows->IsValid()) ? 1 : 0;
         SetShaderValue(shader, shadowEnabledLoc, &shadowEnabled, SHADER_UNIFORM_INT);

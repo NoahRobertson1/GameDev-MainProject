@@ -385,6 +385,14 @@ The Makarov PM pistol (`assets/models/pm/`: its frame, slide, magazine and sight
 
 `assets/shaders/` are original to this project. The tone-mapping curve is Krzysztof Narkowicz's well-known ACES approximation, and the triplanar rock normals use the "UDN" blend described by Ben Golus.
 
+### Title screen
+
+The picture behind the main menu (`assets/textures/title/title.png`) is original to this project: a screenshot taken in the game itself, lit by `data/title_scene.json` (the command is in the README). The menu's lettering is Palatino Linotype, read from the fonts installed with Windows when the game runs (Arial, likewise, for the rest of the interface, and where Palatino is missing); no font file is downloaded or included in the repository.
+
+### Lamps and fires
+
+The street lamps (`data/locations/street_lamp.json`: boxes), the lights at the places, their glow and the flames of the fires are original to this project: made in code (`src/render/Renderer.cpp`, `assets/shaders/lighting.glsl`), with no downloaded textures or models.
+
 ## AI Disclosure
 
 | Model | Date | Description of usage |
@@ -405,3 +413,4 @@ The Makarov PM pistol (`assets/models/pm/`: its frame, slide, magazine and sight
 | claude-fable-5-2 | 2026-11-30 | I used the model to finish the stalker (hiding in the forest, its black cloak and mask model, saving, heartbeat) and to start the vertical slice: a starting hut, a way out with an end screen, notes that lead from place to place, and small places to find. |
 | claude-fable-5-2 | 2026-12-01 | I used the model to make the map 1.8 times bigger, limit how far a gunshot alerts enemies, add a compass, add unguarded places with notes, add the perimeter fence with locked gates and keys, autosave on entering buildings, and rework when the stalker appears and when it can be hurt. |
 | claude-fable-5-2 | 2026-12-02 | I used the model to move the scope to the farmhouse, make the inventory five slots wide and scrollable, and add these rows to attribution.md. |
+| claude-fable-5-2 | 2026-12-02 | I used the model to make a new title screen (a picture of the stalker at dusk taken in the game, a new menu layout and lettering), name the game Checkpoint, set the region at dusk, and add street lamps, lights at the buildings and camps, and fires with flames. It also updated attribution.md. |

@@ -235,6 +235,8 @@ namespace game
                     break;
                 case LocationObjectType::Interior:
                     break; // Nothing is made of it (see RegionInteriors)
+                case LocationObjectType::Light:
+                    break; // Nor of this: the renderer has them (see RegionLights)
                 case LocationObjectType::Container:
                 {
                     // Its slots: what it holds, then empty ones.
@@ -406,6 +408,49 @@ namespace game
             }
         }
         return interiors;
+    }
+
+    std::vector<LightSource> RegionLights(const RegionDefinition& region, const Terrain& terrain)
+    {
+        std::vector<LightSource> lights;
+        for (const LocationPlacement& placement : region.locations)
+        {
+            const Vector3 origin{ placement.position.x, terrain.Height(placement.position.x, placement.position.y), placement.position.y };
+            for (const LocationObject& object : placement.location.objects)
+            {
+                if (object.type != LocationObjectType::Light)
+                {
+                    continue;
+                }
+                LightSource light;
+                light.position = Add(origin, RotateYaw(object.position, placement.yaw));
+                if (object.onGround)
+                {
+                    light.position.y = terrain.Height(light.position.x, light.position.z) + object.position.y;
+                }
+                light.color = object.color;
+                light.range = object.lightRange;
+                light.intensity = object.lightIntensity;
+                light.spot = object.lightDirection.has_value();
+                if (light.spot)
+                {
+                    const Vector3 turned = RotateYaw(*object.lightDirection, placement.yaw);
+                    const float length = std::sqrt(turned.x * turned.x + turned.y * turned.y + turned.z * turned.z);
+                    light.direction = length > 1e-4f ? Vector3{ turned.x / length, turned.y / length, turned.z / length }
+                                                     : Vector3{ 0.0f, -1.0f, 0.0f };
+                }
+                light.cone = object.lightCone;
+                light.flicker = object.lightFlicker;
+                light.glow = object.lightGlow;
+                light.fire = object.lightFire;
+                if (light.fire > 0.0f && light.flicker <= 0.0f)
+                {
+                    light.flicker = 0.5f; // A fire's light is never still
+                }
+                lights.push_back(light);
+            }
+        }
+        return lights;
     }
 
     bool Inside(const InteriorVolume& interior, Vector3 feet)

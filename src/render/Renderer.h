@@ -1,5 +1,6 @@
 #pragma once
 
+#include "world/RegionBuilder.h"
 #include "animation/CharacterAnimation.h"
 #include "data/ItemData.h"
 #include "data/RegionData.h"
@@ -61,6 +62,7 @@ namespace game
     {
     public:
         Renderer();
+        ~Renderer();
 
         // Loads every model in the catalogue (baking impostors where asked
         // for) and builds the region's terrain. Returns false if the terrain
@@ -106,7 +108,20 @@ namespace game
         Lighting lighting;
         ViewSettings view;
 
+        // The region's lamps (its locations' "light" objects).
+        std::size_t LightCount() const { return lights.size(); }
+
     private:
+        // Picks the lamps nearest the camera for the shaders (into `lighting`), flickering as they do.
+        void ChooseLights(Vector3 cameraPosition, float time);
+        // The glow seen round each lamp, through the fog. Inside BeginMode3D.
+        void DrawLightGlows(const Camera3D& camera, float time);
+        // A fire's flames and sparks (`seen`: how much of them the fog leaves).
+        void DrawFlames(const Camera3D& camera, const LightSource& light, float time, float seen);
+        std::vector<LightSource> lights;
+        Texture2D glowTexture{}; // A soft disc
+        Texture2D flameTexture{}; // A disc with a solid heart
+
         Vector3 handInspection{ 0.0f, 0.0f, 0.5f };
         bool inspectHands = false;
         struct ModelBatch

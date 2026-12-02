@@ -90,9 +90,11 @@ namespace game
         Character, // A character from the asset catalogue, standing where it is placed (a scavenger, or a test fixture)
         Item,      // Something lying there to be picked up (an item from data/items.json); position is where it rests
         Rest,      // Somewhere to rest and save the game (a cot at a safe location): a solid box, or a model
-        Interior   // The inside of a main building (nothing is made of it): the game is saved on coming in,
+        Interior,  // The inside of a main building (nothing is made of it): the game is saved on coming in,
                    // and the Stalker waits until the player has been inside one. Position: the centre of
                    // its floor; size: the room.
+        Light      // A lamp (nothing solid or seen is made of it but its glow): position is where it shines
+                   // from, `color` its colour.
     };
 
     // One object in a location. Positions are relative to the location's
@@ -112,6 +114,13 @@ namespace game
         bool visible = true;                  // Boxes: false = collision only (the look comes from a model)
         std::string model;                    // Models; doors and containers may use one instead of boxes
         float openAngle = 0.0f;               // Doors: radians when fully open (0 = default tuning)
+        float lightRange = 12.0f;             // Lights: metres it reaches...
+        float lightIntensity = 3.0f;          // ...how strong...
+        std::optional<Vector3> lightDirection; // ...the way a spotlight points, in the location's frame (none: all round)...
+        float lightCone = 0.7f;               // ...the half-angle of its cone, radians...
+        float lightFlicker = 0.0f;            // ...how much it wavers (0 steady .. 1)...
+        float lightFire = 0.0f;               // ...a fire: flames this wide (metres) rise from it, and its light wavers (0: a lamp)...
+        float lightGlow = 1.0f;               // ...and how big the glow seen round it is (0: none, e.g. indoors)
         std::string lock;                     // Doors: the item (its key in data/items.json) that must be carried
                                               // to open it (none: it is not locked)
         std::vector<std::pair<std::string, int>> contents; // Containers: item keys (data/items.json) and how many...

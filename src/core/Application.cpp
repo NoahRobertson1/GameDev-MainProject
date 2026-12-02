@@ -198,15 +198,22 @@ namespace game
         // GPU resources must be released while the window still exists, so the
         // renderer is destroyed when this guard leaves scope (before `window`).
         renderer.emplace();
+        mainMenu.LoadBackground(Assets::Path("textures/title/title.png").string());
+        if (config.menuStyle >= 0)
+        {
+            mainMenu.SetStyle(config.menuStyle);
+        }
         struct RendererScope
         {
             std::optional<Renderer>& renderer;
+            MainMenu& menu;
             ~RendererScope()
             {
+                menu.UnloadBackground();
                 renderer.reset();
                 UnloadUiFonts();
             }
-        } rendererScope{ renderer };
+        } rendererScope{ renderer, mainMenu };
 
         audio.Open();
 
@@ -775,6 +782,15 @@ namespace game
         }
         terrain = std::move(*loadedTerrain);
 
+        if (!config.lightingFile.empty())
+        {
+            // Development: --lighting, another time of day.
+            LoadMessages lightMessages;
+            if (!LoadLighting(Assets::DataRoot(), config.lightingFile, region.lighting, lightMessages))
+            {
+                Log::Warning("--lighting: {}", lightMessages.error);
+            }
+        }
         if (!renderer->LoadRegion(catalogue, region, terrain))
         {
             return false;
@@ -798,6 +814,15 @@ namespace game
             const Vector3 feet{ config.startStalker->x, terrain.Height(config.startStalker->x, config.startStalker->y), config.startStalker->y };
             world.Transforms().Get(stalker)->position = feet;
             world.Characters().Get(stalker)->previousPosition = feet;
+            if (config.poseStalker)
+            {
+                // Standing there, turned to the camera (see --pose-stalker); nothing moves it after this.
+                CharacterBody& body = *world.Characters().Get(stalker);
+                const Vector3 eye = config.startViewPosition.value_or(Vector3{ feet.x, feet.y, feet.z + 1.0f });
+                body.yaw = std::atan2(eye.x - feet.x, eye.z - feet.z);
+                body.previousYaw = body.yaw;
+                world.Stalkers().Get(stalker)->state = StalkerState::Observing;
+            }
             Log::Info("Stalker placed at ({:.2f}, {:.2f}, {:.2f})", feet.x, feet.y, feet.z);
         }
         if (player != InvalidEntity)
@@ -1144,7 +1169,10 @@ namespace game
             LoadReserve(world, holder, items);
         }
         UpdateBehaviour(world, navGrid, collision, stepSeconds);
-        UpdateStalker(world, navGrid, collision, stepSeconds, &region.lighting, !config.peaceful);
+        if (!config.poseStalker)
+        {
+            UpdateStalker(world, navGrid, collision, stepSeconds, &region.lighting, !config.peaceful);
+        }
         UpdateInteriors(stepSeconds);
         for (const EntityID holder : holders)
         {

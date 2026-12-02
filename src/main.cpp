@@ -193,6 +193,29 @@ namespace
                 config.startViewYaw = (*values)[3];
                 config.startViewPitch = (*values)[4];
             }
+            else if (argument == "--menu-style" && i + 1 < argc)
+            {
+                config.menuStyle = std::atoi(argv[++i]);
+            }
+            else if (argument == "--pose-stalker")
+            {
+                config.poseStalker = true;
+            }
+            else if (argument == "--lighting" && i + 1 < argc)
+            {
+                config.lightingFile = argv[++i];
+            }
+            else if (argument == "--size" && i + 1 < argc)
+            {
+                const std::optional<std::array<float, 2>> values = ParseNumbers<2>(argv[++i]);
+                if (!values || (*values)[0] < 320.0f || (*values)[1] < 200.0f)
+                {
+                    std::cerr << "--size expects WIDTH,HEIGHT\n";
+                    return std::nullopt;
+                }
+                config.windowWidth = static_cast<int>((*values)[0]);
+                config.windowHeight = static_cast<int>((*values)[1]);
+            }
             else if (argument == "--player" && i + 1 < argc)
             {
                 const std::optional<std::array<float, 4>> values = ParseNumbers<4>(argv[++i]);

@@ -19,6 +19,9 @@
     "clearRadius": 17,
 
     "objects": [
+        // The lamp over the front door, and one tube still working inside.
+        { "type": "light", "position": [ 0.0, 3.1, 4.4 ], "color": "#cfe0ff", "range": 14, "intensity": 4.0, "glow": 0.8 },
+        { "type": "light", "position": [ 1.5, 2.9, 0.0 ], "color": "#cfe0ff", "range": 9, "intensity": 2.0, "glow": 0.0 },
         // Indoors (the game is saved on coming in; see "interior" in data/README.md).
         { "type": "interior", "id": "shop", "position": [ 0.0, 0.15, 0.0 ], "size": [ 11.6, 3.2, 7.6 ] },
         { "type": "model", "model": "convenience_store", "position": [ 0.0, 0.0, 0.0 ], "solid": false },

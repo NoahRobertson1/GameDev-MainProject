@@ -72,10 +72,14 @@ namespace game
             {
                 object.type = LocationObjectType::Interior;
             }
+            else if (type == "light")
+            {
+                object.type = LocationObjectType::Light;
+            }
             else if (!context.Failed())
             {
                 context.Fail(Join(path, "type"),
-                             "expected \"box\", \"model\", \"door\", \"container\", \"target\", \"character\", \"item\", \"rest\" or \"interior\"");
+                             "expected \"box\", \"model\", \"door\", \"container\", \"target\", \"character\", \"item\", \"rest\", \"interior\" or \"light\"");
                 return;
             }
             object.id = reader.String("id", {});
@@ -85,6 +89,7 @@ namespace game
             object.rotation = { degrees.x * DegreesToRadians, degrees.y * DegreesToRadians, degrees.z * DegreesToRadians };
             object.rotation.y = reader.Angle("yaw", object.rotation.y); // Shorthand for rotation [0, yaw, 0]
             const bool needsSize = object.type != LocationObjectType::Model && object.type != LocationObjectType::Target &&
+                                   object.type != LocationObjectType::Light &&
                                    object.type != LocationObjectType::Character && object.type != LocationObjectType::Item;
             object.size = reader.Vec3("size", object.size, needsSize);
             object.scale = reader.Number("scale", object.scale);
@@ -109,6 +114,16 @@ namespace game
             object.crouched = reader.Boolean("crouched", object.crouched);
             object.dead = reader.Boolean("dead", object.dead);
             object.lock = reader.String("lock", {});
+            object.lightRange = reader.Number("range", object.lightRange);
+            object.lightIntensity = reader.Number("intensity", object.lightIntensity);
+            if (reader.Find("direction") != nullptr)
+            {
+                object.lightDirection = reader.Vec3("direction", { 0.0f, -1.0f, 0.0f });
+            }
+            object.lightCone = reader.Angle("cone", object.lightCone);
+            object.lightFlicker = reader.Number("flicker", object.lightFlicker);
+            object.lightGlow = reader.Number("glow", object.lightGlow);
+            object.lightFire = reader.Number("fire", object.lightFire);
             object.armed = reader.Boolean("armed", object.armed);
             object.patrol = reader.Points("patrol");
             object.run = reader.Boolean("run", object.run);
@@ -279,6 +294,65 @@ namespace game
         return location;
     }
 
+    namespace
+    {
+        // "light" (the sun and the sky) and "fog", into `lighting`; what is left out stays as it was.
+        void ReadLighting(ObjectReader& root, Context& context, Lighting& lighting)
+        {
+            if (const Json* lightValue = root.Find("light"))
+            {
+                ObjectReader light(*lightValue, "light", context);
+                lighting.sunDirection = light.Vec3("sunDirection", lighting.sunDirection);
+                lighting.sunColor = light.Colour("sunColor", lighting.sunColor);
+                lighting.sunIntensity = light.Number("sunIntensity", lighting.sunIntensity);
+                lighting.skyAmbient = light.Colour("skyAmbient", lighting.skyAmbient);
+                lighting.groundAmbient = light.Colour("groundAmbient", lighting.groundAmbient);
+                lighting.ambientIntensity = light.Number("ambientIntensity", lighting.ambientIntensity);
+                lighting.exposure = light.Number("exposure", lighting.exposure);
+            }
+            if (const Json* fogValue = root.Find("fog"))
+            {
+                ObjectReader fog(*fogValue, "fog", context);
+                lighting.fogColor = fog.Colour("color", lighting.fogColor);
+                lighting.fogDensity = fog.Number("density", lighting.fogDensity);
+                lighting.fogHeightFalloff = fog.Number("heightFalloff", lighting.fogHeightFalloff);
+                lighting.mistDensity = fog.Number("mistDensity", lighting.mistDensity);
+                lighting.mistHeight = fog.Number("mistHeight", lighting.mistHeight);
+                lighting.mistFalloff = fog.Number("mistFalloff", lighting.mistFalloff);
+                lighting.mistPatchSize = fog.Number("mistPatchSize", lighting.mistPatchSize);
+                lighting.mistWindSpeed = fog.Number("mistWindSpeed", lighting.mistWindSpeed);
+                lighting.mistWindDirection = fog.Number("mistWindDirection", lighting.mistWindDirection);
+            }
+        }
+    }
+
+    bool LoadLighting(const std::filesystem::path& dataRoot, std::string_view file, Lighting& lighting, LoadMessages& messages)
+    {
+        const std::optional<std::string> text = ReadFile(dataRoot / file);
+        if (!text)
+        {
+            messages.error = std::string(file) + ": could not open the file";
+            return false;
+        }
+        Context context{ messages, std::string(file) };
+        const std::optional<Json> document = Parse(*text, context);
+        if (!document)
+        {
+            return false;
+        }
+        Lighting read = lighting;
+        {
+            ObjectReader root(*document, "", context);
+            ReadLighting(root, context, read);
+        }
+        if (context.Failed())
+        {
+            return false;
+        }
+        lighting = read;
+        return true;
+    }
+
     std::optional<RegionDefinition> ParseRegion(std::string_view text, std::string_view fileName, LoadMessages& messages)
     {
         Context context{ messages, std::string(fileName) };
@@ -431,21 +505,7 @@ namespace game
                 context.Fail("grass", "expected 4 entries, one per terrain layer");
             }
 
-            if (const Json* fogValue = root.Find("fog"))
-            {
-                ObjectReader fog(*fogValue, "fog", context);
-                Lighting& lighting = region.lighting;
-                lighting.fogColor = fog.Colour("color", lighting.fogColor);
-                lighting.fogDensity = fog.Number("density", lighting.fogDensity);
-                lighting.fogHeightFalloff = fog.Number("heightFalloff", lighting.fogHeightFalloff);
-                lighting.mistDensity = fog.Number("mistDensity", lighting.mistDensity);
-                lighting.mistHeight = fog.Number("mistHeight", lighting.mistHeight);
-                lighting.mistFalloff = fog.Number("mistFalloff", lighting.mistFalloff);
-                lighting.mistPatchSize = fog.Number("mistPatchSize", lighting.mistPatchSize);
-                lighting.mistWindSpeed = fog.Number("mistWindSpeed", lighting.mistWindSpeed);
-                lighting.mistWindDirection = fog.Number("mistWindDirection", lighting.mistWindDirection);
-            }
-
+            ReadLighting(root, context, region.lighting);
             if (const Json* scatterValue = root.Find("scatter"))
             {
                 ObjectReader scatter(*scatterValue, "scatter", context);

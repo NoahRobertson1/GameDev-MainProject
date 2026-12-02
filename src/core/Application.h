@@ -48,7 +48,8 @@ namespace game
     {
         int windowWidth = 1280;
         int windowHeight = 720;
-        std::string windowTitle = "GameDev-MainProject";
+        std::string windowTitle = "Checkpoint"; // The game's name: the window's title, and the title screen's
+        int menuStyle = -1; // Development: the title screen's lettering (see MainMenu::SetStyle; -1: its own)
 
         // Simulation always advances in steps of this size, independent of the
         // frame rate, so gameplay and AI behave the same on every machine.
@@ -88,6 +89,11 @@ namespace game
         // yaw / pitch (degrees) instead of at the region's spawn point.
         std::optional<Vector3> startPlayer; // x, z, yaw
         std::optional<Vector2> startStalker; // x, z
+        // Development, for staging a picture (the title screen's): the Stalker stays where --stalker put it,
+        // standing, turned to the --view camera; and the region is lit as this file says (its "light" and
+        // "fog", as a region's; relative to data/).
+        bool poseStalker = false;
+        std::string lightingFile;
         float startPlayerPitch = 0.0f;
 
         // Development: act without input, to check the rifle in a recorded

@@ -20,6 +20,10 @@
     "clearRadius": 19,
 
     "objects": [
+        // The canopy's two lamps over the pumps, and the strip light in the kiosk.
+        { "type": "light", "position": [ -1.9, 4.25, 4.0 ], "color": "#cfe0ff", "range": 16, "intensity": 5.0, "direction": [ 0, -1, 0 ], "cone": 68, "glow": 0.8 },
+        { "type": "light", "position": [ 1.9, 4.25, 4.0 ], "color": "#cfe0ff", "range": 16, "intensity": 5.0, "direction": [ 0, -1, 0 ], "cone": 68, "glow": 0.8 },
+        { "type": "light", "position": [ -1.0, 2.7, -6.5 ], "color": "#cfe0ff", "range": 8, "intensity": 2.2, "glow": 0.0 },
         // Indoors: the kiosk (the game is saved on coming in; see "interior" in data/README.md).
         { "type": "interior", "id": "kiosk", "position": [ -1.0, 0.15, -6.5 ], "size": [ 7.6, 3.0, 4.6 ] },
         { "type": "model", "model": "gas_station", "position": [ 0.0, 0.0, 0.0 ], "solid": false },

@@ -84,6 +84,18 @@ namespace game
     {
         const auto start = std::chrono::steady_clock::now();
         lighting = region.lighting;
+        lights = RegionLights(region, regionTerrain);
+        if (glowTexture.id == 0)
+        {
+            Image disc = GenImageGradientRadial(128, 128, 0.0f, WHITE, BLANK);
+            glowTexture = LoadTextureFromImage(disc);
+            UnloadImage(disc);
+            SetTextureFilter(glowTexture, TEXTURE_FILTER_BILINEAR);
+            Image tongue = GenImageGradientRadial(64, 64, 0.5f, WHITE, BLANK); // Solid at its heart: a flame is not a haze
+            flameTexture = LoadTextureFromImage(tongue);
+            UnloadImage(tongue);
+            SetTextureFilter(flameTexture, TEXTURE_FILTER_BILINEAR);
+        }
         scenery.clear();
         sceneryWorld = nullptr;
         if (modelShader.IsValid())
@@ -169,6 +181,7 @@ namespace game
         const float aspect = static_cast<float>(GetRenderWidth()) / static_cast<float>(std::max(GetRenderHeight(), 1));
         const Frustum frustum = Frustum::FromCamera(camera, aspect, view.nearPlane, farPlane);
 
+        ChooseLights(camera.position, time);
         const bool shadows = shadowsEnabled && shadowMap.IsValid();
         CollectInstances(world, frustum, camera.position, shadows, stats);
         if (shadows)
@@ -232,6 +245,7 @@ namespace game
 
         terrain.DrawWater(frustum);
         effects.Draw(camera, lighting);
+        DrawLightGlows(camera, time);
 
         if (shadows)
         {
@@ -245,6 +259,177 @@ namespace game
             rlSetClipPlanes(view.nearPlane, farPlane);
         }
         return stats;
+    }
+
+    namespace
+    {
+        // How bright a light is now: steady, or wavering gently as a fire's does (never cutting out).
+        float Flicker(const LightSource& light, float time)
+        {
+            if (light.flicker <= 0.0f)
+            {
+                return 1.0f;
+            }
+            const float phase = light.position.x * 1.7f + light.position.z * 2.3f;
+            const float waver = 0.5f * std::sin(time * 5.3f + phase) + 0.3f * std::sin(time * 9.1f + phase * 1.7f) +
+                                0.2f * std::sin(time * 14.7f + phase * 0.6f);
+            return 1.0f + 0.22f * light.flicker * waver;
+        }
+
+        // A number in [0, 1) that is always the same for the same two.
+        float Chance(int a, int b)
+        {
+            const float value = std::sin(static_cast<float>(a) * 127.1f + static_cast<float>(b) * 311.7f) * 43758.5453f;
+            return value - std::floor(value);
+        }
+    }
+
+    Renderer::~Renderer()
+    {
+        if (glowTexture.id != 0)
+        {
+            UnloadTexture(glowTexture);
+            UnloadTexture(flameTexture);
+        }
+    }
+
+    void Renderer::DrawFlames(const Camera3D& camera, const LightSource& light, float time, float seen)
+    {
+        // Tongues of flame: soft discs, taller than wide, each born at the fire's foot, rising and
+        // narrowing as it goes from white-yellow through orange to a dull red, and born again. Where
+        // each is in its life follows from the time alone, so nothing is kept from frame to frame.
+        constexpr int Tongues = 28;
+        const Rectangle whole{ 0.0f, 0.0f, static_cast<float>(flameTexture.width), static_cast<float>(flameTexture.height) };
+        const float width = light.fire;
+        const float height = light.fire * 2.6f;
+        const int fire = static_cast<int>(light.position.x * 13.0f + light.position.z * 7.0f);
+        for (int i = 0; i < Tongues; ++i)
+        {
+            const float life = 0.55f + 0.5f * Chance(i, fire);            // Seconds from foot to tip
+            const float clock = time / life + Chance(i, fire + 1);
+            const int round = static_cast<int>(std::floor(clock));
+            const float age = clock - static_cast<float>(round);          // 0 born .. 1 gone
+            const float angle = Chance(i, round) * 2.0f * PI;
+            const float out = std::sqrt(Chance(i + 31, round)) * width * 0.42f * (1.0f - 0.65f * age); // Drawn in as it rises
+            const float sway = 0.06f * width * std::sin(time * 3.0f + static_cast<float>(i));
+            const float reach = 0.55f + 0.45f * Chance(i + 67, round);    // Some tongues are shorter
+            const Vector3 at{ light.position.x + std::cos(angle) * out + sway, light.position.y + std::pow(age, 1.25f) * height * reach + 0.12f * width,
+                              light.position.z + std::sin(angle) * out };
+            const float thin = 1.0f - 0.6f * age;
+            const Vector2 size{ width * 0.62f * thin, width * 1.25f * (0.6f + 0.6f * age) * thin + 0.05f };
+            Color colour = age < 0.35f ? ColorLerp(Color{ 255, 236, 170, 255 }, Color{ 255, 150, 40, 255 }, age / 0.35f)
+                                       : ColorLerp(Color{ 255, 150, 40, 255 }, Color{ 190, 40, 10, 255 }, (age - 0.35f) / 0.65f);
+            const float fade = std::min(age / 0.12f, 1.0f) * std::pow(1.0f - age, 1.3f);
+            DrawBillboardRec(camera, flameTexture, whole, at, size, ColorAlpha(colour, std::clamp(1.4f * fade * seen, 0.0f, 1.0f)));
+        }
+        // Sparks: a few bright points carried up and aside.
+        for (int i = 0; i < 6; ++i)
+        {
+            const float life = 1.3f + Chance(i, fire + 5);
+            const float clock = time / life + Chance(i, fire + 9);
+            const int round = static_cast<int>(std::floor(clock));
+            const float age = clock - static_cast<float>(round);
+            const float angle = Chance(i + 11, round) * 2.0f * PI;
+            const float out = width * (0.1f + 0.5f * age) * Chance(i + 17, round);
+            const Vector3 at{ light.position.x + std::cos(angle) * out + 0.1f * width * std::sin(time * 2.0f + static_cast<float>(i) * 2.1f),
+                              light.position.y + height * (0.3f + 1.2f * age), light.position.z + std::sin(angle) * out };
+            const float side = 0.035f + 0.02f * Chance(i, round);
+            DrawBillboard(camera, flameTexture, at, side, ColorAlpha(Color{ 255, 190, 90, 255 }, std::clamp((1.0f - age) * seen, 0.0f, 1.0f)));
+        }
+    }
+
+    void Renderer::ChooseLights(Vector3 cameraPosition, float time)
+    {
+        // The nearest (by how far their light is from the camera), no more than the shaders take.
+        struct Near
+        {
+            float distance;
+            const LightSource* light;
+        };
+        std::vector<Near> near;
+        for (const LightSource& light : lights)
+        {
+            const float distance = Vector3Distance(light.position, cameraPosition) - light.range;
+            if (distance < 140.0f)
+            {
+                near.push_back({ distance, &light });
+            }
+        }
+        const std::size_t count = std::min<std::size_t>(near.size(), MaxLocalLights);
+        std::partial_sort(near.begin(), near.begin() + static_cast<std::ptrdiff_t>(count), near.end(),
+                          [](const Near& a, const Near& b) { return a.distance < b.distance; });
+        lighting.localLightCount = static_cast<int>(count);
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            const LightSource& light = *near[i].light;
+            LocalLight& lamp = lighting.localLights[i];
+            lamp.position = light.position;
+            if (light.fire > 0.0f)
+            {
+                lamp.position.y += light.fire * 0.6f; // From the flames, not the embers (and clear of its own drum)
+            }
+            lamp.range = light.range;
+            lamp.colour = ToLinear(light.color, light.intensity * Flicker(light, time));
+            lamp.direction = light.direction;
+            lamp.cosOuter = light.spot ? std::cos(light.cone) : -2.0f;
+            lamp.cosInner = light.spot ? std::cos(light.cone * 0.7f) : -1.5f;
+        }
+    }
+
+    void Renderer::DrawLightGlows(const Camera3D& camera, float time)
+    {
+        if (lights.empty() || glowTexture.id == 0)
+        {
+            return;
+        }
+        rlDrawRenderBatchActive();
+        BeginBlendMode(BLEND_ADDITIVE);
+        rlDisableDepthMask(); // Hidden behind what is in front of them, hiding nothing themselves
+        const Vector3 forward = Vector3Normalize(Vector3Subtract(camera.target, camera.position));
+        for (const LightSource& light : lights)
+        {
+            if (light.glow <= 0.0f && light.fire <= 0.0f)
+            {
+                continue;
+            }
+            const Vector3 offset = Vector3Subtract(light.position, camera.position);
+            const float distance = Vector3Length(offset);
+            if (distance > view.viewDistance || distance < 0.3f || Vector3DotProduct(offset, forward) < 0.0f)
+            {
+                continue;
+            }
+            // Fog dims it with distance (less than it hides surfaces: a lamp shows a long way), and spreads it.
+            const float haze = distance * lighting.fogDensity * 0.45f;
+            const float seen = std::exp(-haze * haze);
+            if (seen < 0.02f)
+            {
+                continue;
+            }
+            const float flicker = Flicker(light, time);
+            if (light.fire > 0.0f)
+            {
+                // A fire: its flames, and a low warm glow round them.
+                if (distance < 160.0f)
+                {
+                    DrawFlames(camera, light, time, seen);
+                }
+                const Vector3 heart{ light.position.x, light.position.y + light.fire * 0.5f, light.position.z };
+                DrawBillboard(camera, glowTexture, heart, light.fire * (5.0f + distance * 0.06f),
+                              ColorAlpha(light.color, std::clamp(0.2f * seen * flicker, 0.0f, 1.0f)));
+                continue;
+            }
+            const float size = light.glow * (1.1f + distance * (0.012f + lighting.fogDensity * 0.9f));
+            // A little towards the camera, clear of the lamp's own housing.
+            const Vector3 at = Vector3Subtract(light.position, Vector3Scale(offset, std::min(0.35f / distance, 0.5f)));
+            const float strength = std::clamp(light.intensity / 3.0f, 0.4f, 1.6f) * flicker;
+            const Color wide = ColorAlpha(light.color, std::clamp(0.34f * seen * strength, 0.0f, 1.0f));
+            const Color core = ColorAlpha(ColorLerp(light.color, WHITE, 0.3f), std::clamp(0.95f * seen * flicker, 0.0f, 1.0f));
+            DrawBillboard(camera, glowTexture, at, size * 3.2f, wide);
+            DrawBillboard(camera, glowTexture, at, size * 0.55f, core);
+        }
+        rlDrawRenderBatchActive();
+        rlEnableDepthMask();
+        EndBlendMode();
     }
 
     Renderer::ItemIcons::~ItemIcons()
@@ -310,12 +495,12 @@ namespace game
             camera.projection = CAMERA_ORTHOGRAPHIC;
 
             // Daylight from over the viewer's left shoulder, and no fog.
-            Lighting studio = lighting;
+            Lighting studio; // Not the region's: it may be dusk there
             studio.sunDirection = Vector3Normalize(Vector3Add(Vector3Add(Vector3Scale(toEye, 0.7f), Vector3Scale(up, 0.9f)),
                                                               Vector3Scale(right, -0.5f)));
             studio.fogDensity = 0.0f;
             studio.mistDensity = 0.0f;
-            studio.ambientIntensity = std::max(studio.ambientIntensity, 0.8f);
+            studio.ambientIntensity = 0.8f;
 
             RenderTexture2D target = LoadRenderTexture(static_cast<int>(static_cast<float>(IconPixels) * aspect), IconPixels);
             BeginTextureMode(target);

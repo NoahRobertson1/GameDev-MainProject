@@ -37,6 +37,10 @@ namespace game
     std::optional<TerrainGeneratorDefinition> LoadTerrainGenerator(const std::filesystem::path& dataRoot, std::string_view file,
                                                                    LoadMessages& messages);
 
+    // A file of only a region's "light" and "fog" sections, over `lighting` (false, and nothing changed, if it
+    // cannot be read): another time of day for the same region.
+    bool LoadLighting(const std::filesystem::path& dataRoot, std::string_view file, Lighting& lighting, LoadMessages& messages);
+
     const ModelDefinition* FindModel(const AssetCatalogue& catalogue, std::string_view name);
     const CharacterDefinition* FindCharacter(const AssetCatalogue& catalogue, std::string_view name);
     const TerrainMaterialDefinition* FindTerrainMaterial(const AssetCatalogue& catalogue, std::string_view name);

@@ -72,6 +72,22 @@ namespace game
         CHECK(menu.Update(ClickOn(0)) == MainMenuChoice::NewGame);
     }
 
+    TEST_CASE(MainMenuButtonsAreDownTheLeftAtAnySize)
+    {
+        // Four buttons at most, one under the other in the left half, all on the screen, growing with the window.
+        for (const Vector2 screen : { Vector2{ 960.0f, 540.0f }, Vector2{ 1280.0f, 720.0f }, Vector2{ 1920.0f, 1080.0f }, Vector2{ 2560.0f, 1080.0f } })
+        {
+            for (int button = 0; button < 4; ++button)
+            {
+                const Rectangle bounds = MainMenu::ButtonBounds(button, screen);
+                CHECK(bounds.x >= 0.0f && bounds.x + bounds.width <= screen.x * 0.5f);
+                CHECK(bounds.y >= screen.y * 0.4f && bounds.y + bounds.height <= screen.y);
+                CHECK(button == 0 || bounds.y >= MainMenu::ButtonBounds(button - 1, screen).y + MainMenu::ButtonBounds(button - 1, screen).height);
+            }
+        }
+        CHECK(MainMenu::ButtonBounds(0, { 1920.0f, 1080.0f }).width > MainMenu::ButtonBounds(0, { 1280.0f, 720.0f }).width);
+    }
+
     TEST_CASE(DeathScreenButtonsAreSideBySide)
     {
         const Vector2 screen{ 1280.0f, 720.0f };

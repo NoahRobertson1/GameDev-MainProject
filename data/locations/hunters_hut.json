@@ -18,6 +18,8 @@
     "clearRadius": 7,
 
     "objects": [
+        // A lantern left burning on the shelf (lights: see "light" in data/README.md).
+        { "type": "light", "position": [ 0.9, 1.5, -0.7 ], "color": "#ffb070", "range": 6, "intensity": 2.2, "glow": 0.25 },
         // Indoors (the game is saved on coming in; see "interior" in data/README.md).
         { "type": "interior", "id": "hut", "position": [ 0.0, 0.18, 0.0 ], "size": [ 3.0, 2.3, 2.4 ] },
         { "type": "model", "model": "hunters_hut", "position": [ 0.0, 0.0, 0.0 ], "solid": false },

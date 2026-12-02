@@ -39,6 +39,10 @@ namespace game
         int mistPatchSizeLoc = -1;
         int mistDriftLoc = -1;
         int exposureLoc = -1;
+        int localLightCountLoc = -1;
+        int localLightPositionLoc = -1;
+        int localLightColorLoc = -1;
+        int localLightDirectionLoc = -1;
         int shadowEnabledLoc = -1;
         int lightViewProjectionLoc = -1;
         int shadowTexelSizeLoc = -1;

@@ -14,5 +14,13 @@ namespace game
     void DrawUiText(const char* text, int x, int y, int size, Color colour);
     int MeasureUiText(const char* text, int size);
 
+    // The same in another typeface, with `spacing` pixels more between the
+    // letters: `face` is a font file's name ("pala.ttf"), looked for in
+    // assets/fonts/ and then among the system's fonts. Where it is not found
+    // the text is drawn as DrawUiText() draws it. For the title screen;
+    // everything else is in the interface's own typeface.
+    void DrawFaceText(const char* face, const char* text, int x, int y, int size, float spacing, Color colour);
+    int MeasureFaceText(const char* face, const char* text, int size, float spacing);
+
     void UnloadUiFonts();
 }

@@ -21,6 +21,11 @@
     "clearRadius": 18,
 
     "objects": [
+        // The floodlights on the mast, turned on the road each way; the fire in the brazier; a lamp in the tent.
+        { "type": "light", "position": [ -4.0, 5.0, 3.6 ], "color": "#cfe0ff", "range": 34, "intensity": 8.0, "direction": [ 0.45, -0.5, 1.0 ], "cone": 38, "glow": 1.3 },
+        { "type": "light", "position": [ -4.0, 4.9, 3.5 ], "color": "#cfe0ff", "range": 30, "intensity": 7.0, "direction": [ 0.5, -0.6, -1.0 ], "cone": 40, "glow": 0.0 },
+        { "type": "light", "position": [ 5.0, 0.88, -4.6 ], "color": "#ff8a3c", "range": 12, "intensity": 2.2, "fire": 0.5 },
+        { "type": "light", "position": [ 10.5, 1.9, -4.5 ], "color": "#ffb070", "range": 7, "intensity": 2.0, "glow": 0.2 },
         { "type": "model", "model": "checkpoint", "position": [ 0.0, 0.0, 0.0 ], "solid": false },
 
         // ---- What is solid: invisible boxes matching the model (written out by its build

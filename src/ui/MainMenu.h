@@ -33,12 +33,25 @@ namespace game
     };
 
     // Title screen shown before entering the world, and when leaving it
-    // (Esc). Buttons can be chosen with the mouse or with the keyboard
+    // (Esc): a picture of the region at dusk with the Stalker standing in
+    // the road (a still, drifting slowly), the title and the buttons down
+    // the left. Buttons can be chosen with the mouse or with the keyboard
     // (up/down + Enter). Starting a new game over a save asks first.
     class MainMenu
     {
     public:
         explicit MainMenu(std::string title);
+
+        // The picture behind the menu (a PNG; without one the background is
+        // plain). Both need the window: load after it opens, unload before
+        // it closes.
+        void LoadBackground(const std::string& file);
+        void UnloadBackground();
+
+        // How the words look: one of StyleCount() typefaces and sizes (see
+        // MainMenu.cpp; --menu-style N tries another).
+        void SetStyle(int index);
+        static int StyleCount();
 
         // Which buttons there are: Resume while a game is under way (the
         // player alive), Continue while there is a save.
@@ -70,5 +83,8 @@ namespace game
         bool hasSave = false;
         bool confirming = false; // A new game was asked for over a save: sure?
         int selected = 0;
+        int style = 0;
+        Texture2D background{};        // id 0: none
+        mutable double shownAt = -1.0; // When it was first drawn (it comes up out of black)
     };
 }

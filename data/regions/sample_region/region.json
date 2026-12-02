@@ -93,7 +93,22 @@
         // The army's fence across the south, behind the checkpoint, with its two locked gates.
         { "file": "locations/perimeter_fence.json", "position": [ 0, 364 ], "yaw": 0 },
         // Where the road crosses the river (its Z axis along the road, +Z north).
-        { "file": "locations/bridge.json", "position": [ 56.5, -225.5 ], "yaw": 166.8 }
+        { "file": "locations/bridge.json", "position": [ 56.5, -225.5 ], "yaw": 166.8 },
+        // Street lamps along the road, on alternate sides (see locations/street_lamp.json); some are dead. Put there by a script from the road's own line.
+        { "file": "locations/street_lamp.json", "position": [ -7.5, 405.5 ], "yaw": -103 },
+        { "file": "locations/street_lamp.json", "position": [ 1.9, 312.7 ], "yaw": 83 },
+        { "file": "locations/street_lamp.json", "position": [ 12.6, 254.8 ], "yaw": -83 },
+        { "file": "locations/street_lamp_dead.json", "position": [ -9.7, 199.9 ], "yaw": 107 },
+        { "file": "locations/street_lamp.json", "position": [ -16.8, 141.7 ], "yaw": -76 },
+        { "file": "locations/street_lamp.json", "position": [ -32.3, 85.0 ], "yaw": 90 },
+        { "file": "locations/street_lamp.json", "position": [ -17.8, 27.8 ], "yaw": -99 },
+        { "file": "locations/street_lamp.json", "position": [ -15.1, -31.0 ], "yaw": 76 },
+        { "file": "locations/street_lamp_dead.json", "position": [ 12.4, -83.2 ], "yaw": -113 },
+        { "file": "locations/street_lamp.json", "position": [ 26.5, -140.1 ], "yaw": 68 },
+        { "file": "locations/street_lamp.json", "position": [ 53.1, -192.4 ], "yaw": -105 },
+        { "file": "locations/street_lamp.json", "position": [ 57.4, -251.1 ], "yaw": 78 },
+        { "file": "locations/street_lamp.json", "position": [ 76.8, -335.1 ], "yaw": -90 },
+        { "file": "locations/street_lamp_dead.json", "position": [ 59.5, -391.4 ], "yaw": 105 }
     ],
 
     "roads": [
@@ -120,11 +135,25 @@
 
     // Overall haze, plus a low ground mist that collects in valleys and over
     // the wetlands and drifts in patches. Leave a value out to use the default.
+    // The time of day: just after sunset. Cold blue light from the sky and next
+    // to nothing from the sun, so the lamps (the "light" objects in the
+    // location files) are what you see by. Leave "light" out for an afternoon
+    // (data/day.json is that, for --lighting day.json).
+    "light": {
+        "sunDirection": [ -0.35, 0.16, -1.0 ],
+        "sunColor": "#a9bbd6",
+        "sunIntensity": 0.35,
+        "skyAmbient": "#5f7da8",
+        "groundAmbient": "#2c2f33",
+        "ambientIntensity": 0.36,
+        "exposure": 1.0
+    },
+
     "fog": {
-        "color": "#96a0a6",
-        "density": 0.025,
+        "color": "#56667a",
+        "density": 0.026,
         "heightFalloff": 0.035,
-        "mistDensity": 0.012,
+        "mistDensity": 0.022,
         "mistHeight": 3.0,
         "mistFalloff": 0.3,
         "mistPatchSize": 45,

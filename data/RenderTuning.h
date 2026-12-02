@@ -8,10 +8,26 @@
 
 namespace game
 {
+    // A lamp as the shaders see it: the nearest few to the camera are lit by each frame.
+    struct LocalLight
+    {
+        Vector3 position{};
+        float range = 0.0f;     // Metres; nothing beyond it
+        Vector3 colour{};       // Linear, times its strength
+        float cosOuter = -2.0f; // A spotlight: the cosine of the edge of its cone (-2: shines all round)...
+        Vector3 direction{ 0.0f, -1.0f, 0.0f }; // ...the way it points...
+        float cosInner = -1.5f; // ...and of where the cone is at full strength
+    };
+    inline constexpr int MaxLocalLights = 12;
+
     // Outdoor lighting. Colours are in sRGB (as picked by eye) and converted
     // to linear before reaching the shader.
     struct Lighting
     {
+        // The lamps near the camera this frame (set by the renderer; not from a file).
+        std::array<LocalLight, MaxLocalLights> localLights{};
+        int localLightCount = 0;
+
         Vector3 sunDirection{ -0.5f, 0.45f, -0.4f }; // Towards the sun; ~35 degrees up, afternoon
         Color sunColor{ 255, 232, 196, 255 };
         float sunIntensity = 3.4f;

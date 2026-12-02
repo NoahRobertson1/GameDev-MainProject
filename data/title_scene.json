@@ -1,0 +1,24 @@
+// The light the title screen's picture was taken in: after sunset, cold
+// blue from the sky, next to nothing from the sun (lit patches looked wrong
+// in the gloom), and thick mist.
+// Not read by the game itself: the picture (assets/textures/title/title.png)
+// is made with it, see "The title screen" in README.md. "light" and "fog"
+// are as in a region file (a region can have a "light" section too).
+{
+    "light": {
+        "sunDirection": [ -0.35, 0.16, -1.0 ],
+        "sunColor": "#a9bbd6",
+        "sunIntensity": 0.35,
+        "skyAmbient": "#5f7da8",
+        "groundAmbient": "#2c2f33",
+        "ambientIntensity": 0.34,
+        "exposure": 0.95
+    },
+    "fog": {
+        "color": "#5a6a7c",
+        "density": 0.03,
+        "heightFalloff": 0.03,
+        "mistDensity": 0.03,
+        "mistFalloff": 0.25
+    }
+}

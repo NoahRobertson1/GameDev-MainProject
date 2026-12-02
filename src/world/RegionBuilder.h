@@ -38,6 +38,22 @@ namespace game
     // Whether someone standing at `feet` is in it.
     bool Inside(const InteriorVolume& interior, Vector3 feet);
 
+    // A lamp (a location's "light" object), in the world.
+    struct LightSource
+    {
+        Vector3 position{};
+        Color color{ 255, 255, 255, 255 };
+        float range = 12.0f;
+        float intensity = 3.0f;
+        bool spot = false;
+        Vector3 direction{ 0.0f, -1.0f, 0.0f }; // A spotlight's, in the world
+        float cone = 0.7f;    // ...and its half-angle, radians
+        float flicker = 0.0f;
+        float glow = 1.0f;
+        float fire = 0.0f;    // Flames this wide rise from it (0: a lamp)
+    };
+    std::vector<LightSource> RegionLights(const RegionDefinition& region, const Terrain& terrain);
+
     RegionBuildStats BuildRegion(World& world, const RegionDefinition& region, const AssetCatalogue& catalogue,
                                  const Terrain& terrain, const PracticeTargetDefinition& target = {});
 }
