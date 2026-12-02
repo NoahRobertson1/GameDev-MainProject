@@ -58,6 +58,7 @@ namespace game
 {
     namespace
     {
+        constexpr float DebugSprintSpeed = 30.0f; // Metres per second while the debug sprint key is held (a run is about 5)
         // Longest frame the simulation will try to catch up on. Prevents a
         // long stall (breakpoint, window drag) from triggering hundreds of ticks.
         constexpr float MaxFrameSeconds = 0.25f;
@@ -436,6 +437,19 @@ namespace game
         if (input.IsPressed(InputAction::DebugHurt))
         {
             hurtRequested = true;
+        }
+        if (input.IsPressed(InputAction::DebugStalker) && FindStalker(world) != InvalidEntity)
+        {
+            // Development: F1 sends for the Stalker; Shift+F1 has it come at you.
+            if (input.IsDown(InputAction::MoveFast))
+            {
+                StalkerAttacksNow(world);
+                hud.ShowMessage("The Stalker comes at you (Shift+F1)", 2.5f);
+            }
+            else
+            {
+                hud.ShowMessage(StalkerComesNow(world) ? "The Stalker turns up (F1)" : "The Stalker is already about (F1; Shift+F1: it attacks)", 2.5f);
+            }
         }
         if (input.IsPressed(InputAction::DebugLoadSave) && !LoadSave())
         {
@@ -1232,7 +1246,19 @@ namespace game
         {
             world.EmitSound("item_pickup", Vector3Add(world.Transforms().Get(player)->position, { 0.0f, 1.0f, 0.0f }), 0.5f, true);
         }
-        UpdatePlayer(world, player, collision, command, playerSettings, stepSeconds);
+        if (input.IsDown(InputAction::DebugSprint) && !PlayerDead())
+        {
+            // Development: hold Left Alt to cross the map in a hurry, whatever shape the body is in.
+            PlayerSettings hurry = playerSettings;
+            hurry.walkSpeed = hurry.runSpeed = DebugSprintSpeed;
+            hurry.backwardSpeedScale = 1.0f;
+            command.speedScale = 1.0f;
+            UpdatePlayer(world, player, collision, command, hurry, stepSeconds);
+        }
+        else
+        {
+            UpdatePlayer(world, player, collision, command, playerSettings, stepSeconds);
+        }
         if (const PlayerController* moved = world.Players().Get(player); moved != nullptr && body != nullptr && needs != nullptr)
         {
             const float speed = std::hypot(moved->velocity.x, moved->velocity.z);

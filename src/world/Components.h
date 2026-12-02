@@ -438,6 +438,7 @@ namespace game
         float strikeWait = 0.0f;           // ...and seconds until it can stab again
         std::uint32_t hitsTaken = 0;       // Its BodyHealth's hits it has reacted to
         bool hurt = false;                 // Hit: it stays away a long time after this
+        bool summoned = false;             // Development: sent for; it turns up at once, wherever the player is (not saved)
         bool held = false;                 // Not yet let loose: away, and its time to turn up not counting down
                                            // (until the player has been inside a building: WakeStalker)
         bool shotAt = false;               // A shot or blade found it while it could not be hurt: it goes

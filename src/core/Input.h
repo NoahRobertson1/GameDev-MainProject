@@ -29,6 +29,8 @@ namespace game
         Weapon3, // ...the knife
         ShowHealth, // Hold: show the body's health even when unhurt
         ToggleInventory, // Press: open or close the inventory screen
+        DebugSprint, // Debug: hold to move many times faster than a run (for getting about the map)
+        DebugStalker, // Debug: the Stalker turns up now (with MoveFast: it comes at the player now)
         DebugHurt,  // Debug: wound the player in a random body part, as a bullet would
         DebugSendHere, // Debug: send the characters that find their own way to where the player looks (with MoveFast: running)
         ToggleNavDebug, // Debug: show the navigation grid and the characters' paths

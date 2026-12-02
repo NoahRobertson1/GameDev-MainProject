@@ -756,6 +756,16 @@ namespace game
         place.Run(1.0f, [] { return false; });
         CHECK(place.It().pause < owed || !place.Is(StalkerState::Dormant));
 
+        // Sent for (development): held back and at a place as it is, it turns up within moments. Once about, it cannot be sent for.
+        Arena sent;
+        sent.Build();
+        HoldStalker(sent.world);
+        SetStalkerSites(sent.world, { { sent.At(sent.player).x, sent.At(sent.player).z, 30.0f } });
+        CHECK(StalkerComesNow(sent.world) && !StalkerHeld(sent.world));
+        sent.Run(10.0f, [&] { return !sent.Is(StalkerState::Dormant) && !sent.Is(StalkerState::Repositioning); });
+        CHECK(!sent.Is(StalkerState::Dormant) && !sent.Is(StalkerState::Repositioning));
+        CHECK(!StalkerComesNow(sent.world));
+
         // A shot that finds it while it watches does nothing to it: it goes, as if seen.
         Arena watched;
         watched.Build();

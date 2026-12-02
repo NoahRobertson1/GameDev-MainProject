@@ -522,6 +522,21 @@ namespace game
         });
     }
 
+    bool StalkerComesNow(World& world)
+    {
+        bool sent = false;
+        world.Stalkers().ForEach([&](EntityID, Stalker& stalker) {
+            if (stalker.state == StalkerState::Dormant || stalker.state == StalkerState::Repositioning)
+            {
+                stalker.held = false;
+                stalker.summoned = true;
+                stalker.pause = 0.0f;
+                sent = true;
+            }
+        });
+        return sent;
+    }
+
     void ArmStalker(World& world, const FirearmDefinition& knife)
     {
         world.Stalkers().ForEach([&](EntityID, Stalker& stalker) {
@@ -656,6 +671,10 @@ namespace game
                 continue;
             }
             const StalkerDefinition& definition = stalker.definition;
+            if (stalker.state != StalkerState::Dormant && stalker.state != StalkerState::Repositioning)
+            {
+                stalker.summoned = false; // It has come
+            }
             Context c{ world, grid, query, fog, entity, stalker, *agent, *body, *transform, view };
             const Vector3 position = transform->position;
             const float away = Flat(position, view.feet);
@@ -775,7 +794,7 @@ namespace game
                     break; // Not yet let loose
                 }
                 // It comes on the way from one place to the next: while they are at one, it waits.
-                if (std::any_of(stalker.sites.begin(), stalker.sites.end(), [&](const Vector3& site) {
+                if (!stalker.summoned && std::any_of(stalker.sites.begin(), stalker.sites.end(), [&](const Vector3& site) {
                         return std::hypot(view.feet.x - site.x, view.feet.z - site.y) < site.z;
                     }))
                 {
@@ -788,7 +807,7 @@ namespace game
                     Log::Info("Stalker: drawn, {:.0f} s sooner (now in {:.0f} s)", drawn, stalker.pause);
                 }
                 // Not into a fight: once it has been quiet a while.
-                if (stalker.pause < definition.arriveAfter && FightGoingOn(world, definition.fightQuiet))
+                if (!stalker.summoned && stalker.pause < definition.arriveAfter && FightGoingOn(world, definition.fightQuiet))
                 {
                     stalker.pause = definition.arriveAfter;
                 }

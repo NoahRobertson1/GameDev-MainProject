@@ -27,6 +27,9 @@ namespace game
 
     // Development: the Stalker comes at the player now, from where it stands.
     void StalkerAttacksNow(World& world);
+    // Development: the Stalker, if it is away, turns up now (to watch, or to lie in wait if things favour
+    // that), held back or not and wherever the player is. False if it is already about (or there is none).
+    bool StalkerComesNow(World& world);
 
     // Gives the Stalker its knife: the weapon's model in its right hand, held
     // as the weapon's own grip has it (after PrepareStalker).

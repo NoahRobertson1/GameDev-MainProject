@@ -135,6 +135,8 @@ ctest --preset unit    # unit tests only (no window or GPU needed)
 | Shadows on / off | F5 |
 | Peaceful: the scavengers ignore you (debug) | F6 |
 | Wound yourself somewhere random (debug) | F7 |
+| Move very fast, about six times a run (debug) | Hold Left Alt while moving |
+| The Stalker turns up now (debug) | F1 (Shift+F1: it comes at you now) |
 | Go back to the last save (debug) | F12 |
 | Send the characters to where you look (debug) | F8 (Shift+F8: running) |
 | Show the navigation grid and paths (debug) | F9 |
