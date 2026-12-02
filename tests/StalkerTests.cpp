@@ -710,6 +710,20 @@ namespace game
         // Nothing beats after that.
         CHECK(!PresenceOfStalker(arena.world).attacked && !PresenceOfStalker(arena.world).stalked);
 
+        // Told to attack from far off, held back as it is (development: Shift+F1), it is first brought
+        // within reach, and then comes: it does not give up for being too far away.
+        Arena far;
+        far.Build();
+        far.It().definition.strikeKills = true;
+        HoldStalker(far.world);
+        far.world.Transforms().Get(far.stalker)->position = { 0.0f, 0.0f, 45.0f };
+        StalkerAttacksNow(far.world);
+        far.Run(0.2f, [] { return false; });
+        const Vector3 broughtTo = far.world.Transforms().Get(far.stalker)->position;
+        CHECK(far.Is(StalkerState::Attacking) && std::hypot(broughtTo.x - far.At(far.player).x, broughtTo.z - far.At(far.player).z) < far.It().definition.breakOffDistance);
+        far.Run(12.0f, [&] { return far.world.BodyHealths().Get(far.player)->dead; });
+        CHECK(far.world.BodyHealths().Get(far.player)->dead);
+
         // While it only watches: stalked, not attacked. Away: neither.
         Arena watched;
         watched.Build();

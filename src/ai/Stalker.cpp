@@ -16,6 +16,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <optional>
+#include <utility>
 #include <vector>
 
 namespace game
@@ -513,6 +515,8 @@ namespace game
             stalker.strikes = 0;
             stalker.strikeWait = 0.3f;
             stalker.attacked = true;
+            stalker.charge = true; // From far off it would give up at once: UpdateStalker brings it within reach first
+            stalker.held = false;
             stalker.memory.timeSinceLastAttack = 0.0f;
             if (NavAgent* agent = world.NavAgents().Get(entity))
             {
@@ -678,6 +682,43 @@ namespace game
             Context c{ world, grid, query, fog, entity, stalker, *agent, *body, *transform, view };
             const Vector3 position = transform->position;
             const float away = Flat(position, view.feet);
+            if (std::exchange(stalker.charge, false) && view.alive && away > definition.breakOffDistance * 0.8f)
+            {
+                // Told to come at them from too far off to (development): first to somewhere within reach,
+                // out of their sight if there is such a place, and from there next step.
+                std::optional<Vector3> unseen;
+                std::optional<Vector3> any;
+                constexpr int Directions = 24;
+                const float start = NextRandom(stalker.randomState) * TwoPi;
+                for (int d = 0; d < Directions && !unseen; ++d)
+                {
+                    const float angle = start + TwoPi * static_cast<float>(d) / static_cast<float>(Directions);
+                    const float distance = definition.breakOffDistance * (0.55f + 0.2f * NextRandom(stalker.randomState));
+                    const int cell = grid.NearestWalkable({ view.feet.x + std::cos(angle) * distance, view.feet.y, view.feet.z + std::sin(angle) * distance },
+                                                          2.0f);
+                    if (cell < 0)
+                    {
+                        continue;
+                    }
+                    const Vector3 point = grid.CellCentre(cell);
+                    if (Flat(point, view.feet) < definition.strikeRange * 3.0f)
+                    {
+                        continue;
+                    }
+                    any = any ? any : point;
+                    if (!Visible(view, query, fog, definition, point))
+                    {
+                        unseen = point;
+                    }
+                }
+                if (const std::optional<Vector3> spot = unseen ? unseen : any)
+                {
+                    Relocate(c, *spot);
+                    stalker.stateTime = 0.0f;
+                    Log::Info("Stalker: brought within reach to attack ({:.0f} m off{})", Flat(*spot, view.feet), unseen ? ", unseen" : "");
+                    continue;
+                }
+            }
             const bool hunting = active && view.alive;
             const bool visible = view.alive && Visible(view, query, fog, definition, position);
             const bool hasSight = !Blocked(query, { position.x, position.y + StandingEye, position.z },
