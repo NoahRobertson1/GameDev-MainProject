@@ -5,6 +5,10 @@ project(GameDevMainProject
     DESCRIPTION "First-person survival horror / exploration shooter"
     LANGUAGES C CXX)
 
+# Link the C/C++ runtime into the programs, so the game runs on a machine without the Visual C++
+# redistributable installed (the release zip is just game.exe, assets/ and data/).
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)

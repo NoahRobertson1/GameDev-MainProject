@@ -272,7 +272,28 @@ namespace game
     {
         if (input.IsPressed(InputAction::ToggleFullscreen))
         {
-            ToggleBorderlessWindowed();
+            if (input.IsDown(InputAction::MoveFast))
+            {
+                // Shift+F11: an ordinary window made as large as the desktop allows (title bar kept). Unlike the
+                // borderless one, the graphics driver never takes it for a fullscreen game, so screen recorders
+                // that capture a window can see it.
+                if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE))
+                {
+                    ToggleBorderlessWindowed();
+                }
+                if (IsWindowMaximized())
+                {
+                    RestoreWindow();
+                }
+                else
+                {
+                    MaximizeWindow();
+                }
+            }
+            else
+            {
+                ToggleBorderlessWindowed();
+            }
         }
     }
 
